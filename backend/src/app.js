@@ -1,0 +1,55 @@
+import express from "express";
+import cors from "cors";
+import morgan from "morgan";
+
+import { env } from "./config/env.js";
+import authRouter from "./routes/authRoutes.js";
+import {
+	notFoundHandler,
+	globalErrorHandler,
+} from "./middlewares/errorHandler.js";
+
+//* Khởi tạo ứng dụng Express để phục vụ API
+const app = express();
+
+//* Cho phép frontend trên domain khác gọi API
+app.use(
+	cors({
+		origin: env.corsOrigin,
+		credentials: true,
+	}),
+);
+
+//* Parse JSON body từ request để xử lý dữ liệu gửi lên dạng object
+app.use(express.json());
+
+//* Parse dữ liệu form-urlencoded để hỗ trợ các request từ form HTML hoặc client legacy
+app.use(
+	express.urlencoded({
+		extended: true,
+	}),
+);
+
+//* Ghi log request trong môi trường development
+if (env.nodeEnv === "development") {
+	app.use(morgan("dev"));
+}
+
+//* Mount router xác thực tại prefix /api/auth
+app.use("/api/auth", authRouter);
+
+//* Health check endpoint để kiểm tra service backend hoạt động
+app.get("/api/health", async (req, res) => {
+	return res.status(200).json({
+		status: "success",
+		message: "GearZone API đang hoạt động!",
+	});
+});
+
+//* Xử lý request đến route không tồn tại để trả về lỗi 404
+app.use(notFoundHandler);
+
+//* Middleware xử lý lỗi tập trung để trả response thống nhất trên toàn bộ ứng dụng
+app.use(globalErrorHandler);
+
+export default app;
