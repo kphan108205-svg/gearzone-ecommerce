@@ -4,6 +4,7 @@ import morgan from "morgan";
 
 import { env } from "./config/env.js";
 import authRouter from "./routes/authRoutes.js";
+import categoryRouter from "./routes/categoryRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -35,8 +36,9 @@ if (env.nodeEnv === "development") {
 	app.use(morgan("dev"));
 }
 
-//* Mount router xác thực tại prefix /api/auth
+//* Mount router
 app.use("/api/auth", authRouter);
+app.use("/api/categories", categoryRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
