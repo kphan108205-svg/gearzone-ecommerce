@@ -26,3 +26,9 @@ export const googleAuth = async (req, res, next) => {
 
 	return ApiResponse.send(res, "Đăng nhập tài khoản thành công!", 200, result);
 };
+
+export const getMe = async (req, res, next) => {
+	return ApiResponse.send(res, "Lấy thông tin người dùng thành công!", 200, {
+		user: req.user,
+	});
+};
