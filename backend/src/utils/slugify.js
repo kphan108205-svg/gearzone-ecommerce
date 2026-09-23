@@ -1,8 +1,3 @@
-/**
- *
- * @param {string} text
- * @returns
- */
 export const slugify = (text) => {
 	if (!text) return "";
 

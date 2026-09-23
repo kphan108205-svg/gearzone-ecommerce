@@ -21,7 +21,7 @@ export const updateCategoryValidator = [
 	
 	body('status')
 		.optional()
-		.isInt({min: 0, max: 1}).withMessage('Trạng thái status phải là 0 hoặc 1'),
+		.isInt({min: 0, max: 1}).withMessage('Trạng thái status phải là 0 hoặc 1!'),
 
 	validate,
 ]
