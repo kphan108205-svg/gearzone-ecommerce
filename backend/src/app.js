@@ -6,6 +6,7 @@ import { env } from "./config/env.js";
 import authRouter from "./routes/authRoutes.js";
 import categoryRouter from "./routes/categoryRoutes.js";
 import brandRouter from "./routes/brandRoutes.js";
+import productRouter from "./routes/productRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -41,6 +42,7 @@ if (env.nodeEnv === "development") {
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/brands", brandRouter);
+app.use("/api/products", productRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
