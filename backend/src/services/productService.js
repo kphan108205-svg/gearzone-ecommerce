@@ -9,9 +9,9 @@ class ProductService {
 		brand_id,
 		price,
 		original_price = 0,
-		stock_quantity = 0,
-		description = null,
-		specifications = null,
+		stock_quantity,
+		description,
+		specifications,
 		images = [],
 		status = 1,
 	}) {
@@ -60,7 +60,7 @@ class ProductService {
 					price,
 					stock_quantity,
 					description,
-					specifications ? JSON.stringify(specifications) : null,
+					JSON.stringify(specifications),
 					status,
 				],
 			);
