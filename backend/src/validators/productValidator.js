@@ -6,8 +6,8 @@ export const createProductValidator = [
 		.trim()
 		.notEmpty()
 		.withMessage("Tên sản phẩm không được để trống!")
-		.isLength({ min: 3, max: 256 })
-		.withMessage("Tên sản phẩm phaiar từ 3 đến 255 ký tự!"),
+		.isLength({ min: 3, max: 255 })
+		.withMessage("Tên sản phẩm phải từ 3 đến 255 ký tự!"),
 
 	body("category_id")
 		.notEmpty()
@@ -34,8 +34,13 @@ export const createProductValidator = [
 
 	body("stock_quantity")
 		.optional()
-		.isInt({ min: 0 })
+		.isInt({ min: 1 })
 		.withMessage("Số lượng tồn kho phải là số nguyên không âm!"),
+
+	body("status")
+		.optional()
+		.isInt({ min: 0, max: 1 })
+		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
 
 	body("images")
 		.isArray({ min: 1 })
@@ -46,6 +51,11 @@ export const createProductValidator = [
 		.withMessage("Đường dẫn ảnh không được để trống!")
 		.isURL()
 		.withMessage("Đường dẫn ảnh phải là URL hợp lệ!"),
+
+	body("images.*.is_primary")
+		.optional()
+		.isInt({ min: 0, max: 1 })
+		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
 
 	validate,
 ];

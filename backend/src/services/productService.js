@@ -20,7 +20,6 @@ class ProductService {
 			[category_id],
 		);
 
-		console.log(cats);
 		if (cats.length === 0) {
 			throw new AppError("Danh mục không tồn tại hoặc đã bị ẩn!", 404);
 		}
@@ -158,25 +157,32 @@ class ProductService {
 
 		const updatedCategoryId =
 			category_id !== undefined ? category_id : existingProduct.category_id;
+
 		const updatedBrandId =
 			brand_id !== undefined ? brand_id : existingProduct.brand_id;
+
 		const updatedPrice = price !== undefined ? price : existingProduct.price;
+
 		const updatedOriginalPrice =
 			original_price !== undefined
 				? original_price
 				: existingProduct.original_price;
+
 		const updatedStock =
 			stock_quantity !== undefined
 				? stock_quantity
 				: existingProduct.stock_quantity;
+
 		const updatedDesc =
 			description !== undefined ? description : existingProduct.description;
+
 		const updatedSpecs =
 			specifications !== undefined
 				? specifications
 					? JSON.stringify(specifications)
 					: null
 				: existingProduct.specifications;
+
 		const updatedStatus =
 			status !== undefined ? status : existingProduct.status;
 

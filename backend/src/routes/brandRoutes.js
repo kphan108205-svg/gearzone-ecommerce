@@ -17,8 +17,8 @@ import { authenticate } from "../middlewares/authMiddleware.js";
 const router = Router();
 
 router.get("/", getAllBrands);
-router.get("/:slug", getBrandBySlug);
 router.get("/category/:categoryId", getBrandsByCategory);
+router.get("/:slug", getBrandBySlug);
 router.post("/", authenticate, createBrandValidator, createBrand);
 router.put("/:id", authenticate, updateBrandValidator, updateBrand);
 router.delete("/:id", authenticate, deleteBrand);

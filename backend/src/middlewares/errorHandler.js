@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
 export const notFoundHandler = (req, res, next) => {
 	const err = new AppError(
 		`Không tìm thấy đường dẫn: ${req.method} ${req.originalUrl}`,
-		"404",
+		404,
 	);
 	next(err);
 };

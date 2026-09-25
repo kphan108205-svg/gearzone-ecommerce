@@ -7,7 +7,10 @@ import {
 	getAllProducts,
 	getProductBySlug,
 } from "../controllers/productController.js";
-import { createProductValidator, updateProductValidator } from "../validators/productValidator.js";
+import {
+	createProductValidator,
+	updateProductValidator,
+} from "../validators/productValidator.js";
 import { authenticate } from "../middlewares/authMiddleware.js";
 
 const router = Router();

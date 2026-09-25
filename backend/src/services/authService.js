@@ -77,7 +77,10 @@ class AuthService {
 				audience: env.google.clientId,
 			});
 		} catch (error) {
-			throw new AppError("Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại!", 401);
+			throw new AppError(
+				"Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại!",
+				401,
+			);
 		}
 
 		const payload = ticket.getPayload();

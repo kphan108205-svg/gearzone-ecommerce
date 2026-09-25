@@ -62,11 +62,11 @@ class BrandService {
 			updatedLogo = logo;
 		}
 
-		const updatedStaus = status !== undefined ? status : existingBrand.status;
+		const updatedStatus = status !== undefined ? status : existingBrand.status;
 
 		await pool.execute(
 			"UPDATE brands SET name = ?, slug = ?, logo = ?, status = ? WHERE id = ?",
-			[updatedName, updatedSlug, updatedLogo, updatedStaus, id],
+			[updatedName, updatedSlug, updatedLogo, updatedStatus, id],
 		);
 
 		return {
@@ -74,7 +74,7 @@ class BrandService {
 			name: updatedName,
 			slug: updatedSlug,
 			logo: updatedLogo,
-			status: updatedStaus,
+			status: updatedStatus,
 		};
 	}
 

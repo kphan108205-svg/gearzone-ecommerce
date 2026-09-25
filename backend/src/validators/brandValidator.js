@@ -14,6 +14,11 @@ export const createBrandValidator = [
 		.isURL()
 		.withMessage("Logo phải là một đường link URL hợp lệ!"),
 
+	body("status")
+		.optional()
+		.isInt({ min: 0, max: 1 })
+		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
+
 	validate,
 ];
 
@@ -25,7 +30,7 @@ export const updateBrandValidator = [
 		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
 
 	body("logo")
-		.optional({ checkFalsy: true})
+		.optional({ checkFalsy: true })
 		.isURL()
 		.withMessage("Logo phải là một đường link URL hợp lệ!"),
 
