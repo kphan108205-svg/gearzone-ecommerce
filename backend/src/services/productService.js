@@ -12,7 +12,7 @@ class ProductService {
 		stock_quantity,
 		description,
 		specifications,
-		images = [],
+		images,
 		status = 1,
 	}) {
 		const [cats] = await pool.execute(

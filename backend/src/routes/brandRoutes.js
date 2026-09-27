@@ -11,6 +11,7 @@ import {
 import {
 	createBrandValidator,
 	updateBrandValidator,
+	deleteBrandValidator,
 } from "../validators/brandValidator.js";
 import { authenticate } from "../middlewares/authMiddleware.js";
 
@@ -21,6 +22,6 @@ router.get("/category/:categoryId", getBrandsByCategory);
 router.get("/:slug", getBrandBySlug);
 router.post("/", authenticate, createBrandValidator, createBrand);
 router.put("/:id", authenticate, updateBrandValidator, updateBrand);
-router.delete("/:id", authenticate, deleteBrand);
+router.delete("/:id", authenticate, deleteBrandValidator, deleteBrand);
 
 export default router;

@@ -3,7 +3,7 @@ import AppError from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
 
 class BrandService {
-	async createBrand({ name, logo, status = 1 }) {
+	async createBrand({ name, logo = null, status = 1 }) {
 		const slug = slugify(name);
 
 		const [rows] = await pool.execute("SELECT id FROM brands WHERE slug = ?", [
@@ -16,7 +16,7 @@ class BrandService {
 
 		const [result] = await pool.execute(
 			"INSERT INTO brands (name, slug, logo, status) VALUES (?, ?, ?, ?)",
-			[name, slug, logo || null, status],
+			[name, slug, logo, status],
 		);
 
 		return {

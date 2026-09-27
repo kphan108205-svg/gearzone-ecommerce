@@ -10,6 +10,7 @@ import {
 import {
 	createCategoryValidator,
 	updateCategoryValidator,
+	deleteCategoryValidator,
 } from "../validators/categoryValidator.js";
 import { authenticate } from "../middlewares/authMiddleware.js";
 
@@ -19,6 +20,6 @@ router.get("/", getAllCategories);
 router.get("/:slug", getCategoryBySlug);
 router.post("/", authenticate, createCategoryValidator, createCategory);
 router.put("/:id", authenticate, updateCategoryValidator, updateCategory);
-router.delete("/:id", authenticate, deleteCategory);
+router.delete("/:id", authenticate, deleteCategoryValidator, deleteCategory);
 
 export default router;

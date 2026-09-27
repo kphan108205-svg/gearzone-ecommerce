@@ -1,8 +1,11 @@
-import { body } from "express-validator";
+import { param, body } from "express-validator";
+
 import { validate } from "../middlewares/validate.js";
 
 export const createBrandValidator = [
 	body("name")
+		.isString()
+		.withMessage("Tên thương hiệu phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
 		.withMessage("Tên thương hiệu không được để trống!")
@@ -12,32 +15,44 @@ export const createBrandValidator = [
 	body("logo")
 		.optional({ checkFalsy: true })
 		.isURL()
-		.withMessage("Logo phải là một đường link URL hợp lệ!"),
+		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("status")
 		.optional()
 		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
+		.withMessage("Trạng thái không hợp lệ!"),
 
 	validate,
 ];
 
 export const updateBrandValidator = [
+	param("id").isInt({ min: 1 }).withMessage("Thương hiệu không hợp lệ!"),
+
 	body("name")
 		.optional()
+		.isString()
+		.withMessage("Tên thương hiệu phải là chuỗi ký tự!")
 		.trim()
+		.notEmpty()
+		.withMessage("Tên thương hiệu không được để trống!")
 		.isLength({ min: 2, max: 100 })
 		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
 
 	body("logo")
 		.optional({ checkFalsy: true })
 		.isURL()
-		.withMessage("Logo phải là một đường link URL hợp lệ!"),
+		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("status")
 		.optional()
 		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
+		.withMessage("Trạng thái không hợp lệ!"),
+
+	validate,
+];
+
+export const deleteBrandValidator = [
+	param("id").isInt({ min: 1 }).withMessage("Thương hiệu không hợp lệ!"),
 
 	validate,
 ];

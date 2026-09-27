@@ -1,20 +1,15 @@
-import { body } from "express-validator";
+import { param, body } from "express-validator";
+
 import { validate } from "../middlewares/validate.js";
 
 export const createProductValidator = [
-	body("category_id")
-		.notEmpty()
-		.withMessage("Vui lòng chọn danh mục!")
-		.isInt({ min: 1 })
-		.withMessage("ID danh mục không hợp lệ!"),
+	body("category_id").isInt({ min: 1 }).withMessage("Danh mục không hợp lệ!"),
 
-	body("brand_id")
-		.notEmpty()
-		.withMessage("Vui lòng chọn thương hiệu!")
-		.isInt({ min: 1 })
-		.withMessage("ID thương hiệu không hợp lệ!"),
+	body("brand_id").isInt({ min: 1 }).withMessage("Thương hiệu không hợp lệ!"),
 
 	body("name")
+		.isString()
+		.withMessage("Tên sản phẩm phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
 		.withMessage("Tên sản phẩm không được để trống!")
@@ -27,66 +22,71 @@ export const createProductValidator = [
 		.withMessage("Giá gốc phải là số lớn hơn hoặc bằng 0!"),
 
 	body("price")
-		.notEmpty()
-		.withMessage("Giá bán không được để trống!")
 		.isFloat({ min: 0 })
 		.withMessage("Giá bán phải là số lớn hơn hoặc bằng 0!"),
 
 	body("stock_quantity")
-		.notEmpty()
-		.withMessage("Số lượng tồn kho không được để trống!")
 		.isInt({ min: 0 })
 		.withMessage("Số lượng tồn kho phải là số nguyên không âm!"),
 
 	body("description")
+		.isString()
+		.withMessage("Mô tả sản phẩm phải là chuỗi ký tự!")
+		.trim()
 		.notEmpty()
 		.withMessage("Mô tả sản phẩm không được để trống!"),
 
-	body("specifications")
-		.exists({ checkNull: true })
-		.withMessage("Thông số kỹ thuật không được để trống!")
-		.isObject()
-		.withMessage("Thông số kỹ thuật không hợp lệ!")
-		.custom(value => Object.keys(value).length > 0)
-		.withMessage("Thông số kỹ thuật không được rỗng!"),
+	body("specifications").custom((value) => {
+		if (!value || typeof value !== "object" || Array.isArray(value)) {
+			throw new Error("Thông số kỹ thuật không được để trống!");
+		}
+
+		if (Object.keys(value).length === 0) {
+			throw new Error("Thông số kỹ thuật không hợp lệ!");
+		}
+
+		return true;
+	}),
 
 	body("status")
 		.optional()
 		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
+		.withMessage("Trạng thái không hợp lệ!"),
 
 	body("images")
 		.isArray({ min: 1 })
 		.withMessage("Sản phẩm phải có ít nhất 1 hình ảnh!"),
 
-	body("images.*.image_url")
-		.notEmpty()
-		.withMessage("Đường dẫn ảnh không được để trống!")
-		.isURL()
-		.withMessage("Đường dẫn ảnh phải là URL hợp lệ!"),
+	body("images.*.image_url").isURL().withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("images.*.is_primary")
 		.optional()
 		.isInt({ min: 0, max: 1 })
-		.withMessage("Giá trị phải là 0 hoặc 1!"),
+		.withMessage("Trạng thái không hợp lệ!"),
 
 	validate,
 ];
 
 export const updateProductValidator = [
+	param("id").isInt({ min: 1 }).withMessage("Sản phẩm không hợp lệ!"),
+
 	body("category_id")
 		.optional()
 		.isInt({ min: 1 })
-		.withMessage("ID danh mục không hợp lệ!"),
+		.withMessage("Danh mục không hợp lệ!"),
 
 	body("brand_id")
 		.optional()
 		.isInt({ min: 1 })
-		.withMessage("ID thương hiệu không hợp lệ!"),
+		.withMessage("Thương hiệu không hợp lệ!"),
 
 	body("name")
 		.optional()
+		.isString()
+		.withMessage("Tên sản phẩm phải là chuỗi ký tự!")
 		.trim()
+		.notEmpty()
+		.withMessage("Tên sản phẩm không được để trống!")
 		.isLength({ min: 3, max: 255 })
 		.withMessage("Tên sản phẩm phải từ 3 đến 255 ký tự!"),
 
@@ -107,21 +107,36 @@ export const updateProductValidator = [
 
 	body("description")
 		.optional()
+		.isString()
+		.withMessage("Mô tả sản phẩm phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
 		.withMessage("Mô tả sản phẩm không được để trống!"),
 
 	body("specifications")
 		.optional()
-		.isObject()
-		.withMessage("Thông số kỹ thuật không hợp lệ!")
-		.custom(value => Object.keys(value).length > 0)
-		.withMessage("Thông số kỹ thuật không được rỗng!"),
+		.custom((value) => {
+			if (!value || typeof value !== "object" || Array.isArray(value)) {
+				throw new Error("Thông số kỹ thuật không được để trống!");
+			}
+
+			if (Object.keys(value).length === 0) {
+				throw new Error("Thông số kỹ thuật không hợp lệ!");
+			}
+
+			return true;
+		}),
 
 	body("status")
 		.optional()
 		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái status phải là 0 hoặc 1!"),
+		.withMessage("Trạng thái không hợp lệ!"),
+
+	validate,
+];
+
+export const deleteProductValidator = [
+	param("id").isInt({ min: 1 }).withMessage("Sản phẩm không hợp lệ!"),
 
 	validate,
 ];
