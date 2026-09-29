@@ -59,7 +59,7 @@ class AddressService {
 		);
 
 		return {
-			id: Number(id),
+			id: id,
 			recipient_name: updatedName,
 			phone: updatedPhone,
 			address_detail: updatedDetail,
@@ -111,7 +111,7 @@ class AddressService {
 		}
 
 		return {
-			id: Number(id),
+			id: id,
 			is_default: 1,
 		};
 	}

@@ -18,7 +18,7 @@ export const createAddress = async (req, res) => {
 };
 
 export const updateAddress = async (req, res) => {
-	const id = req.params.id;
+	const { id } = req.params;
 	const userId = req.user.id;
 	const { recipient_name, phone, address_detail } = req.body;
 
@@ -34,7 +34,7 @@ export const updateAddress = async (req, res) => {
 };
 
 export const setDefaultAddress = async (req, res) => {
-	const id = req.params.id;
+	const { id } = req.params;
 	const userId = req.user.id;
 
 	const result = await AddressService.setDefaultAddress(id, userId);
@@ -45,7 +45,7 @@ export const setDefaultAddress = async (req, res) => {
 };
 
 export const deleteAddress = async (req, res) => {
-	const id = req.params.id;
+	const { id } = req.params;
 	const userId = req.user.id;
 
 	await AddressService.deleteAddress(id, userId);

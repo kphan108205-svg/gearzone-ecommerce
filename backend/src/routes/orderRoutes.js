@@ -8,15 +8,15 @@ import {
 } from "../controllers/orderController.js";
 import {
 	createOrderValidator,
-	cancelOrderValidator,
+	orderIdValidator,
 } from "../validators/orderValidator.js";
 import { authenticate } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", authenticate, getOrders);
-router.get("/:id", authenticate, getOrderById);
+router.get("/:id", authenticate, orderIdValidator, getOrderById);
 router.post("/", authenticate, createOrderValidator, createOrder);
-router.patch("/:id/cancel", authenticate, cancelOrderValidator, cancelOrder);
+router.patch("/:id/cancel", authenticate, orderIdValidator, cancelOrder);
 
 export default router;

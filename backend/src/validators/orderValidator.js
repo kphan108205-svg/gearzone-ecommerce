@@ -9,7 +9,7 @@ export const createOrderValidator = [
 
 	body("shipping_address")
 		.isString()
-		.withMessage("Địa chỉ giao hàng phải là chuỗi tự!")
+		.withMessage("Địa chỉ giao hàng phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
 		.withMessage("Địa chỉ giao hàng không được để trống!")
@@ -38,7 +38,7 @@ export const createOrderValidator = [
 	validate,
 ];
 
-export const cancelOrderValidator = [
+export const orderIdValidator = [
 	param("id").isInt({ min: 1 }).withMessage("Đơn hàng không hợp lệ!"),
 
 	validate,

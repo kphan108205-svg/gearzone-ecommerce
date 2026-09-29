@@ -29,16 +29,16 @@ class CategoryService {
 	}
 
 	async updateCategory(id, { name, status }) {
-		const [rows1] = await pool.execute(
+		const [existingCategories] = await pool.execute(
 			"SELECT id, name, slug, status FROM categories WHERE id = ?",
 			[id],
 		);
 
-		if (rows1.length === 0) {
+		if (existingCategories.length === 0) {
 			throw new AppError("Không tìm thấy danh mục!", 404);
 		}
 
-		const existingCategory = rows1[0];
+		const existingCategory = existingCategories[0];
 
 		let updatedName = existingCategory.name;
 		let updatedSlug = existingCategory.slug;
@@ -47,12 +47,12 @@ class CategoryService {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [rows2] = await pool.execute(
+			const [duplicateCategories] = await pool.execute(
 				"SELECT id FROM categories WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
 
-			if (rows2.length > 0) {
+			if (duplicateCategories.length > 0) {
 				throw new AppError("Tên danh mục này đã tồn tại!", 409);
 			}
 		}
@@ -66,7 +66,7 @@ class CategoryService {
 		);
 
 		return {
-			id: Number(id),
+			id: id,
 			name: updatedName,
 			slug: updatedSlug,
 			status: updatedStatus,

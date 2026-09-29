@@ -28,7 +28,7 @@ export const getOrders = async (req, res) => {
 };
 
 export const getOrderById = async (req, res) => {
-	const id = req.params.id;
+	const { id } = req.params;
 	const userId = req.user.id;
 
 	const result = await OrderService.getOrderById(id, userId);
@@ -39,7 +39,7 @@ export const getOrderById = async (req, res) => {
 };
 
 export const cancelOrder = async (req, res) => {
-	const id = req.params.id;
+	const { id } = req.params;
 	const userId = req.user.id;
 
 	await OrderService.cancelOrder(id, userId);

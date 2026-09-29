@@ -79,7 +79,7 @@ export const updateAddressValidator = [
 	validate,
 ];
 
-export const deleteAddressValidator = [
+export const addressIdValidator = [
 	param("id").isInt({ min: 1 }).withMessage("Địa chỉ không hợp lệ!"),
 
 	validate,

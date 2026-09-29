@@ -70,7 +70,7 @@ export const getAllCoupons = async (req, res) => {
 	const result = await CouponService.getAllCoupons();
 
 	return ApiResponse.send(res, "Lấy danh sách mã giảm giá thành công!", 200, {
-		coupon: result,
+		coupons: result,
 	});
 };
 

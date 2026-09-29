@@ -29,38 +29,35 @@ class BrandService {
 	}
 
 	async updateBrand(id, { name, logo, status }) {
-		const [rows1] = await pool.execute(
+		const [existingBrands] = await pool.execute(
 			"SELECT id, name, slug, logo, status FROM brands WHERE id = ?",
 			[id],
 		);
 
-		if (rows1.length === 0) {
+		if (existingBrands.length === 0) {
 			throw new AppError("Không tìm thấy thương hiệu!", 404);
 		}
 
-		const existingBrand = rows1[0];
+		const existingBrand = existingBrands[0];
 
 		let updatedName = existingBrand.name;
 		let updatedSlug = existingBrand.slug;
-		let updatedLogo = existingBrand.logo;
 
 		if (name && name !== existingBrand.name) {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [rows2] = await pool.execute(
+			const [duplicateBrands] = await pool.execute(
 				"SELECT id FROM brands WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
 
-			if (rows2.length > 0) {
+			if (duplicateBrands.length > 0) {
 				throw new AppError("Tên thương hiệu này đã tồn tại!", 409);
 			}
 		}
 
-		if (logo && logo !== existingBrand.logo) {
-			updatedLogo = logo;
-		}
+		const updatedLogo = logo !== undefined ? logo : existingBrand.logo;
 
 		const updatedStatus = status !== undefined ? status : existingBrand.status;
 
@@ -70,7 +67,7 @@ class BrandService {
 		);
 
 		return {
-			id: Number(id),
+			id: id,
 			name: updatedName,
 			slug: updatedSlug,
 			logo: updatedLogo,

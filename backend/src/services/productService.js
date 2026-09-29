@@ -15,12 +15,12 @@ class ProductService {
 		images,
 		status = 1,
 	}) {
-		const [cats] = await pool.execute(
+		const [categories] = await pool.execute(
 			"SELECT id FROM categories WHERE id = ? AND status = 1",
 			[category_id],
 		);
 
-		if (cats.length === 0) {
+		if (categories.length === 0) {
 			throw new AppError("Danh mục không tồn tại hoặc đã bị ẩn!", 404);
 		}
 
@@ -28,6 +28,7 @@ class ProductService {
 			"SELECT id FROM brands WHERE id = ? AND status = 1",
 			[brand_id],
 		);
+
 		if (brands.length === 0) {
 			throw new AppError("Thương hiệu không tồn tại hoặc đã bị ẩn!", 404);
 		}
@@ -37,6 +38,7 @@ class ProductService {
 			"SELECT id FROM products WHERE slug = ?",
 			[slug],
 		);
+
 		if (existingProduct.length > 0) {
 			throw new AppError("Sản phẩm với tên này đã tồn tại!", 409);
 		}
@@ -111,14 +113,16 @@ class ProductService {
 			status,
 		},
 	) {
-		const [rows] = await pool.execute("SELECT * FROM products WHERE id = ?", [
-			id,
-		]);
-		if (rows.length === 0) {
+		const [existingProducts] = await pool.execute(
+			"SELECT * FROM products WHERE id = ?",
+			[id],
+		);
+
+		if (existingProducts.length === 0) {
 			throw new AppError("Không tìm thấy sản phẩm!", 404);
 		}
 
-		const existingProduct = rows[0];
+		const existingProduct = existingProducts[0];
 
 		let updatedName = existingProduct.name;
 		let updatedSlug = existingProduct.slug;
@@ -126,21 +130,23 @@ class ProductService {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [dup] = await pool.execute(
+			const [duplicateProducts] = await pool.execute(
 				"SELECT id FROM products WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
-			if (dup.length > 0) {
+
+			if (duplicateProducts.length > 0) {
 				throw new AppError("Tên sản phẩm này đã tồn tại!", 409);
 			}
 		}
 
 		if (category_id && category_id !== existingProduct.category_id) {
-			const [cats] = await pool.execute(
+			const [categories] = await pool.execute(
 				"SELECT id FROM categories WHERE id = ? AND status = 1",
 				[category_id],
 			);
-			if (cats.length === 0) {
+
+			if (categories.length === 0) {
 				throw new AppError("Danh mục không tồn tại hoặc đã bị ẩn!", 404);
 			}
 		}
@@ -150,6 +156,7 @@ class ProductService {
 				"SELECT id FROM brands WHERE id = ? AND status = 1",
 				[brand_id],
 			);
+
 			if (brands.length === 0) {
 				throw new AppError("Thương hiệu không tồn tại hoặc đã bị ẩn!", 404);
 			}
@@ -209,7 +216,7 @@ class ProductService {
 		);
 
 		return {
-			id: Number(id),
+			id: id,
 			name: updatedName,
 			slug: updatedSlug,
 			price: updatedPrice,

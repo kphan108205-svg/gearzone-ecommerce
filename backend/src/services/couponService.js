@@ -110,7 +110,7 @@ class CouponService {
 		const updatedEndDate = end_date ?? existingCoupon.end_date;
 		const updatedStatus = status ?? existingCoupon.status;
 
-		const [result] = await pool.execute(
+		await pool.execute(
 			`
 				UPDATE coupons 
 				SET code = ?, description = ?, discount_type = ?, discount_value = ?, min_order_value = ?, max_discount_amount = ?, usage_limit = ?, start_date = ?, end_date = ?, status = ?  
