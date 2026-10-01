@@ -3,21 +3,21 @@ import AppError from "../utils/AppError.js";
 
 class ReviewService {
 	async createReview(userId, { product_id, rating, content = null }) {
-		const [products] = await pool.execute(
+		const [[product]] = await pool.execute(
 			"SELECT id FROM products WHERE id = ? AND status = 1",
 			[product_id],
 		);
 
-		if (products.length === 0) {
+		if (!product) {
 			throw new AppError("Sản phẩm không tồn tại hoặc đã bị ẩn!", 404);
 		}
 
-		const [reviews] = await pool.execute(
+		const [[review]] = await pool.execute(
 			"SELECT id FROM reviews WHERE user_id = ? AND product_id = ?",
 			[userId, product_id],
 		);
 
-		if (reviews.length > 0) {
+		if (review) {
 			throw new AppError("Bạn đã đánh giá sản phẩm này rồi!", 409);
 		}
 
@@ -52,8 +52,8 @@ class ReviewService {
 			throw new AppError("Bạn không có quyền chỉnh sửa đánh giá này!", 403);
 		}
 
-		const updatedRating = rating !== undefined ? rating : review.rating;
-		const updatedContent = content !== undefined ? content : review.content;
+		const updatedRating = rating ?? review.rating;
+		const updatedContent = content ?? review.content;
 
 		await pool.execute(
 			"UPDATE reviews SET rating = ?, content = ? WHERE  id = ?",

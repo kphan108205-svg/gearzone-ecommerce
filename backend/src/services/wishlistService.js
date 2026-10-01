@@ -3,21 +3,21 @@ import AppError from "../utils/AppError.js";
 
 class WishlistService {
 	async addToWishlist(userId, productId) {
-		const [existingProducts] = await pool.execute(
+		const [[product]] = await pool.execute(
 			"SELECT id FROM products WHERE id = ? AND status = 1",
 			[productId],
 		);
 
-		if (existingProducts.length === 0) {
+		if (!product) {
 			throw new AppError("Sản phẩm không tồn tại hoặc đã bị ẩn!", 404);
 		}
 
-		const [existingWishlists] = await pool.execute(
+		const [[wishlist]] = await pool.execute(
 			"SELECT id FROM wishlists WHERE user_id = ? AND product_id = ?",
 			[userId, productId],
 		);
 
-		if (existingWishlists.length > 0) {
+		if (wishlist) {
 			throw new AppError("Sản phẩm này đã có trong danh sách yêu thích!", 409);
 		}
 
@@ -34,12 +34,12 @@ class WishlistService {
 	}
 
 	async removeWishlist(userId, productId) {
-		const [existingWishlists] = await pool.execute(
+		const [[wishlist]] = await pool.execute(
 			"SELECT id FROM wishlists WHERE user_id = ? AND product_id = ?",
 			[userId, productId],
 		);
 
-		if (existingWishlists.length === 0) {
+		if (!wishlist) {
 			throw new AppError(
 				"Sản phẩm này không có trong danh sách yêu thích!",
 				404,
@@ -55,7 +55,7 @@ class WishlistService {
 	}
 
 	async getWishlist(userId) {
-		const [rows] = await pool.execute(
+		const [wishlists] = await pool.execute(
 			`
 				SELECT 
 					w.id AS wishlist_id,
@@ -77,7 +77,7 @@ class WishlistService {
 			[userId],
 		);
 
-		return rows;
+		return wishlists;
 	}
 }
 

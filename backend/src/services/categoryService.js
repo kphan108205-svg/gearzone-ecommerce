@@ -6,12 +6,12 @@ class CategoryService {
 	async createCategory({ name, status = 1 }) {
 		const slug = slugify(name);
 
-		const [rows] = await pool.execute(
+		const [[category]] = await pool.execute(
 			"SELECT id FROM categories WHERE slug = ?",
 			[slug],
 		);
 
-		if (rows.length > 0) {
+		if (category) {
 			throw new AppError("Danh mục này đã tồn tại!", 409);
 		}
 
@@ -29,36 +29,33 @@ class CategoryService {
 	}
 
 	async updateCategory(id, { name, status }) {
-		const [existingCategories] = await pool.execute(
+		const [[category]] = await pool.execute(
 			"SELECT id, name, slug, status FROM categories WHERE id = ?",
 			[id],
 		);
 
-		if (existingCategories.length === 0) {
+		if (!category) {
 			throw new AppError("Không tìm thấy danh mục!", 404);
 		}
 
-		const existingCategory = existingCategories[0];
+		let updatedName = category.name;
+		let updatedSlug = category.slug;
 
-		let updatedName = existingCategory.name;
-		let updatedSlug = existingCategory.slug;
-
-		if (name && name != existingCategory.name) {
+		if (name && name != category.name) {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [duplicateCategories] = await pool.execute(
+			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM categories WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
 
-			if (duplicateCategories.length > 0) {
+			if (duplicate) {
 				throw new AppError("Tên danh mục này đã tồn tại!", 409);
 			}
 		}
 
-		const updatedStatus =
-			status !== undefined ? status : existingCategory.status;
+		const updatedStatus = status ?? category.status;
 
 		await pool.execute(
 			"UPDATE categories SET name = ?, slug = ?, status = ? WHERE id = ?",
@@ -74,12 +71,12 @@ class CategoryService {
 	}
 
 	async deleteCategory(id) {
-		const [rows] = await pool.execute(
+		const [[category]] = await pool.execute(
 			"SELECT id FROM categories WHERE id = ?",
 			[id],
 		);
 
-		if (rows.length === 0) {
+		if (!category) {
 			throw new AppError("Không tìm thấy danh mục!", 404);
 		}
 
@@ -89,23 +86,24 @@ class CategoryService {
 	}
 
 	async getAllCategories() {
-		const [rows] = await pool.execute(
+		const [categories] = await pool.execute(
 			"SELECT id, name, slug, status, created_at FROM categories WHERE status = 1 ORDER BY id ASC",
 		);
 
-		return rows;
+		return categories;
 	}
 
 	async getCategoryBySlug(slug) {
-		const [rows] = await pool.execute(
+		const [[category]] = await pool.execute(
 			"SELECT id, name, slug, status, created_at FROM categories WHERE slug = ? AND status = 1",
 			[slug],
 		);
 
-		if (rows.length === 0) {
+		if (!category) {
 			throw new AppError("Không tìm thấy danh mục!", 404);
 		}
-		return rows[0];
+
+		return category;
 	}
 }
 

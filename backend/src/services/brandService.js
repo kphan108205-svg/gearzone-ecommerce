@@ -6,11 +6,12 @@ class BrandService {
 	async createBrand({ name, logo = null, status = 1 }) {
 		const slug = slugify(name);
 
-		const [rows] = await pool.execute("SELECT id FROM brands WHERE slug = ?", [
-			slug,
-		]);
+		const [[brand]] = await pool.execute(
+			"SELECT id FROM brands WHERE slug = ?",
+			[slug],
+		);
 
-		if (rows.length > 0) {
+		if (brand) {
 			throw new AppError("Thương hiệu này đã tồn tại!", 409);
 		}
 
@@ -29,37 +30,34 @@ class BrandService {
 	}
 
 	async updateBrand(id, { name, logo, status }) {
-		const [existingBrands] = await pool.execute(
+		const [[brand]] = await pool.execute(
 			"SELECT id, name, slug, logo, status FROM brands WHERE id = ?",
 			[id],
 		);
 
-		if (existingBrands.length === 0) {
+		if (!brand) {
 			throw new AppError("Không tìm thấy thương hiệu!", 404);
 		}
 
-		const existingBrand = existingBrands[0];
+		let updatedName = brand.name;
+		let updatedSlug = brand.slug;
 
-		let updatedName = existingBrand.name;
-		let updatedSlug = existingBrand.slug;
-
-		if (name && name !== existingBrand.name) {
+		if (name && name !== brand.name) {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [duplicateBrands] = await pool.execute(
+			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM brands WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
 
-			if (duplicateBrands.length > 0) {
+			if (duplicate) {
 				throw new AppError("Tên thương hiệu này đã tồn tại!", 409);
 			}
 		}
 
-		const updatedLogo = logo !== undefined ? logo : existingBrand.logo;
-
-		const updatedStatus = status !== undefined ? status : existingBrand.status;
+		const updatedLogo = logo ?? brand.logo;
+		const updatedStatus = status ?? brand.status;
 
 		await pool.execute(
 			"UPDATE brands SET name = ?, slug = ?, logo = ?, status = ? WHERE id = ?",
@@ -76,11 +74,11 @@ class BrandService {
 	}
 
 	async deleteBrand(id) {
-		const [rows] = await pool.execute("SELECT id FROM brands WHERE id = ?", [
+		const [[brand]] = await pool.execute("SELECT id FROM brands WHERE id = ?", [
 			id,
 		]);
 
-		if (rows.length === 0) {
+		if (!brand) {
 			throw new AppError("Không tìm thấy thương hiệu!", 404);
 		}
 
@@ -90,28 +88,28 @@ class BrandService {
 	}
 
 	async getAllBrands() {
-		const [rows] = await pool.execute(
+		const [brands] = await pool.execute(
 			"SELECT id, name, slug, logo, status, created_at FROM brands WHERE status = 1 ORDER BY id ASC",
 		);
 
-		return rows;
+		return brands;
 	}
 
 	async getBrandBySlug(slug) {
-		const [rows] = await pool.execute(
+		const [[brand]] = await pool.execute(
 			"SELECT id, name, slug, logo, status, created_at FROM brands WHERE slug = ? AND status = 1",
 			[slug],
 		);
 
-		if (rows.length === 0) {
+		if (!brand) {
 			throw new AppError("Không tìm thấy thương hiệu!", 404);
 		}
 
-		return rows[0];
+		return brand;
 	}
 
 	async getBrandsByCategory(categoryId) {
-		const [rows] = await pool.execute(
+		const [brands] = await pool.execute(
 			`
 				SELECT DISTINCT b.id, b.name, b.slug, b.logo
 				FROM brands b
@@ -121,7 +119,7 @@ class BrandService {
 			[categoryId],
 		);
 
-		return rows;
+		return brands;
 	}
 }
 

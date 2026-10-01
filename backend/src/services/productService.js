@@ -15,31 +15,32 @@ class ProductService {
 		images,
 		status = 1,
 	}) {
-		const [categories] = await pool.execute(
+		const [[category]] = await pool.execute(
 			"SELECT id FROM categories WHERE id = ? AND status = 1",
 			[category_id],
 		);
 
-		if (categories.length === 0) {
+		if (!category) {
 			throw new AppError("Danh mục không tồn tại hoặc đã bị ẩn!", 404);
 		}
 
-		const [brands] = await pool.execute(
+		const [[brand]] = await pool.execute(
 			"SELECT id FROM brands WHERE id = ? AND status = 1",
 			[brand_id],
 		);
 
-		if (brands.length === 0) {
+		if (!brand) {
 			throw new AppError("Thương hiệu không tồn tại hoặc đã bị ẩn!", 404);
 		}
 
 		const slug = slugify(name);
-		const [existingProduct] = await pool.execute(
+
+		const [[product]] = await pool.execute(
 			"SELECT id FROM products WHERE slug = ?",
 			[slug],
 		);
 
-		if (existingProduct.length > 0) {
+		if (product) {
 			throw new AppError("Sản phẩm với tên này đã tồn tại!", 409);
 		}
 
@@ -113,85 +114,64 @@ class ProductService {
 			status,
 		},
 	) {
-		const [existingProducts] = await pool.execute(
+		const [[product]] = await pool.execute(
 			"SELECT * FROM products WHERE id = ?",
 			[id],
 		);
 
-		if (existingProducts.length === 0) {
+		if (!product) {
 			throw new AppError("Không tìm thấy sản phẩm!", 404);
 		}
 
-		const existingProduct = existingProducts[0];
+		let updatedName = product.name;
+		let updatedSlug = product.slug;
 
-		let updatedName = existingProduct.name;
-		let updatedSlug = existingProduct.slug;
-		if (name && name !== existingProduct.name) {
+		if (name && name !== product.name) {
 			updatedName = name;
 			updatedSlug = slugify(name);
 
-			const [duplicateProducts] = await pool.execute(
+			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM products WHERE slug = ? AND id != ?",
 				[updatedSlug, id],
 			);
 
-			if (duplicateProducts.length > 0) {
+			if (duplicate) {
 				throw new AppError("Tên sản phẩm này đã tồn tại!", 409);
 			}
 		}
 
-		if (category_id && category_id !== existingProduct.category_id) {
-			const [categories] = await pool.execute(
+		if (category_id && category_id !== product.category_id) {
+			const [[category]] = await pool.execute(
 				"SELECT id FROM categories WHERE id = ? AND status = 1",
 				[category_id],
 			);
 
-			if (categories.length === 0) {
+			if (!category) {
 				throw new AppError("Danh mục không tồn tại hoặc đã bị ẩn!", 404);
 			}
 		}
 
-		if (brand_id && brand_id !== existingProduct.brand_id) {
-			const [brands] = await pool.execute(
+		if (brand_id && brand_id !== product.brand_id) {
+			const [[brand]] = await pool.execute(
 				"SELECT id FROM brands WHERE id = ? AND status = 1",
 				[brand_id],
 			);
 
-			if (brands.length === 0) {
+			if (!brand) {
 				throw new AppError("Thương hiệu không tồn tại hoặc đã bị ẩn!", 404);
 			}
 		}
 
-		const updatedCategoryId =
-			category_id !== undefined ? category_id : existingProduct.category_id;
-
-		const updatedBrandId =
-			brand_id !== undefined ? brand_id : existingProduct.brand_id;
-
-		const updatedPrice = price !== undefined ? price : existingProduct.price;
-
-		const updatedOriginalPrice =
-			original_price !== undefined
-				? original_price
-				: existingProduct.original_price;
-
-		const updatedStock =
-			stock_quantity !== undefined
-				? stock_quantity
-				: existingProduct.stock_quantity;
-
-		const updatedDesc =
-			description !== undefined ? description : existingProduct.description;
-
-		const updatedSpecs =
-			specifications !== undefined
-				? specifications
-					? JSON.stringify(specifications)
-					: null
-				: existingProduct.specifications;
-
-		const updatedStatus =
-			status !== undefined ? status : existingProduct.status;
+		const updatedCategoryId = category_id ?? product.category_id;
+		const updatedBrandId = brand_id ?? product.brand_id;
+		const updatedPrice = price ?? product.price;
+		const updatedOriginalPrice = original_price ?? product.original_price;
+		const updatedStock = stock_quantity ?? product.stock_quantity;
+		const updatedDesc = description ?? product.description;
+		const updatedSpecs = specifications
+			? JSON.stringify(specifications)
+			: product.specifications;
+		const updatedStatus = status ?? product.status;
 
 		await pool.execute(
 			`
@@ -226,11 +206,12 @@ class ProductService {
 	}
 
 	async deleteProduct(id) {
-		const [rows] = await pool.execute("SELECT id FROM products WHERE id = ?", [
-			id,
-		]);
+		const [[product]] = await pool.execute(
+			"SELECT id FROM products WHERE id = ?",
+			[id],
+		);
 
-		if (rows.length === 0) {
+		if (!product) {
 			throw new AppError("Không tìm thấy sản phẩm!", 404);
 		}
 
@@ -291,7 +272,7 @@ class ProductService {
 			orderByClause = "ORDER BY p.id ASC";
 		}
 
-		const [rows] = await pool.query(
+		const [products] = await pool.query(
 			`
 				SELECT 
 					p.id, p.name, p.slug, p.original_price, p.price, p.stock_quantity, p.status, p.created_at,
@@ -317,7 +298,7 @@ class ProductService {
 		const total = countResult[0].total;
 
 		return {
-			products: rows,
+			products,
 			pagination: {
 				page: Number(page),
 				limit: Number(limit),
@@ -328,7 +309,7 @@ class ProductService {
 	}
 
 	async getProductBySlug(slug) {
-		const [rows] = await pool.execute(
+		const [[product]] = await pool.execute(
 			`
 				SELECT 
 					p.id, p.name, p.slug, p.original_price, p.price, p.stock_quantity, 
@@ -343,11 +324,9 @@ class ProductService {
 			[slug],
 		);
 
-		if (rows.length === 0) {
+		if (!product) {
 			throw new AppError("Không tìm thấy sản phẩm", 404);
 		}
-
-		const product = rows[0];
 
 		const [images] = await pool.execute(
 			"SELECT id, image_url, is_primary FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, id ASC",

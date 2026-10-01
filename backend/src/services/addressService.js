@@ -153,7 +153,7 @@ class AddressService {
 	}
 
 	async getAddresses(userId) {
-		const [rows] = await pool.execute(
+		const [addresses] = await pool.execute(
 			`
 				SELECT id, recipient_name, phone, address_detail, is_default, created_at
 				FROM user_addresses
@@ -163,7 +163,7 @@ class AddressService {
 			[userId],
 		);
 
-		return rows;
+		return addresses;
 	}
 }
 

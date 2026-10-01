@@ -16,11 +16,12 @@ class CouponService {
 	}) {
 		const upperCode = code.toUpperCase();
 
-		const [rows] = await pool.execute("SELECT id FROM coupons WHERE code = ?", [
-			upperCode,
-		]);
+		const [[coupon]] = await pool.execute(
+			"SELECT id FROM coupons WHERE code = ?",
+			[upperCode],
+		);
 
-		if (rows.length > 0) {
+		if (coupon) {
 			throw new AppError("Mã giảm giá này đã tồn tại!", 409);
 		}
 
@@ -73,42 +74,40 @@ class CouponService {
 			status,
 		},
 	) {
-		const [rows] = await pool.execute("SELECT * FROM coupons WHERE id = ?", [
-			id,
-		]);
+		const [[coupon]] = await pool.execute(
+			"SELECT * FROM coupons WHERE id = ?",
+			[id],
+		);
 
-		if (rows.length === 0) {
+		if (!coupon) {
 			throw new AppError("Không tìm thấy mã giảm giá!", 404);
 		}
 
-		const existingCoupon = rows[0];
-		let updatedCode = existingCoupon.code;
+		let updatedCode = coupon.code;
 
-		if (code && code !== existingCoupon.code) {
+		if (code && code !== coupon.code) {
 			updatedCode = code.toUpperCase();
 
-			const [[dup]] = await pool.execute(
+			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM coupons WHERE code = ? AND id != ?",
 				[updatedCode, id],
 			);
 
-			if (dup) {
+			if (duplicate) {
 				throw new AppError("Mã giảm giá này đã tồn tại!", 409);
 			}
 		}
 
-		const updatedDescription = description ?? existingCoupon.description;
-		const updatedDiscountType = discount_type ?? existingCoupon.discount_type;
-		const updatedDiscountValue =
-			discount_value ?? existingCoupon.discount_value;
-		const updatedMinOrderValue =
-			min_order_value ?? existingCoupon.min_order_value;
+		const updatedDescription = description ?? coupon.description;
+		const updatedDiscountType = discount_type ?? coupon.discount_type;
+		const updatedDiscountValue = discount_value ?? coupon.discount_value;
+		const updatedMinOrderValue = min_order_value ?? coupon.min_order_value;
 		const updatedMaxDiscountAmount =
-			max_discount_amount ?? existingCoupon.max_discount_amount;
-		const updatedUsageLimit = usage_limit ?? existingCoupon.usage_limit;
-		const updatedStartDate = start_date ?? existingCoupon.start_date;
-		const updatedEndDate = end_date ?? existingCoupon.end_date;
-		const updatedStatus = status ?? existingCoupon.status;
+			max_discount_amount ?? coupon.max_discount_amount;
+		const updatedUsageLimit = usage_limit ?? coupon.usage_limit;
+		const updatedStartDate = start_date ?? coupon.start_date;
+		const updatedEndDate = end_date ?? coupon.end_date;
+		const updatedStatus = status ?? coupon.status;
 
 		await pool.execute(
 			`
@@ -147,7 +146,7 @@ class CouponService {
 	}
 
 	async getAllCoupons() {
-		const [rows] = await pool.execute(
+		const [coupons] = await pool.execute(
 			`
 				SELECT id, code, description, discount_type, discount_value, min_order_value, max_discount_amount, usage_limit, used_count, start_date, end_date, status, created_at
 				FROM coupons
@@ -155,19 +154,20 @@ class CouponService {
 			`,
 		);
 
-		return rows;
+		return coupons;
 	}
 
 	async getCouponById(id) {
-		const [rows] = await pool.execute("SELECT * FROM coupons WHERE id = ?", [
-			id,
-		]);
+		const [[coupon]] = await pool.execute(
+			"SELECT * FROM coupons WHERE id = ?",
+			[id],
+		);
 
-		if (rows.length === 0) {
+		if (!coupon) {
 			throw new AppError("Không tìm thấy mã giảm giá!", 404);
 		}
 
-		return rows[0];
+		return coupon;
 	}
 
 	async applyCoupon(code, subtotal) {

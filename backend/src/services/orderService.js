@@ -109,7 +109,7 @@ class OrderService {
 	}
 
 	async getOrders(userId) {
-		const [rows] = await pool.execute(
+		const [orders] = await pool.execute(
 			`
 				SELECT id, total_amount, discount_amount, shipping_address, status, order_date, created_at
 				FROM orders
@@ -119,7 +119,7 @@ class OrderService {
 			[userId],
 		);
 
-		return rows;
+		return orders;
 	}
 
 	async getOrderById(id, userId) {
