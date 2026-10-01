@@ -11,6 +11,7 @@ import addressRouter from "./routes/addressRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import couponRouter from "./routes/couponRoutes.js";
 import wishlistRouter from "./routes/wishlistRoutes.js";
+import reviewRouter from "./routes/reviewRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -59,6 +60,7 @@ app.use("/api/addresses", addressRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/coupons", couponRouter);
 app.use("/api/wishlists", wishlistRouter);
+app.use("/api/reviews", reviewRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
