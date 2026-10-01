@@ -12,6 +12,7 @@ import orderRouter from "./routes/orderRoutes.js";
 import couponRouter from "./routes/couponRoutes.js";
 import wishlistRouter from "./routes/wishlistRoutes.js";
 import reviewRouter from "./routes/reviewRoutes.js";
+import supplierRouter from "./routes/supplierRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -45,8 +46,11 @@ if (env.nodeEnv === "development") {
 
 //* Xem dữ liệu được gửi lên từ client
 app.use((req, res, next) => {
-	if (req.body && Object.keys(req.body).length > 0)
-		console.log("Dữ liệu được gửi lên: \n", req.body);
+	if (req.body && Object.keys(req.body).length > 0) {
+		console.log("\nDữ liệu được gửi lên:");
+		console.log(req.body);
+		console.log();
+	}
 
 	next();
 });
@@ -61,6 +65,7 @@ app.use("/api/orders", orderRouter);
 app.use("/api/coupons", couponRouter);
 app.use("/api/wishlists", wishlistRouter);
 app.use("/api/reviews", reviewRouter);
+app.use("/api/suppliers", supplierRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
