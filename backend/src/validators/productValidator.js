@@ -57,7 +57,14 @@ export const createProductValidator = [
 		.isArray({ min: 1 })
 		.withMessage("Sản phẩm phải có ít nhất 1 hình ảnh!"),
 
-	body("images.*.image_url").isURL().withMessage("Đường dẫn ảnh không hợp lệ!"),
+	body("images.*.image_url")
+		.isString()
+		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
+		.trim()
+		.notEmpty()
+		.withMessage("Đường dẫn ảnh không được để trống!")
+		.isURL()
+		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("images.*.is_primary")
 		.optional()

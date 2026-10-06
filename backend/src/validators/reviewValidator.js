@@ -10,12 +10,10 @@ export const createReviewValidator = [
 		.withMessage("Số sao đánh giá không hợp lệ!"),
 
 	body("content")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Nội dung đánh giá phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Nội dung đánh giá không hợp lệ!")
 		.isLength({ max: 1000 })
 		.withMessage("Nội dung đánh giá tối đa 1000 ký tự!"),
 
@@ -31,12 +29,10 @@ export const updateReviewValidator = [
 		.withMessage("Số sao đánh giá không hợp lệ!"),
 
 	body("content")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Nội dung đánh giá phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Nội dung đánh giá không hợp lệ!")
 		.isLength({ max: 1000 })
 		.withMessage("Nội dung đánh giá tối đa 1000 ký tự!"),
 

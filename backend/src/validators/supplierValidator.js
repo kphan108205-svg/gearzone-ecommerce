@@ -13,29 +13,27 @@ export const createSupplierValidator = [
 		.withMessage("Tên nhà cung cấp phải từ 2 đến 150 ký tự!"),
 
 	body("email")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Email phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Email không hợp lệ!")
 		.isEmail()
-		.withMessage("Địa chỉ email không đúng định dạng!")
+		.withMessage("Email không đúng định dạng!")
 		.normalizeEmail({ gmail_remove_dots: false }),
 
 	body("phone")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
+		.isString()
+		.withMessage("Số điện thoại phải là chuỗi ký tự!")
 		.trim()
 		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/)
 		.withMessage("Số điện thoại không hợp lệ!"),
 
 	body("address")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Địa chỉ phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Địa chỉ không hợp lệ!")
 		.isLength({ max: 255 })
 		.withMessage("Địa chỉ tối đa 255 ký tự!"),
 
@@ -61,29 +59,27 @@ export const updateSupplierValidator = [
 		.withMessage("Tên nhà cung cấp phải từ 2 đến 150 ký tự!"),
 
 	body("email")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Email phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Email không hợp lệ!")
 		.isEmail()
-		.withMessage("Địa chỉ email không đúng định dạng!")
+		.withMessage("Email không đúng định dạng!")
 		.normalizeEmail({ gmail_remove_dots: false }),
 
 	body("phone")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
+		.isString()
+		.withMessage("Số điện thoại phải là chuỗi ký tự!")
 		.trim()
 		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/)
 		.withMessage("Số điện thoại không hợp lệ!"),
 
 	body("address")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Địa chỉ phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Địa chỉ không hợp lệ!")
 		.isLength({ max: 255 })
 		.withMessage("Địa chỉ tối đa 255 ký tự!"),
 

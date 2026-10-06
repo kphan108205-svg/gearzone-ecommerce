@@ -17,16 +17,17 @@ export const createCouponValidator = [
 		),
 
 	body("description")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Mô tả phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Mô tả không được để trống!")
 		.isLength({ max: 255 })
 		.withMessage("Mô tả tối đa 255 ký tự!"),
 
 	body("discount_type")
+		.isString()
+		.withMessage("Loại giảm giá phải là chuỗi ký tự!")
+		.trim()
 		.notEmpty()
 		.withMessage("Loại giảm giá không được để trống!")
 		.isIn(["percentage", "fixed_amount"])
@@ -46,12 +47,12 @@ export const createCouponValidator = [
 		}),
 
 	body("min_order_value")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isFloat({ min: 0 })
 		.withMessage("Giá trị đơn hàng tối thiểu phải lớn hơn hoặc bằng 0!"),
 
 	body("max_discount_amount")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isFloat({ min: 0 })
 		.withMessage("Số tiền giảm tối đa phải lớn hơn hoặc bằng 0!")
 		.custom((value, { req }) => {
@@ -65,7 +66,7 @@ export const createCouponValidator = [
 		}),
 
 	body("usage_limit")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isInt({ min: 0 })
 		.withMessage("Giới hạn sử dụng phải là số nguyên không âm!"),
 
@@ -117,17 +118,18 @@ export const updateCouponValidator = [
 		),
 
 	body("description")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
 		.withMessage("Mô tả phải là chuỗi ký tự!")
 		.trim()
-		.notEmpty()
-		.withMessage("Mô tả không được để trống!")
 		.isLength({ max: 255 })
 		.withMessage("Mô tả tối đa 255 ký tự!"),
 
 	body("discount_type")
 		.optional()
+		.isString()
+		.withMessage("Loại giảm giá phải là chuỗi ký tự!")
+		.trim()
 		.notEmpty()
 		.withMessage("Loại giảm giá không được để trống!")
 		.isIn(["percentage", "fixed_amount"])
@@ -148,12 +150,12 @@ export const updateCouponValidator = [
 		}),
 
 	body("min_order_value")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isFloat({ min: 0 })
 		.withMessage("Giá trị đơn hàng tối thiểu phải lớn hơn hoặc bằng 0!"),
 
 	body("max_discount_amount")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isFloat({ min: 0 })
 		.withMessage("Số tiền giảm tối đa phải lớn hơn hoặc bằng 0!")
 		.custom((value, { req }) => {
@@ -167,7 +169,7 @@ export const updateCouponValidator = [
 		}),
 
 	body("usage_limit")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isInt({ min: 0 })
 		.withMessage("Giới hạn sử dụng phải là số nguyên không âm!"),
 
@@ -204,7 +206,12 @@ export const updateCouponValidator = [
 ];
 
 export const applyCouponValidator = [
-	body("code").trim().notEmpty().withMessage("Vui lòng nhập mã giảm giá!"),
+	body("code")
+		.isString()
+		.withMessage("Mã giảm giá phải là chuỗi ký tự!")
+		.trim()
+		.notEmpty()
+		.withMessage("Vui lòng nhập mã giảm giá!"),
 
 	body("subtotal")
 		.notEmpty()

@@ -13,7 +13,10 @@ export const createBrandValidator = [
 		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
 
 	body("logo")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
+		.isString()
+		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
+		.trim()
 		.isURL()
 		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
@@ -39,7 +42,10 @@ export const updateBrandValidator = [
 		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
 
 	body("logo")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
+		.isString()
+		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
+		.trim()
 		.isURL()
 		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 

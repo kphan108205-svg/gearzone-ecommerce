@@ -29,9 +29,10 @@ export const createOrderValidator = [
 		.withMessage("Số lượng phải là số nguyên lớn hơn 0!"),
 
 	body("coupon_code")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.isString()
-		.withMessage("Mã giảm giá không hợp lệ!")
+		.withMessage("Mã giảm giá phải là chuỗi ký tự!")
+		.trim()
 		.isLength({ max: 50 })
 		.withMessage("Mã giảm giá tối đa 50 ký tự!"),
 
