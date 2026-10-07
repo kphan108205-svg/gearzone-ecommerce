@@ -13,6 +13,7 @@ import couponRouter from "./routes/couponRoutes.js";
 import wishlistRouter from "./routes/wishlistRoutes.js";
 import reviewRouter from "./routes/reviewRoutes.js";
 import supplierRouter from "./routes/supplierRoutes.js";
+import staffRouter from "./routes/staffRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -45,15 +46,25 @@ if (env.nodeEnv === "development") {
 }
 
 //* Xem dữ liệu được gửi lên từ client
-app.use((req, res, next) => {
-	if (req.body && Object.keys(req.body).length > 0) {
-		console.log("\nDữ liệu được gửi lên:");
-		console.log(req.body);
-		console.log();
-	}
+if (env.nodeEnv === "development") {
+	app.use((req, res, next) => {
+		if (req.body && Object.keys(req.body).length > 0) {
+			const { password, ...safeBody } = req.body;
 
-	next();
-});
+			console.log(
+				"\nDữ liệu được gửi lên:",
+				password
+					? {
+							...safeBody,
+							password: "******",
+						}
+					: safeBody,
+			);
+		}
+
+		next();
+	});
+}
 
 //* Mount router
 app.use("/api/auth", authRouter);
@@ -66,6 +77,7 @@ app.use("/api/coupons", couponRouter);
 app.use("/api/wishlists", wishlistRouter);
 app.use("/api/reviews", reviewRouter);
 app.use("/api/suppliers", supplierRouter);
+app.use("/api/staffs", staffRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
