@@ -1,5 +1,6 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
+import CouponService from "./couponService.js";
 
 class OrderService {
 	async createOrder(
@@ -55,7 +56,19 @@ class OrderService {
 		}
 
 		//* Tính giảm giá (bỏ qua coupon_code - chưa có module coupons)
-		const discountAmount = 0;
+		let couponId = null;
+		let discountAmount = 0;
+
+		if (coupon_code) {
+			const couponResult = await CouponService.applyCoupon(
+				coupon_code,
+				subtotal,
+			);
+
+			couponId = couponResult.coupon_id;
+			discountAmount = couponResult.discount_amount;
+		}
+
 		const totalAmount = subtotal - discountAmount;
 
 		const connection = await pool.getConnection();
@@ -66,11 +79,12 @@ class OrderService {
 			const [orderResult] = await connection.execute(
 				`
 					INSERT INTO orders
-					(user_id, payment_method_id, total_amount, discount_amount, shipping_address)
-					VALUES (?, ?, ?, ?, ?)
+					(user_id, coupon_id, payment_method_id, total_amount, discount_amount, shipping_address, status)
+					VALUES (?, ?, ?, ?, ?, ?, 'pending')
 				`,
 				[
 					userId,
+					couponId,
 					payment_method_id,
 					totalAmount,
 					discountAmount,
@@ -93,12 +107,24 @@ class OrderService {
 				);
 			}
 
+			//* Nếu đơn hàng có áp mã giảm giá -> tăng used_count lên 1
+			if (couponId) {
+				await connection.execute(
+					"UPDATE coupons SET used_count = used_count + 1 WHERE id = ?",
+					[couponId],
+				);
+			}
+
 			await connection.commit();
 
 			return {
 				id: orderId,
+				coupon_id: couponId,
+				discount_amount: discountAmount,
 				total_amount: totalAmount,
+				shipping_address,
 				status: "pending",
+				items: orderItems,
 			};
 		} catch (error) {
 			await connection.rollback();
@@ -155,7 +181,7 @@ class OrderService {
 	async cancelOrder(id, userId) {
 		const [[order]] = await pool.execute(
 			`
-				SELECT id, user_id, status
+				SELECT id, user_id, coupon_id, status
 				FROM orders 
 				WHERE id = ? AND user_id = ?
 			`,
@@ -190,6 +216,14 @@ class OrderService {
 				await connection.execute(
 					"UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?",
 					[item.quantity, item.product_id],
+				);
+			}
+
+			//* Hoàn lại 1 lượt sử dụng cho mã giảm giá (nếu đơn có dùng mã giảm giá)
+			if (order.coupon_id) {
+				await connection.execute(
+					"UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id = ?",
+					[order.coupon_id],
 				);
 			}
 
