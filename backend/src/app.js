@@ -15,6 +15,7 @@ import reviewRouter from "./routes/reviewRoutes.js";
 import supplierRouter from "./routes/supplierRoutes.js";
 import staffRouter from "./routes/staffRoutes.js";
 import inventoryReceiptRouter from "./routes/inventoryReceiptRoutes.js";
+import chatRouter from "./routes/chatRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -80,6 +81,7 @@ app.use("/api/reviews", reviewRouter);
 app.use("/api/suppliers", supplierRouter);
 app.use("/api/staffs", staffRouter);
 app.use("/api/inventory-receipts", inventoryReceiptRouter);
+app.use("/api/chat", chatRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {
