@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
+import path from "path";
 
 import { env } from "./config/env.js";
 import authRouter from "./routes/authRoutes.js";
@@ -16,6 +17,7 @@ import supplierRouter from "./routes/supplierRoutes.js";
 import staffRouter from "./routes/staffRoutes.js";
 import inventoryReceiptRouter from "./routes/inventoryReceiptRoutes.js";
 import chatRouter from "./routes/chatRoutes.js";
+import uploadRouter from "./routes/uploadRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -34,6 +36,12 @@ app.use(
 
 //* Parse JSON body từ request để xử lý dữ liệu gửi lên dạng object
 app.use(express.json());
+
+//* Phục vụ xem file tĩnh (ảnh đã upload)
+app.use(
+	"/uploads",
+	express.static(path.join(process.cwd(), "public", "uploads")),
+);
 
 //* Parse dữ liệu form-urlencoded để hỗ trợ các request từ form HTML hoặc client legacy
 app.use(
@@ -82,6 +90,7 @@ app.use("/api/suppliers", supplierRouter);
 app.use("/api/staffs", staffRouter);
 app.use("/api/inventory-receipts", inventoryReceiptRouter);
 app.use("/api/chat", chatRouter);
+app.use("/api/upload", uploadRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {

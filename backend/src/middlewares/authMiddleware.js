@@ -111,6 +111,70 @@ export const authenticateStaff = async (req, res, next) => {
 	next();
 };
 
+export const authenticateUserOrStaff = async (req, res, next) => {
+	let token;
+
+	if (
+		req.headers.authorization &&
+		req.headers.authorization.startsWith("Bearer")
+	) {
+		token = req.headers.authorization.split(" ")[1];
+	} else {
+		throw new AppError(
+			"Bạn chưa đăng nhập! Vui lòng đăng nhập để tiếp tục.",
+			401,
+		);
+	}
+
+	let decoded;
+
+	try {
+		decoded = jwt.verify(token, env.jwt.secret);
+	} catch (error) {
+		throw new AppError(
+			"Phiên đăng nhập không hợp lệ hoặc đã hết hạn! Vui lòng đăng nhập lại.",
+			401,
+		);
+	}
+
+	if (decoded.userId) {
+		const [[currentUser]] = await pool.execute(
+			"SELECT id, name, email, phone, provider, status FROM users WHERE id = ?",
+			[decoded.userId],
+		);
+
+		if (!currentUser || currentUser.status === 0) {
+			throw new AppError("Tài khoản không hợp lệ hoặc đã bị khóa!", 403);
+		}
+
+		req.user = currentUser;
+
+		return next();
+	}
+
+	if (decoded.staffId) {
+		const [[currentStaff]] = await pool.execute(
+			`
+			SELECT s.id, s.role_id, r.name AS role_name, s.full_name, s.email, s.phone, s.status 
+			FROM staffs s 
+			JOIN roles r ON s.role_id = r.id 
+			WHERE s.id = ?
+		`,
+			[decoded.staffId],
+		);
+
+		if (!currentStaff || currentStaff.status === 0) {
+			throw new AppError("Tài khoản không hợp lệ hoặc đã bị khóa!", 403);
+		}
+
+		req.staff = currentStaff;
+
+		return next();
+	}
+
+	throw new AppError("Thông tin tài khoản không hợp lệ!", 403);
+};
+
 export const authorizeRoles = (...roles) => {
 	return (req, res, next) => {
 		if (!roles.includes(req.staff.role_name)) {
