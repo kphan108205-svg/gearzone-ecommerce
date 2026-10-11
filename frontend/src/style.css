@@ -1,14 +1,53 @@
 @import "tailwindcss";
 
 @theme {
-	--font-sans: "Inter", sans-serif;
+	--font-sans: "Inter", system-ui, -apple-system, sans-serif;
 	--font-display: "Space Grotesk", sans-serif;
+
+	/* Bề mặt & Nền Dark Mode (Dark Navy Theme) */
+	--color-surface-container-lowest: #060e20;
+	--color-surface-container-low: #131b2e;
+	--color-surface-container: #171f33;
+	--color-surface-container-high: #222a3d;
+	--color-surface-container-highest: #2d3449;
+	--color-background: #0b1326;
+	--color-surface: #0b1326;
+
+	/* Màu thương hiệu đỏ (Primary CTA, Nút mua ngay, Giảm giá, Tìm kiếm) */
+	--color-primary-container: #ff5451;
+	--color-on-primary-container: #5c0008;
+	--color-on-primary-fixed-variant: #930013;
+	--color-primary: #ffb3ad;
+	--color-on-primary: #68000a;
+
+	/* Màu xanh công nghệ (Secondary Cyan - Tab active, Hotline, Badge, Tag) */
+	--color-secondary: #7bd0ff;
+	--color-secondary-container: #00a6e0;
+
+	/* Màu vàng cam (Flash Sale, Đánh giá sao, Cảnh báo) */
+	--color-tertiary: #ffb95f;
+
+	/* Màu chữ & Đường viền */
+	--color-on-surface: #dae2fd;
+	--color-on-surface-variant: #e4beba;
+	--color-outline-variant: #5b403e;
+
+	--color-brand-red: #ff5451;
+	--color-brand-red-dark: #930013;
+	--color-brand-cyan: #7bd0ff;
+	--color-brand-amber: #ffb95f;
+	--color-brand-bg: #0b1326;
+	--color-brand-card: #131b2e;
+	--color-brand-card-hover: #171f33;
+	--color-brand-border: #222a3d;
+	--color-brand-text: #dae2fd;
+	--color-brand-muted: #e4beba;
 }
 
 body {
 	font-family: var(--font-sans);
-	background-color: #0f172a;
-	color: #f8fafc;
+	background-color: var(--color-background);
+	color: var(--color-on-surface);
 }
 
 h1,
@@ -18,4 +57,19 @@ h4,
 h5,
 h6 {
 	font-family: var(--font-display);
+}
+
+button,
+input,
+textarea,
+select {
+	font-family: inherit;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
 }
