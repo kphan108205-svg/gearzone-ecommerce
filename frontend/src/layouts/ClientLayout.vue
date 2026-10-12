@@ -5,22 +5,17 @@
 
 		<!-- Main -->
 		<main
-			class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-28.75 md:pt-38 pb-12"
+			class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-32.5 md:pt-46.25 pb-12"
 		>
 			<router-view />
 		</main>
 
 		<!-- Footer -->
-		<footer
-			class="bg-surface-container-lowest border-t border-brand-border py-6 text-center text-xs text-brand-muted/70"
-		>
-			<div class="max-w-7xl mx-auto">
-				© 2026 GEARZONE Vietnam. All rights reserved.
-			</div>
-		</footer>
+		<Footer />
 	</div>
 </template>
 
 <script setup>
 import Navbar from "../components/common/Navbar.vue";
+import Footer from "../components/common/Footer.vue";
 </script>

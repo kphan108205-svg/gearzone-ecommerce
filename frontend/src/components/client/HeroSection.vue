@@ -1,8 +1,6 @@
 <template>
-	<section class="w-full py-4 sm:py-6">
-		<!-- Lưới tổng thể: 1 cột trên mobile, 12 cột trên màn hình lớn (desktop) -->
+	<section class="w-full">
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
-			<!-- Banner chính bên trái (Chiếm 8 cột trên desktop) -->
 			<div
 				class="lg:col-span-8 relative overflow-hidden rounded-2xl bg-brand-card border border-brand-border p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-110 lg:min-h-125 shadow-2xl"
 			>
@@ -87,7 +85,6 @@
 				</div>
 			</div>
 
-			<!-- Banner phụ bên phải (Chiếm 4 cột trên desktop) -->
 			<div class="lg:col-span-4 flex flex-col justify-between gap-4 lg:gap-6">
 				<router-link
 					v-for="item in sideBanners"
