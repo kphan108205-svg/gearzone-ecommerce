@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import ClientLayout from "../layouts/ClientLayout.vue";
 import HomeView from "../views/client/HomeView.vue";
 import ProductListView from "../views/client/ProductListView.vue";
+import ProductDetailView from "../views/client/ProductDetailView.vue";
 
 const routes = [
 	{
@@ -17,6 +18,11 @@ const routes = [
 				path: "products",
 				name: "products",
 				component: ProductListView,
+			},
+			{
+				path: "products/:slug",
+				name: "product-detail",
+				component: ProductDetailView,
 			},
 		],
 	},
