@@ -123,7 +123,7 @@
 							</span>
 
 							<h3
-								class="font-bold text-xs sm:text-sm text-brand-text group-hover:text-brand-cyan transition-colors line-clamp-2 mt-1 min-h-[38px] leading-snug"
+								class="font-bold text-xs sm:text-sm text-brand-text group-hover:text-brand-cyan transition-colors line-clamp-2 mt-1 min-h-9.5 leading-snug"
 							>
 								{{ item.name }}
 							</h3>
