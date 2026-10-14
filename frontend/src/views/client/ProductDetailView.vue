@@ -688,7 +688,8 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { useToastStore } from "../../stores/toast.js";
 import {
 	ShoppingCart,
 	Heart,
@@ -704,12 +705,12 @@ import {
 	Cpu,
 	MessageSquare,
 	Edit3,
-	Check,
 	BadgeCheck,
-	Rainbow,
 } from "@lucide/vue";
 
 const route = useRoute();
+const router = useRouter();
+const toast = useToastStore();
 
 const activeTab = ref("desc"); // 'desc' | 'specs' | 'reviews'
 const currentImageIndex = ref(0);
@@ -905,14 +906,15 @@ const submitReview = () => {
 
 	newReview.value = { rating: 5, content: "" };
 	isReviewFormOpen.value = false;
-	alert("Cảm ơn bạn! Đánh giá đã được đăng thành công.");
+	toast.success("Cảm ơn bạn! Đánh giá đã được đăng thành công.");
 };
 
 const addToCart = () => {
-	alert(`Đã thêm ${quantity.value} sản phẩm vào giỏ hàng thành công!`);
+	toast.success(`Đã thêm ${quantity.value} sản phẩm vào giỏ hàng thành công!`);
 };
 
 const buyNow = () => {
-	alert("Đang chuyển hướng đến trang Đặt hàng & Thanh toán...");
+	toast.info("Đang chuyển hướng đến giỏ hàng...");
+	router.push("/cart");
 };
 </script>
