@@ -125,7 +125,7 @@
 				</router-link>
 
 				<router-link
-					to="/"
+					to="/cart"
 					class="relative flex flex-col items-center gap-0.5 text-brand-muted hover:text-brand-text transition-colors p-1"
 					title="Giỏ hàng"
 				>
