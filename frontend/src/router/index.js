@@ -4,6 +4,7 @@ import HomeView from "../views/client/HomeView.vue";
 import ProductListView from "../views/client/ProductListView.vue";
 import ProductDetailView from "../views/client/ProductDetailView.vue";
 import CartView from "../views/client/CartView.vue";
+import CheckoutView from "../views/client/CheckoutView.vue";
 
 const routes = [
 	{
@@ -29,6 +30,11 @@ const routes = [
 				path: "cart",
 				name: "cart",
 				component: CartView,
+			},
+			{
+				path: "checkout",
+				name: "checkout",
+				component: CheckoutView,
 			},
 		],
 	},
