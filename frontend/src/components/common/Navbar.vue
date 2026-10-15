@@ -101,7 +101,7 @@
 				</div>
 
 				<router-link
-					to="/"
+					to="/orders"
 					class="hidden lg:flex flex-col items-center gap-0.5 text-brand-muted hover:text-brand-text transition-colors"
 				>
 					<Truck :size="22" />

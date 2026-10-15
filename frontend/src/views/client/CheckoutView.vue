@@ -527,7 +527,7 @@ const handlePlaceOrder = () => {
 	toast.success("Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
 
 	setTimeout(() => {
-		router.push("/");
+		router.push("/orders");
 	}, 1500);
 };
 </script>
