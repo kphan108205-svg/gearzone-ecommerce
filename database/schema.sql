@@ -305,6 +305,7 @@ CREATE TABLE `orders` (
   `processed_by` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'Staff member who processed the order',
   `total_amount` DECIMAL(15, 2) NOT NULL DEFAULT 0.00 COMMENT 'Final amount: Subtotal - discount_amount',
   `discount_amount` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 COMMENT 'Discount sum from coupon and payment method',
+	`shipping_fee` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 COMMENT 'Shipping fee: 0 if subtotal >= 5M, 40000 < 5M',
   `shipping_address` VARCHAR(500) NOT NULL,
   `order_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `delivery_date` DATETIME NULL DEFAULT NULL,
@@ -320,7 +321,7 @@ CREATE TABLE `orders` (
   KEY `idx_orders_status` (`status`),
   KEY `idx_orders_order_date` (`order_date`),
   CONSTRAINT `chk_orders_amounts` CHECK (
-    `total_amount` >= 0 AND `discount_amount` >= 0
+    `total_amount` >= 0 AND `discount_amount` >= 0 AND `shipping_fee` >= 0
   ),
   CONSTRAINT `fk_orders_user_id` FOREIGN KEY (`user_id`)
     REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,

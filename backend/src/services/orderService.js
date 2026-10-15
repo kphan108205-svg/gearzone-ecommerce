@@ -55,7 +55,7 @@ class OrderService {
 			subtotal += product.price * item.quantity;
 		}
 
-		//* Tính giảm giá (bỏ qua coupon_code - chưa có module coupons)
+		//* Tính giảm giá
 		let couponId = null;
 		let discountAmount = 0;
 
@@ -69,7 +69,11 @@ class OrderService {
 			discountAmount = couponResult.discount_amount;
 		}
 
-		const totalAmount = subtotal - discountAmount;
+		//* Tính phí vận chuyển
+		const shippingFee = subtotal >= 5000000 ? 0 : 40000;
+
+		//* Tổng thanh toán cuối cung
+		const totalAmount = subtotal - discountAmount + shippingFee;
 
 		const connection = await pool.getConnection();
 		await connection.beginTransaction();
@@ -79,8 +83,8 @@ class OrderService {
 			const [orderResult] = await connection.execute(
 				`
 					INSERT INTO orders
-					(user_id, coupon_id, payment_method_id, total_amount, discount_amount, shipping_address, status)
-					VALUES (?, ?, ?, ?, ?, ?, 'pending')
+					(user_id, coupon_id, payment_method_id, total_amount, discount_amount, shipping_fee, shipping_address, status)
+					VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
 				`,
 				[
 					userId,
@@ -88,6 +92,7 @@ class OrderService {
 					payment_method_id,
 					totalAmount,
 					discountAmount,
+					shippingFee,
 					shipping_address,
 				],
 			);
@@ -137,7 +142,7 @@ class OrderService {
 	async getOrders(userId) {
 		const [orders] = await pool.execute(
 			`
-				SELECT id, total_amount, discount_amount, shipping_address, status, order_date, created_at
+				SELECT id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
 				FROM orders
 				WHERE user_id = ?
 				ORDER BY created_at DESC
@@ -151,7 +156,7 @@ class OrderService {
 	async getOrderById(id, userId) {
 		const [[order]] = await pool.execute(
 			`
-				SELECT id, payment_method_id, total_amount, discount_amount, shipping_address, status, order_date, created_at
+				SELECT id, payment_method_id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
 				FROM orders 
 				WHERE id = ? AND user_id = ?
 			`,

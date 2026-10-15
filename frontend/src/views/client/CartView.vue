@@ -239,9 +239,12 @@
 
 						<div class="flex justify-between items-center text-brand-muted">
 							<span>Phí vận chuyển:</span>
-							<span class="text-emerald-400 font-bold"
-								>Miễn phí (Toàn quốc)</span
-							>
+							<span v-if="shippingFee === 0" class="text-emerald-400 font-bold">
+								Miễn phí (Đơn từ 5 triệu)
+							</span>
+							<span v-else class="text-brand-text font-bold">
+								{{ formatPrice(shippingFee) }}
+							</span>
 						</div>
 					</div>
 
@@ -385,8 +388,13 @@ const discountAmount = computed(() => {
 	return appliedCoupon.value.discount_value;
 });
 
+const shippingFee = computed(() => {
+	if (cartItems.value.length === 0) return 0;
+	return subtotal.value >= 5000000 ? 0 : 40000;
+});
+
 const grandTotal = computed(() => {
-	return Math.max(0, subtotal.value - discountAmount.value);
+	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
 });
 
 const formatPrice = (value) => {
