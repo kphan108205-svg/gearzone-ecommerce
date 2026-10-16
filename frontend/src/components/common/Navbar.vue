@@ -2,7 +2,6 @@
 	<header
 		class="fixed top-0 left-0 w-full z-50 bg-brand-bg/95 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.5)] border-b border-brand-border"
 	>
-		<!-- Topbar -->
 		<div
 			class="hidden md:flex bg-brand-border px-4 sm:px-8 text-brand-muted text-[11px] font-medium py-1.5 items-center justify-between"
 		>
@@ -37,11 +36,9 @@
 			</div>
 		</div>
 
-		<!-- Mainbar -->
 		<div
 			class="h-16 sm:h-20 px-3 sm:px-8 flex items-center justify-between gap-3 sm:gap-5 w-full"
 		>
-			<!-- Logo -->
 			<router-link
 				to="/"
 				class="flex items-center gap-2 sm:gap-3 shrink-0 group"
@@ -58,7 +55,6 @@
 				</span>
 			</router-link>
 
-			<!-- Search -->
 			<div class="flex-1 max-w-2xl">
 				<div class="relative flex items-center">
 					<div
@@ -81,7 +77,6 @@
 				</div>
 			</div>
 
-			<!-- Actions -->
 			<div class="flex items-center gap-3 sm:gap-6 shrink-0">
 				<div class="hidden xl:flex items-center gap-2.5">
 					<div
@@ -99,14 +94,6 @@
 						>
 					</div>
 				</div>
-
-				<router-link
-					to="/orders"
-					class="hidden lg:flex flex-col items-center gap-0.5 text-brand-muted hover:text-brand-text transition-colors"
-				>
-					<Truck :size="22" />
-					<span class="text-[11px]">Tra cứu</span>
-				</router-link>
 
 				<router-link
 					to="/"
@@ -142,21 +129,213 @@
 					>
 				</router-link>
 
-				<router-link
-					to="/"
-					class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-card hover:bg-brand-card-hover border border-brand-border flex items-center justify-center text-brand-text transition shrink-0"
-					title="Tài khoản"
-				>
-					<User class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-				</router-link>
+				<div class="relative" ref="userMenuRef">
+					<button
+						v-if="!authStore.isAuthenticated"
+						type="button"
+						@click="isUserMenuOpen = !isUserMenuOpen"
+						class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-brand-card hover:bg-brand-card-hover border border-brand-border text-brand-text transition-all cursor-pointer"
+					>
+						<div
+							class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-brand-border/60 flex items-center justify-center text-brand-muted"
+						>
+							<User :size="16" />
+						</div>
+						<div class="hidden sm:block text-left text-xs">
+							<div class="text-[10px] text-brand-muted leading-none">
+								Tài khoản
+							</div>
+							<div
+								class="font-bold text-brand-text leading-tight mt-0.5 flex items-center gap-1"
+							>
+								<span>Đăng nhập</span>
+								<ChevronDown :size="12" class="text-brand-muted" />
+							</div>
+						</div>
+					</button>
+
+					<button
+						v-else
+						type="button"
+						@click="isUserMenuOpen = !isUserMenuOpen"
+						class="flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-xl bg-brand-card hover:bg-brand-card-hover border border-brand-border transition-all cursor-pointer"
+					>
+						<div class="relative">
+							<div
+								class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-linear-to-br from-brand-red to-purple-600 flex items-center justify-center font-bold text-white text-xs uppercase shadow-sm"
+							>
+								{{ getUserInitials(authStore.user?.name) }}
+							</div>
+							<div
+								class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-brand-card"
+							></div>
+						</div>
+						<div class="hidden sm:block text-left">
+							<div class="flex items-center gap-1">
+								<span
+									class="text-xs font-bold text-brand-text max-w-26.25 truncate"
+								>
+									{{ authStore.user?.name || "Tài khoản" }}
+								</span>
+								<ChevronDown :size="12" class="text-brand-muted" />
+							</div>
+						</div>
+					</button>
+					<transition
+						enter-active-class="transition-all duration-150 ease-out"
+						enter-from-class="opacity-0 -translate-y-2 scale-95"
+						enter-to-class="opacity-100 translate-y-0 scale-100"
+						leave-active-class="transition-all duration-100 ease-in"
+						leave-from-class="opacity-100 translate-y-0 scale-100"
+						leave-to-class="opacity-0 -translate-y-2 scale-95"
+					>
+						<div
+							v-if="isUserMenuOpen"
+							class="absolute right-0 mt-2.5 w-68 sm:w-72 rounded-2xl bg-brand-card border border-brand-border shadow-2xl p-2 z-50 text-xs"
+						>
+							<div v-if="!authStore.isAuthenticated" class="space-y-3 p-2">
+								<div class="text-center py-2 space-y-1">
+									<div
+										class="w-11 h-11 mx-auto rounded-2xl bg-brand-border/60 flex items-center justify-center text-brand-cyan mb-2"
+									>
+										<Lock :size="20" />
+									</div>
+									<h4 class="font-bold text-sm text-brand-text">
+										Yêu cầu đăng nhập
+									</h4>
+									<p class="text-[11px] text-brand-muted leading-relaxed">
+										Đăng nhập để xem giỏ hàng, đặt hàng và theo dõi đơn mua tại
+										GearZone.
+									</p>
+								</div>
+								<div class="space-y-2 pt-1">
+									<router-link
+										to="/login"
+										@click="isUserMenuOpen = false"
+										class="w-full py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+									>
+										<LogIn :size="15" />
+										<span>Đăng nhập</span>
+									</router-link>
+									<router-link
+										to="/register"
+										@click="isUserMenuOpen = false"
+										class="w-full py-2.5 rounded-xl bg-brand-border/60 hover:bg-brand-border text-brand-text font-bold text-xs uppercase tracking-wider transition-all border border-brand-border flex items-center justify-center gap-2 cursor-pointer"
+									>
+										<UserPlus :size="15" />
+										<span>Tạo tài khoản mới</span>
+									</router-link>
+								</div>
+							</div>
+
+							<div v-else class="space-y-1">
+								<div
+									class="p-3 rounded-xl bg-linear-to-r from-brand-border/80 to-brand-border/30 border border-brand-border/60 mb-1.5"
+								>
+									<div class="flex items-center gap-3">
+										<div
+											class="w-9 h-9 rounded-xl bg-linear-to-br from-brand-red to-purple-600 flex items-center justify-center font-black font-display text-white text-xs uppercase shadow"
+										>
+											{{ getUserInitials(authStore.user?.name) }}
+										</div>
+										<div class="flex-1 overflow-hidden">
+											<div class="flex items-center justify-between">
+												<h4 class="font-bold text-brand-text truncate text-xs">
+													{{ authStore.user?.name }}
+												</h4>
+												<span
+													class="text-[9px] px-1.5 py-0.2 rounded bg-brand-red/15 text-brand-red border border-brand-red/30 font-bold"
+													>VIP 1</span
+												>
+											</div>
+											<p class="text-[11px] text-brand-muted truncate mt-0.5">
+												{{ authStore.user?.email }}
+											</p>
+										</div>
+									</div>
+								</div>
+
+								<router-link
+									to="/orders"
+									@click="isUserMenuOpen = false"
+									class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-brand-border/60 text-brand-text transition-colors group"
+								>
+									<div class="flex items-center gap-2.5">
+										<div
+											class="w-7 h-7 rounded-lg bg-brand-red/10 text-brand-red flex items-center justify-center group-hover:bg-brand-red/20 transition-colors"
+										>
+											<Package :size="15" />
+										</div>
+										<span class="font-bold">Đơn mua của tôi</span>
+									</div>
+									<span
+										class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-red/15 text-brand-red border border-brand-red/30"
+									>
+										Xem đơn
+									</span>
+								</router-link>
+
+								<router-link
+									to="/profile"
+									@click="isUserMenuOpen = false"
+									class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-brand-border/60 text-brand-text transition-colors group"
+								>
+									<div class="flex items-center gap-2.5">
+										<div
+											class="w-7 h-7 rounded-lg bg-brand-cyan/10 text-brand-cyan flex items-center justify-center group-hover:bg-brand-cyan/20 transition-colors"
+										>
+											<UserCheck :size="15" />
+										</div>
+										<span class="font-medium">Thông tin tài khoản</span>
+									</div>
+									<ChevronRight
+										:size="14"
+										class="text-brand-muted group-hover:text-brand-cyan transition-colors"
+									/>
+								</router-link>
+
+								<router-link
+									to="/profile/addresses"
+									@click="isUserMenuOpen = false"
+									class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-brand-border/60 text-brand-text transition-colors group"
+								>
+									<div class="flex items-center gap-2.5">
+										<div
+											class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors"
+										>
+											<MapPin :size="15" />
+										</div>
+										<span class="font-medium">Sổ địa chỉ nhận hàng</span>
+									</div>
+									<ChevronRight
+										:size="14"
+										class="text-brand-muted group-hover:text-amber-400 transition-colors"
+									/>
+								</router-link>
+
+								<div class="my-1 border-t border-brand-border/80"></div>
+								<button
+									type="button"
+									@click="handleLogout"
+									class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-brand-red/15 text-brand-red transition-colors cursor-pointer group text-left"
+								>
+									<div
+										class="w-7 h-7 rounded-lg bg-brand-red/10 flex items-center justify-center text-brand-red group-hover:bg-brand-red/20 transition-colors"
+									>
+										<LogOut :size="15" />
+									</div>
+									<span class="font-bold">Đăng xuất</span>
+								</button>
+							</div>
+						</div>
+					</transition>
+				</div>
 			</div>
 		</div>
 
-		<!-- Sub-nav -->
 		<div
 			class="bg-brand-card px-3 sm:px-8 py-2 border-t border-brand-border flex items-center justify-between md:justify-start gap-3 sm:gap-4"
 		>
-			<!-- Nút mở danh mục (Toggle trên Mobile) -->
 			<button
 				@click="isCategoryOpen = !isCategoryOpen"
 				class="w-full md:w-auto flex items-center justify-between md:justify-start gap-2 bg-brand-red px-3 sm:px-4 py-1.5 rounded-lg text-white font-bold text-xs cursor-pointer hover:bg-brand-red-dark transition-colors shrink-0"
@@ -178,7 +357,6 @@
 				/>
 			</button>
 
-			<!-- Menu danh mục Desktop -->
 			<nav
 				class="hidden md:flex items-center gap-1 text-xs shrink-0 overflow-x-auto no-scrollbar"
 			>
@@ -198,7 +376,6 @@
 			</nav>
 		</div>
 
-		<!-- Collapse -->
 		<transition
 			enter-active-class="transition-all duration-200 ease-out"
 			enter-from-class="opacity-0 -translate-y-2 max-h-0"
@@ -211,7 +388,6 @@
 				v-if="isCategoryOpen"
 				class="md:hidden bg-brand-card/98 backdrop-blur-xl border-t border-brand-border shadow-2xl overflow-hidden"
 			>
-				<!-- Lưới danh mục 2 cột -->
 				<div class="p-3 grid grid-cols-2 gap-1.5">
 					<router-link
 						v-for="(cat, idx) in categories"
@@ -239,14 +415,6 @@
 						<Phone :size="13" />
 						<span>1800 6975</span>
 					</a>
-					<router-link
-						to="/"
-						@click="isCategoryOpen = false"
-						class="flex items-center gap-1.5 hover:text-brand-cyan transition-colors"
-					>
-						<Truck :size="13" />
-						<span>Tra cứu đơn</span>
-					</router-link>
 					<a
 						href="#"
 						class="flex items-center gap-1.5 hover:text-brand-cyan transition-colors"
@@ -267,8 +435,10 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { ref, watch, onMounted, onUnmounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAuthStore } from "../../stores/auth.js";
+import { useToastStore } from "../../stores/toast.js";
 import {
 	Flame,
 	Phone,
@@ -276,24 +446,69 @@ import {
 	Keyboard,
 	Search,
 	Headphones,
-	Truck,
 	Heart,
 	ShoppingCart,
 	User,
 	Menu,
 	X,
 	ChevronDown,
+	ChevronRight,
+	Lock,
+	LogIn,
+	UserPlus,
+	Package,
+	UserCheck,
+	MapPin,
+	LogOut,
 } from "@lucide/vue";
 
 const route = useRoute();
+const router = useRouter();
+
+const authStore = useAuthStore();
+const toast = useToastStore();
+
 const isCategoryOpen = ref(false);
+const isUserMenuOpen = ref(false);
+const userMenuRef = ref(null);
+
+const getUserInitials = (name) => {
+	if (!name) return "GZ";
+
+	const parts = name.trim().split(" ");
+
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return parts[0][0] + parts[parts.length - 1][0].toUpperCase();
+};
+
+const handleLogout = () => {
+	authStore.logout();
+	isUserMenuOpen.value = false;
+	toast.info("Bạn đã đăng xuất tài khoản!");
+	router.push("/");
+};
 
 watch(
 	() => route.path,
 	() => {
 		isCategoryOpen.value = false;
+		isUserMenuOpen.value = false;
 	},
 );
+
+const handleClickOutside = (e) => {
+	if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
+		isUserMenuOpen.value = false;
+	}
+};
+
+onMounted(() => {
+	document.addEventListener("click", handleClickOutside);
+});
+
+onUnmounted(() => {
+	document.removeEventListener("click", handleClickOutside);
+});
 
 const categories = [
 	{ name: "PC Gaming", path: "/" },
