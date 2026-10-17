@@ -87,7 +87,7 @@ class CategoryService {
 
 	async getAllCategories() {
 		const [categories] = await pool.execute(
-			"SELECT id, name, slug, status, created_at FROM categories WHERE status = 1 ORDER BY id ASC",
+			"SELECT id, name, slug, status, created_at FROM categories ORDER BY id ASC",
 		);
 
 		return categories;

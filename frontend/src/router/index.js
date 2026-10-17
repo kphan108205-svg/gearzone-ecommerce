@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+
 import ClientLayout from "../layouts/ClientLayout.vue";
 import HomeView from "../views/client/HomeView.vue";
 import ProductListView from "../views/client/ProductListView.vue";
@@ -6,6 +7,9 @@ import ProductDetailView from "../views/client/ProductDetailView.vue";
 import CartView from "../views/client/CartView.vue";
 import CheckoutView from "../views/client/CheckoutView.vue";
 import OrderHistoryView from "../views/client/OrderHistoryView.vue";
+
+import AdminLayout from "../layouts/AdminLayout.vue";
+import CategoryView from "../views/admin/CategoryView.vue";
 
 const routes = [
 	{
@@ -41,6 +45,21 @@ const routes = [
 				path: "orders",
 				name: "orders",
 				component: OrderHistoryView,
+			},
+		],
+	},
+	{
+		path: "/admin",
+		component: AdminLayout,
+		children: [
+			{
+				path: "",
+				redirect: "/admin/categories",
+			},
+			{
+				path: "categories",
+				name: "admin-categories",
+				component: CategoryView,
 			},
 		],
 	},
