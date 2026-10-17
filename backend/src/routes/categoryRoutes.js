@@ -12,14 +12,35 @@ import {
 	updateCategoryValidator,
 	deleteCategoryValidator,
 } from "../validators/categoryValidator.js";
-import { authenticateUserOrStaff } from "../middlewares/authMiddleware.js";
+import {
+	authenticateStaff,
+	authorizeRoles,
+} from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", getAllCategories);
 router.get("/:slug", getCategoryBySlug);
-router.post("/", authenticateUserOrStaff, createCategoryValidator, createCategory);
-router.put("/:id", authenticateUserOrStaff, updateCategoryValidator, updateCategory);
-router.delete("/:id", authenticateUserOrStaff, deleteCategoryValidator, deleteCategory);
+router.post(
+	"/",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	createCategoryValidator,
+	createCategory,
+);
+router.put(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	updateCategoryValidator,
+	updateCategory,
+);
+router.delete(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	deleteCategoryValidator,
+	deleteCategory,
+);
 
 export default router;
