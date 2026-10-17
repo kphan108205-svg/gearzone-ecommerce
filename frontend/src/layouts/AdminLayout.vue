@@ -1,3 +1,56 @@
+<script setup>
+import { ref, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import ToastContainer from "../components/common/ToastContainer.vue";
+import {
+	LayoutDashboard,
+	FolderTree,
+	Boxes,
+	Cpu,
+	Truck,
+	ClipboardList,
+	ShoppingBag,
+	Ticket,
+	ChevronRight,
+	ChevronLeft,
+	ExternalLink,
+	User,
+	LogOut,
+} from "@lucide/vue";
+
+const route = useRoute();
+const router = useRouter();
+
+const currentStaff = ref(JSON.parse(localStorage.getItem("gz_staff") || "{}"));
+const isSidebarCollapsed = ref(false);
+
+const menuItems = [
+	{ label: "Tổng quan", path: "/admin", icon: LayoutDashboard },
+	{ label: "Danh mục sản phẩm", path: "/admin/categories", icon: FolderTree },
+	{ label: "Thương hiệu", path: "/admin/brands", icon: Boxes },
+	{ label: "Sản phẩm", path: "/admin/products", icon: Cpu },
+	{ label: "Nhà cung cấp", path: "/admin/suppliers", icon: Truck },
+	{
+		label: "Nhập kho linh kiện",
+		path: "/admin/inventory",
+		icon: ClipboardList,
+	},
+	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
+	{ label: "Mã giảm giá", path: "/admin/coupons", icon: Ticket },
+];
+
+const currentRouteTitle = computed(() => {
+	const current = menuItems.find((item) => item.path === route.path);
+	return current ? current.label : "Bảng điều khiển";
+});
+
+const handleLogout = () => {
+	localStorage.removeItem("gz_token");
+	localStorage.removeItem("gz_staff");
+	router.push("/admin/login");
+};
+</script>
+
 <template>
 	<div class="min-h-screen bg-[#070a11] text-brand-text flex font-sans">
 		<!-- Sidebar -->
@@ -96,6 +149,35 @@
 						{{ currentRouteTitle }}
 					</span>
 				</div>
+
+				<div class="flex items-center gap-4">
+					<div class="flex items-center gap-2.5 text-xs">
+						<div
+							class="w-8 h-8 rounded-xl bg-brand-border/60 flex items-center justify-center text-brand-cyan font-bold"
+						>
+							<User :size="16" />
+						</div>
+						<div class="text-left hidden sm:block">
+							<div class="font-bold text-brand-text leading-tight">
+								{{ currentStaff.full_name || "Nhân viên" }}
+							</div>
+							<span
+								class="text-[10px] text-brand-cyan uppercase font-mono font-bold tracking-wider"
+							>
+								{{ currentStaff.role_name || "staff" }}
+							</span>
+						</div>
+					</div>
+
+					<button
+						type="button"
+						@click="handleLogout"
+						class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors cursor-pointer"
+						title="Đăng xuất"
+					>
+						<LogOut :size="16" />
+					</button>
+				</div>
 			</header>
 
 			<main class="flex-1 p-6 overflow-y-auto">
@@ -107,45 +189,3 @@
 		<ToastContainer />
 	</div>
 </template>
-
-<script setup>
-import { ref, computed } from "vue";
-import { useRoute } from "vue-router";
-import ToastContainer from "../components/common/ToastContainer.vue";
-import {
-	LayoutDashboard,
-	FolderTree,
-	Boxes,
-	Cpu,
-	Truck,
-	ClipboardList,
-	ShoppingBag,
-	Ticket,
-	ChevronRight,
-	ChevronLeft,
-	ExternalLink,
-} from "@lucide/vue";
-
-const route = useRoute();
-const isSidebarCollapsed = ref(false);
-
-const menuItems = [
-	{ label: "Tổng quan", path: "/admin", icon: LayoutDashboard },
-	{ label: "Danh mục sản phẩm", path: "/admin/categories", icon: FolderTree },
-	{ label: "Thương hiệu", path: "/admin/brands", icon: Boxes },
-	{ label: "Sản phẩm", path: "/admin/products", icon: Cpu },
-	{ label: "Nhà cung cấp", path: "/admin/suppliers", icon: Truck },
-	{
-		label: "Nhập kho linh kiện",
-		path: "/admin/inventory",
-		icon: ClipboardList,
-	},
-	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
-	{ label: "Mã giảm giá", path: "/admin/coupons", icon: Ticket },
-];
-
-const currentRouteTitle = computed(() => {
-	const current = menuItems.find((item) => item.path === route.path);
-	return current ? current.label : "Bảng điều khiển";
-});
-</script>
