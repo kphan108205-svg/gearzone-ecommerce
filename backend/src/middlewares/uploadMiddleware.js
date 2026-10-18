@@ -3,18 +3,32 @@ import path from "path";
 import fs from "fs";
 import AppError from "../utils/AppError.js";
 
-//* Đường dẫn thư mục ảnh: backend/public/uploads
-const uploadDir = path.join(process.cwd(), "public", "uploads");
+//* Khởi tạo thư mục gốc: backend/public/uploads
+const baseUploadDir = path.join(process.cwd(), "public", "uploads");
 
-//* Tự động tạo thư mục nếu chưa tồn tại
-if (!fs.existsSync(uploadDir)) {
-	fs.mkdirSync(uploadDir, { recursive: true });
+if (!fs.existsSync(baseUploadDir)) {
+	fs.mkdirSync(baseUploadDir, { recursive: true });
 }
 
 //* Cấu hình nơi lưu và tên file
 const storage = multer.diskStorage({
 	destination: (req, file, cb) => {
-		cb(null, uploadDir);
+		let folder = (req.query.folder || "general")
+			.toString()
+			.trim()
+			.toLowerCase();
+		folder = folder.replace(/[^a-z0-9_-]/g, "");
+
+		if (!folder) folder = "general";
+
+		const targetDir = path.join(baseUploadDir, folder);
+
+		if (!fs.existsSync(targetDir)) {
+			fs.mkdirSync(targetDir, { recursive: true });
+		}
+
+		req.uploadSubFolder = folder;
+		cb(null, targetDir);
 	},
 
 	filename: (req, file, cb) => {

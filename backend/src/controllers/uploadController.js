@@ -6,7 +6,8 @@ export const uploadSingleImage = async (req, res) => {
 		throw new AppError("Vui lòng chọn một file ảnh để tải lên!", 400);
 	}
 
-	const fileUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+	const subFolder = req.uploadSubFolder ? `${req.uploadSubFolder}/` : "";
+	const fileUrl = `${req.protocol}://${req.get("host")}/uploads/${subFolder}${req.file.filename}`;
 
 	return ApiResponse.send(res, "Tải ảnh lên thành công!", 201, {
 		url: fileUrl,
@@ -20,8 +21,9 @@ export const uploadMultipleImages = async (req, res) => {
 		throw new AppError("Vui lòng chọn ít nhất một file ảnh để tải lên!", 400);
 	}
 
+	const subFolder = req.uploadSubFolder ? `${req.uploadSubFolder}/` : "";
 	const uploadedFiles = req.files.map((file) => ({
-		url: `${req.protocol}://${req.get("host")}/uploads/${file.filename}`,
+		url: `${req.protocol}://${req.get("host")}/uploads/${subFolder}${file.filename}`,
 		filename: file.filename,
 		size: file.size,
 	}));

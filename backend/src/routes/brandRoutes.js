@@ -13,15 +13,36 @@ import {
 	updateBrandValidator,
 	deleteBrandValidator,
 } from "../validators/brandValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import {
+	authenticateStaff,
+	authorizeRoles,
+} from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", getAllBrands);
 router.get("/category/:categoryId", getBrandsByCategory);
 router.get("/:slug", getBrandBySlug);
-router.post("/", authenticate, createBrandValidator, createBrand);
-router.put("/:id", authenticate, updateBrandValidator, updateBrand);
-router.delete("/:id", authenticate, deleteBrandValidator, deleteBrand);
+router.post(
+	"/",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	createBrandValidator,
+	createBrand,
+);
+router.put(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	updateBrandValidator,
+	updateBrand,
+);
+router.delete(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	deleteBrandValidator,
+	deleteBrand,
+);
 
 export default router;

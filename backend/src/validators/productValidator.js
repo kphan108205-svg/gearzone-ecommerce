@@ -63,7 +63,7 @@ export const createProductValidator = [
 		.trim()
 		.notEmpty()
 		.withMessage("Đường dẫn ảnh không được để trống!")
-		.isURL()
+		.isURL({ require_tld: false })
 		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("images.*.is_primary")

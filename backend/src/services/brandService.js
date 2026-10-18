@@ -56,8 +56,8 @@ class BrandService {
 			}
 		}
 
-		const updatedLogo = logo ?? brand.logo;
-		const updatedStatus = status ?? brand.status;
+		const updatedLogo = logo !== undefined ? logo : brand.logo;
+		const updatedStatus = status !== undefined ? status : brand.status;
 
 		await pool.execute(
 			"UPDATE brands SET name = ?, slug = ?, logo = ?, status = ? WHERE id = ?",
@@ -89,7 +89,7 @@ class BrandService {
 
 	async getAllBrands() {
 		const [brands] = await pool.execute(
-			"SELECT id, name, slug, logo, status, created_at FROM brands WHERE status = 1 ORDER BY id ASC",
+			"SELECT id, name, slug, logo, status, created_at FROM brands ORDER BY id ASC",
 		);
 
 		return brands;

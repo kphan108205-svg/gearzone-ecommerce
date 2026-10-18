@@ -17,7 +17,7 @@ export const createBrandValidator = [
 		.isString()
 		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
 		.trim()
-		.isURL()
+		.isURL({ require_tld: false })
 		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("status")
@@ -46,7 +46,7 @@ export const updateBrandValidator = [
 		.isString()
 		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
 		.trim()
-		.isURL()
+		.isURL({ require_tld: false })
 		.withMessage("Đường dẫn ảnh không hợp lệ!"),
 
 	body("status")

@@ -10,6 +10,7 @@ import OrderHistoryView from "../views/client/OrderHistoryView.vue";
 
 import AdminLayout from "../layouts/AdminLayout.vue";
 import CategoryView from "../views/admin/CategoryView.vue";
+import BrandView from "../views/admin/BrandView.vue";
 import AdminLoginView from "../views/admin/LoginView.vue";
 
 const routes = [
@@ -66,6 +67,11 @@ const routes = [
 				path: "categories",
 				name: "admin-categories",
 				component: CategoryView,
+			},
+			{
+				path: "brands",
+				name: "admin-brands",
+				component: BrandView,
 			},
 		],
 	},
