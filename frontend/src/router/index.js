@@ -12,6 +12,7 @@ import AdminLayout from "../layouts/AdminLayout.vue";
 import CategoryView from "../views/admin/CategoryView.vue";
 import BrandView from "../views/admin/BrandView.vue";
 import SupplierView from "../views/admin/SupplierView.vue";
+import ProductView from "../views/admin/ProductView.vue";
 import AdminLoginView from "../views/admin/LoginView.vue";
 
 const routes = [
@@ -78,6 +79,11 @@ const routes = [
 				path: "suppliers",
 				name: "admin-suppliers",
 				component: SupplierView,
+			},
+			{
+				path: "products",
+				name: "admin-products",
+				component: ProductView,
 			},
 		],
 	},

@@ -44,6 +44,7 @@ export const updateProduct = async (req, res) => {
 		stock_quantity,
 		description,
 		specifications,
+		images,
 		status,
 	} = req.body;
 
@@ -56,6 +57,7 @@ export const updateProduct = async (req, res) => {
 		stock_quantity,
 		description,
 		specifications,
+		images,
 		status,
 	});
 
@@ -82,6 +84,7 @@ export const getAllProducts = async (req, res) => {
 		maxPrice,
 		search,
 		sort,
+		status,
 	} = req.query;
 
 	const result = await ProductService.getAllProducts({
@@ -93,6 +96,7 @@ export const getAllProducts = async (req, res) => {
 		maxPrice,
 		search,
 		sort,
+		status,
 	});
 
 	return ApiResponse.send(res, "Lấy danh sách sản phẩm thành công!", 200, {

@@ -23,7 +23,14 @@ export const createProductValidator = [
 
 	body("price")
 		.isFloat({ min: 0 })
-		.withMessage("Giá bán phải là số lớn hơn hoặc bằng 0!"),
+		.withMessage("Giá bán phải là số lớn hơn hoặc bằng 0!")
+		.custom((value, { req }) => {
+			const origPrice = Number(req.body.original_price);
+			if (origPrice > 0 && Number(value) > origPrice) {
+				throw new Error("Giá bán không được lớn hơn giá gốc!");
+			}
+			return true;
+		}),
 
 	body("stock_quantity")
 		.isInt({ min: 0 })
@@ -100,12 +107,30 @@ export const updateProductValidator = [
 	body("original_price")
 		.optional()
 		.isFloat({ min: 0 })
-		.withMessage("Giá gốc phải là số lớn hơn hoặc bằng 0!"),
+		.withMessage("Giá gốc phải là số lớn hơn hoặc bằng 0!")
+		.custom((value, { req }) => {
+			if (req.body.price !== undefined) {
+				const sellPrice = Number(req.body.price);
+				if (Number(value) > 0 && sellPrice > 0 && Number(value) < sellPrice) {
+					throw new Error("Giá gốc phải lớn hơn hoặc bằng giá bán!");
+				}
+			}
+			return true;
+		}),
 
 	body("price")
 		.optional()
 		.isFloat({ min: 0 })
-		.withMessage("Giá bán phải là số lớn hơn hoặc bằng 0!"),
+		.withMessage("Giá bán phải là số lớn hơn hoặc bằng 0!")
+		.custom((value, { req }) => {
+			if (req.body.original_price !== undefined) {
+				const origPrice = Number(req.body.original_price);
+				if (origPrice > 0 && Number(value) > origPrice) {
+					throw new Error("Giá bán không được lớn hơn giá gốc!");
+				}
+			}
+			return true;
+		}),
 
 	body("stock_quantity")
 		.optional()
@@ -135,6 +160,26 @@ export const updateProductValidator = [
 		}),
 
 	body("status")
+		.optional()
+		.isInt({ min: 0, max: 1 })
+		.withMessage("Trạng thái không hợp lệ!"),
+
+	body("images")
+		.optional()
+		.isArray({ min: 1 })
+		.withMessage("Danh sách ảnh phải là mảng và có ít nhất 1 hình ảnh!"),
+
+	body("images.*.image_url")
+		.optional()
+		.isString()
+		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
+		.trim()
+		.notEmpty()
+		.withMessage("Đường dẫn ảnh không được để trống!")
+		.isURL({ require_tld: false })
+		.withMessage("Đường dẫn ảnh không hợp lệ!"),
+
+	body("images.*.is_primary")
 		.optional()
 		.isInt({ min: 0, max: 1 })
 		.withMessage("Trạng thái không hợp lệ!"),

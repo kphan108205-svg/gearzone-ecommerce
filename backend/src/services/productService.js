@@ -44,6 +44,10 @@ class ProductService {
 			throw new AppError("Sản phẩm với tên này đã tồn tại!", 409);
 		}
 
+		if (Number(original_price) > 0 && Number(price) > Number(original_price)) {
+			throw new AppError("Giá bán không được lớn hơn giá gốc!", 400);
+		}
+
 		const connection = await pool.getConnection();
 		await connection.beginTransaction();
 
@@ -70,10 +74,17 @@ class ProductService {
 
 			const productId = productResult.insertId;
 
-			//* Thêm hình ảnh vào bảng product_images
+			//* Thêm hình ảnh vào bảng product_images (Đảm bảo duy nhất 1 ảnh làm primary)
+			let primaryIndex = images.findIndex(
+				(img) => Number(img.is_primary) === 1,
+			);
+			if (primaryIndex === -1) {
+				primaryIndex = 0;
+			}
+
 			for (let i = 0; i < images.length; i++) {
 				const img = images[i];
-				const isPrimary = img.is_primary ? 1 : i === 0 ? 1 : 0;
+				const isPrimary = i === primaryIndex ? 1 : 0;
 
 				await connection.execute(
 					"INSERT INTO product_images (product_id, image_url, is_primary) VALUES (?, ?, ?)",
@@ -111,6 +122,7 @@ class ProductService {
 			stock_quantity,
 			description,
 			specifications,
+			images,
 			status,
 		},
 	) {
@@ -173,36 +185,79 @@ class ProductService {
 			: product.specifications;
 		const updatedStatus = status ?? product.status;
 
-		await pool.execute(
-			`
-			  UPDATE products SET 
+		if (
+			Number(updatedOriginalPrice) > 0 &&
+			Number(updatedPrice) > Number(updatedOriginalPrice)
+		) {
+			throw new AppError("Giá bán không được lớn hơn giá gốc!", 400);
+		}
+
+		const connection = await pool.getConnection();
+		await connection.beginTransaction();
+
+		try {
+			await connection.execute(
+				`
+				UPDATE products SET 
 					category_id = ?, brand_id = ?, name = ?, slug = ?, original_price = ?, 
 					price = ?, stock_quantity = ?, description = ?, specifications = ?, status = ?
 				WHERE id = ?
-			`,
-			[
-				updatedCategoryId,
-				updatedBrandId,
-				updatedName,
-				updatedSlug,
-				updatedOriginalPrice,
-				updatedPrice,
-				updatedStock,
-				updatedDesc,
-				updatedSpecs,
-				updatedStatus,
-				id,
-			],
-		);
+				`,
+				[
+					updatedCategoryId,
+					updatedBrandId,
+					updatedName,
+					updatedSlug,
+					updatedOriginalPrice,
+					updatedPrice,
+					updatedStock,
+					updatedDesc,
+					updatedSpecs,
+					updatedStatus,
+					id,
+				],
+			);
 
-		return {
-			id: id,
-			name: updatedName,
-			slug: updatedSlug,
-			price: updatedPrice,
-			stock_quantity: updatedStock,
-			status: updatedStatus,
-		};
+			if (Array.isArray(images) && images.length > 0) {
+				await connection.execute(
+					"DELETE FROM product_images WHERE product_id = ?",
+					[id],
+				);
+
+				let primaryIndex = images.findIndex(
+					(img) => Number(img.is_primary) === 1,
+				);
+				if (primaryIndex === -1) {
+					primaryIndex = 0;
+				}
+
+				for (let i = 0; i < images.length; i++) {
+					const img = images[i];
+					const isPrimary = i === primaryIndex ? 1 : 0;
+
+					await connection.execute(
+						"INSERT INTO product_images (product_id, image_url, is_primary) VALUES (?, ?, ?)",
+						[id, img.image_url, isPrimary],
+					);
+				}
+			}
+
+			await connection.commit();
+
+			return {
+				id: id,
+				name: updatedName,
+				slug: updatedSlug,
+				price: updatedPrice,
+				stock_quantity: updatedStock,
+				status: updatedStatus,
+			};
+		} catch (error) {
+			await connection.rollback();
+			throw error;
+		} finally {
+			connection.release();
+		}
 	}
 
 	async deleteProduct(id) {
@@ -229,11 +284,19 @@ class ProductService {
 		maxPrice,
 		search,
 		sort = "newest",
+		status,
 	}) {
 		const offset = (Number(page) - 1) * Number(limit);
 
-		const conditions = ["p.status = 1"];
+		const conditions = [];
 		const params = [];
+
+		if (status !== undefined && status !== "" && status !== "all") {
+			conditions.push("p.status = ?");
+			params.push(Number(status));
+		} else if (status === undefined) {
+			conditions.push("p.status = 1");
+		}
 
 		if (category_id) {
 			conditions.push("p.category_id = ?");
@@ -291,7 +354,7 @@ class ProductService {
 		);
 
 		const [countResult] = await pool.query(
-			`SELECT COUNT(id) AS total FROM products p ${whereClause}`,
+			`SELECT COUNT(p.id) AS total FROM products p ${whereClause}`,
 			params,
 		);
 
@@ -319,7 +382,7 @@ class ProductService {
 				FROM products p
 				JOIN categories c ON p.category_id = c.id
 				JOIN brands b ON p.brand_id = b.id
-				WHERE p.slug = ? AND p.status = 1
+				WHERE p.slug = ?
 			`,
 			[slug],
 		);

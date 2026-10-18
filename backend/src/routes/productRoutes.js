@@ -12,14 +12,35 @@ import {
 	updateProductValidator,
 	deleteProductValidator,
 } from "../validators/productValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import {
+	authenticateStaff,
+	authorizeRoles,
+} from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", getAllProducts);
 router.get("/:slug", getProductBySlug);
-router.post("/", authenticate, createProductValidator, createProduct);
-router.put("/:id", authenticate, updateProductValidator, updateProduct);
-router.delete("/:id", authenticate, deleteProductValidator, deleteProduct);
+router.post(
+	"/",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	createProductValidator,
+	createProduct,
+);
+router.put(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	updateProductValidator,
+	updateProduct,
+);
+router.delete(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin"),
+	deleteProductValidator,
+	deleteProduct,
+);
 
 export default router;
