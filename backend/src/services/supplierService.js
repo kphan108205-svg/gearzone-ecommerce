@@ -58,10 +58,10 @@ class SupplierService {
 			}
 		}
 
-		const updatedEmail = email ?? supplier.email;
-		const updatedPhone = phone ?? supplier.phone;
-		const updatedAddress = address ?? supplier.address;
-		const updatedStatus = status ?? supplier.status;
+		const updatedEmail = email !== undefined ? email : supplier.email;
+		const updatedPhone = phone !== undefined ? phone : supplier.phone;
+		const updatedAddress = address !== undefined ? address : supplier.address;
+		const updatedStatus = status !== undefined ? status : supplier.status;
 
 		await pool.execute(
 			`
@@ -109,7 +109,7 @@ class SupplierService {
 			`
 				SELECT id, name, email, phone, address, status, created_at
 				FROM suppliers
-				WHERE status = 1 ORDER BY id ASC
+				ORDER BY id ASC
 			`,
 		);
 

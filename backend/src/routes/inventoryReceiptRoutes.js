@@ -17,7 +17,7 @@ import {
 
 const router = Router();
 
-router.use(authenticateStaff, authorizeRoles("admin", "manager"));
+router.use(authenticateStaff, authorizeRoles("admin", "staff"));
 
 router.get("/", getAllInventoryReceipts);
 router.get("/:id", inventoryReceiptIdValidator, getInventoryReceiptById);
