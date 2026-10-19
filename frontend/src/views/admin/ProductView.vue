@@ -634,7 +634,11 @@ onMounted(async () => {
 							class="hover:bg-brand-border/20 transition-colors"
 						>
 							<td class="py-3 px-4 text-center text-brand-muted font-mono">
-								#{{ product.id }}
+								<span
+									class="font-mono font-bold text-brand-cyan bg-brand-cyan/10 px-2 py-0.5 rounded-lg border border-brand-cyan/20"
+								>
+									#{{ product.id }}
+								</span>
 							</td>
 
 							<td class="py-3 px-4">

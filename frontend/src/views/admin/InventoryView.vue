@@ -14,17 +14,12 @@ import {
 	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
-	Truck,
-	User,
-	Calendar,
 	DollarSign,
 	CheckCircle2,
 	XCircle,
 	Trash2,
 	Loader2,
-	Building2,
 	Package,
-	FileText,
 } from "@lucide/vue";
 
 const toast = useToastStore();
@@ -604,18 +599,12 @@ onMounted(async () => {
 
 							<td class="py-3 px-4 text-brand-muted">
 								<div class="flex items-center gap-1.5">
-									<Calendar :size="13" class="text-brand-muted/70 shrink-0" />
 									<span>{{ formatDateTime(receipt.created_at) }}</span>
 								</div>
 							</td>
 
 							<td class="py-3 px-4">
 								<div class="flex items-center gap-2">
-									<div
-										class="w-7 h-7 rounded-lg bg-brand-red/10 border border-brand-red/20 flex items-center justify-center shrink-0 text-brand-red"
-									>
-										<Building2 :size="14" />
-									</div>
 									<span class="font-bold text-brand-text">
 										{{ receipt.supplier_name }}
 									</span>
@@ -624,7 +613,6 @@ onMounted(async () => {
 
 							<td class="py-3 px-4">
 								<div class="flex items-center gap-1.5 text-brand-muted">
-									<User :size="13" class="text-brand-cyan shrink-0" />
 									<span class="text-brand-text font-medium">
 										{{ receipt.staff_name }}
 									</span>
@@ -646,8 +634,6 @@ onMounted(async () => {
 											: 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
 									"
 								>
-									<CheckCircle2 v-if="receipt.status === 1" :size="12" />
-									<XCircle v-else :size="12" />
 									{{ receipt.status === 1 ? "Đã nhập kho" : "Đã hủy" }}
 								</span>
 							</td>
@@ -1058,41 +1044,30 @@ onMounted(async () => {
 				class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto"
 			>
 				<div
-					class="px-6 py-4 border-b border-brand-border flex items-center justify-between bg-brand-card/80 shrink-0"
+					class="px-6 py-4 border-b border-brand-border flex items-center justify-between bg-brand-card/90 shrink-0"
 				>
-					<div class="flex items-center gap-3">
-						<div
-							class="w-8 h-8 rounded-lg bg-brand-cyan/10 border border-brand-cyan/20 flex items-center justify-center text-brand-cyan"
+					<div>
+						<h2
+							class="text-base sm:text-lg font-bold font-display text-brand-text flex items-center gap-2.5"
 						>
-							<Eye :size="18" />
-						</div>
-						<div>
-							<h2
-								class="text-base sm:text-lg font-bold font-display text-brand-text flex items-center gap-2"
+							Chi Tiết Phiếu Nhập #{{ selectedReceipt?.id || "..." }}
+							<span
+								v-if="selectedReceipt"
+								class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+								:class="
+									selectedReceipt.status === 1
+										? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+										: 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+								"
 							>
-								Chi Tiết Phiếu Nhập #{{ selectedReceipt?.id || "..." }}
-								<span
-									v-if="selectedReceipt"
-									class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-									:class="
-										selectedReceipt.status === 1
-											? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-											: 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
-									"
-								>
-									<CheckCircle2
-										v-if="selectedReceipt.status === 1"
-										:size="10"
-									/>
-									<XCircle v-else :size="10" />
-									{{ selectedReceipt.status === 1 ? "Đã nhập kho" : "Đã hủy" }}
-								</span>
-							</h2>
-							<p class="text-[11px] text-brand-muted mt-0.5">
-								Thông tin người lập, nhà phân phối và danh mục sản phẩm chi tiết
-							</p>
-						</div>
+								{{ selectedReceipt.status === 1 ? "Đã nhập kho" : "Đã hủy" }}
+							</span>
+						</h2>
+						<p class="text-[11px] text-brand-muted mt-0.5">
+							Thông tin nhà cung cấp, nhân viên phụ trách và danh sách mặt hàng nhập kho
+						</p>
 					</div>
+
 					<button
 						type="button"
 						@click="closeDetailModal"
@@ -1115,63 +1090,81 @@ onMounted(async () => {
 					</div>
 
 					<template v-else-if="selectedReceipt">
-						<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+							<!-- 1. Nhà cung cấp -->
 							<div
-								class="bg-[#0b0f19] border border-brand-border rounded-xl p-3.5 space-y-2"
+								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
 							>
-								<div
-									class="flex items-center gap-2 text-brand-muted uppercase text-[10px] font-bold tracking-wider"
+								<span
+									class="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
 								>
-									<Building2 :size="14" class="text-brand-red" />
-									Nhà Cung Cấp
-								</div>
-								<p class="text-sm font-bold text-brand-text">
+									Nhà cung cấp
+								</span>
+								<p class="text-sm font-bold text-brand-text truncate">
 									{{ selectedReceipt.supplier_name }}
 								</p>
+								<div class="space-y-1 text-xs text-brand-muted">
+									<p class="font-mono">Mã đối tác: #{{ selectedReceipt.supplier_id }}</p>
+								</div>
 							</div>
 
+							<!-- 2. Nhân viên lập phiếu -->
 							<div
-								class="bg-[#0b0f19] border border-brand-border rounded-xl p-3.5 space-y-2"
+								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
 							>
-								<div
-									class="flex items-center gap-2 text-brand-muted uppercase text-[10px] font-bold tracking-wider"
+								<span
+									class="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
 								>
-									<User :size="14" class="text-brand-cyan" />
-									Nhân Viên Lập Phiếu
-								</div>
-								<p class="text-sm font-bold text-brand-text">
+									Nhân viên lập phiếu
+								</span>
+								<p class="text-sm font-bold text-brand-text truncate">
 									{{ selectedReceipt.staff_name }}
 								</p>
-								<p class="text-[11px] text-brand-muted flex items-center gap-1">
-									<Calendar :size="12" />
-									{{ formatDateTime(selectedReceipt.created_at) }}
+								<div class="space-y-1 text-xs text-brand-muted">
+									<p>{{ formatDateTime(selectedReceipt.created_at) }}</p>
+								</div>
+							</div>
+
+							<!-- 3. Tổng giá trị hàng -->
+							<div
+								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
+							>
+								<span
+									class="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
+								>
+									Tổng tiền hàng
+								</span>
+								<p
+									class="text-base font-bold font-mono text-brand-text tracking-tight"
+								>
+									{{ formatPrice(selectedReceipt.total_amount) }}
 								</p>
+								<div class="space-y-1 text-xs text-brand-muted">
+									<p>Số mặt hàng: {{ selectedReceipt.items?.length || 0 }} loại</p>
+								</div>
 							</div>
 						</div>
 
+						<!-- Ghi chú nếu có -->
 						<div
 							v-if="selectedReceipt.note"
-							class="bg-[#0b0f19] border border-brand-border rounded-xl p-3.5 space-y-1"
+							class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-3.5 space-y-1"
 						>
-							<div
-								class="flex items-center gap-1.5 text-brand-muted text-[10px] font-bold uppercase tracking-wider"
+							<span
+								class="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
 							>
-								<FileText :size="13" class="text-brand-amber" />
-								Ghi chú phiếu nhập
-							</div>
-							<p class="text-brand-text text-xs whitespace-pre-wrap">
+								Ghi chú đợt nhập
+							</span>
+							<p class="text-brand-text text-xs whitespace-pre-wrap leading-relaxed">
 								{{ selectedReceipt.note }}
 							</p>
 						</div>
 
-						<div class="space-y-2">
+						<div class="space-y-3">
 							<h3
-								class="font-bold text-brand-text uppercase tracking-wider text-[11px] flex items-center gap-2"
+								class="font-bold text-brand-text uppercase tracking-wider text-[11px]"
 							>
-								<Package :size="14" class="text-brand-cyan" />
-								Chi Tiết Mặt Hàng Nhập Kho (
-								{{ selectedReceipt.items?.length || 0 }}
-								)
+								Chi Tiết Mặt Hàng Nhập Kho ({{ selectedReceipt.items?.length || 0 }})
 							</h3>
 
 							<div
@@ -1222,7 +1215,7 @@ onMounted(async () => {
 												{{ formatPrice(item.import_price) }}
 											</td>
 											<td
-												class="py-2.5 px-3 text-right font-mono font-bold text-brand-cyan"
+												class="py-2.5 px-3 text-right font-mono font-bold text-brand-text"
 											>
 												{{ formatPrice(item.subtotal) }}
 											</td>
@@ -1232,11 +1225,11 @@ onMounted(async () => {
 										<tr
 											class="border-t border-brand-border bg-brand-card/80 font-bold"
 										>
-											<td colspan="4" class="py-3 px-4 text-right uppercase">
+											<td colspan="4" class="py-3 px-4 text-right text-brand-muted uppercase text-[11px]">
 												Tổng giá trị phiếu:
 											</td>
 											<td
-												class="py-3 px-4 text-right font-mono font-black text-sm text-brand-red"
+												class="py-3 px-4 text-right font-mono font-bold text-sm text-brand-text"
 											>
 												{{ formatPrice(selectedReceipt.total_amount) }}
 											</td>

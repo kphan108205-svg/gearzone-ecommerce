@@ -18,7 +18,6 @@ import {
 	Mail,
 	Phone,
 	MapPin,
-	Building2,
 } from "@lucide/vue";
 
 const toast = useToastStore();
@@ -355,15 +354,14 @@ onMounted(() => {
 							class="hover:bg-brand-border/20 transition-colors"
 						>
 							<td class="py-3 px-4 text-center text-brand-muted font-mono">
-								#{{ supplier.id }}
+								<span
+									class="font-mono font-bold text-brand-cyan bg-brand-cyan/10 px-2 py-0.5 rounded-lg border border-brand-cyan/20"
+								>
+									#{{ supplier.id }}
+								</span>
 							</td>
 							<td class="py-3 px-4">
 								<div class="flex items-center gap-3">
-									<div
-										class="w-9 h-9 rounded-xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center shrink-0 text-brand-red"
-									>
-										<Building2 :size="18" />
-									</div>
 									<div>
 										<span class="font-bold text-brand-text block">
 											{{ supplier.name }}
@@ -375,7 +373,7 @@ onMounted(() => {
 								<div class="space-y-1">
 									<div
 										v-if="supplier.email"
-										class="flex items-center gap-1.5 text-brand-cyan"
+										class="flex items-center gap-1.5 text-brand-muted"
 									>
 										<Mail :size="13" class="shrink-0" />
 										<span>{{ supplier.email }}</span>
@@ -401,7 +399,6 @@ onMounted(() => {
 									class="flex items-start gap-1.5 text-brand-muted"
 									:title="supplier.address"
 								>
-									<MapPin :size="13" class="text-brand-red shrink-0 mt-0.5" />
 									<span class="truncate">{{ supplier.address }}</span>
 								</div>
 								<span v-else class="text-brand-muted/50 italic text-[11px]">
