@@ -39,6 +39,19 @@ export const createOrderValidator = [
 	validate,
 ];
 
+export const updateOrderStatusValidator = [
+	param("id").isInt({ min: 1 }).withMessage("Đơn hàng không hợp lệ!"),
+
+	body("status")
+		.isString()
+		.withMessage("Trạng thái đơn hàng phải là chuỗi ký tự!")
+		.trim()
+		.isIn(["pending", "processing", "shipping", "delivered", "cancelled"])
+		.withMessage("Trạng thái đơn hàng không hợp lệ!"),
+
+	validate,
+];
+
 export const orderIdValidator = [
 	param("id").isInt({ min: 1 }).withMessage("Đơn hàng không hợp lệ!"),
 

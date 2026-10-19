@@ -26,7 +26,10 @@ api.interceptors.response.use(
 	(response) => response.data,
 	(error) => {
 		const message =
-			error.response?.data?.message || "Đã xảy ra lỗi, vui lòng thử lại!";
+			error.response?.data?.message ||
+			(error.code === "ERR_NETWORK" || !error.response
+				? "Không thể kết nối đến máy chủ!"
+				: "Đã xảy ra lỗi, vui lòng thử lại!");
 
 		return Promise.reject(new Error(message));
 	},

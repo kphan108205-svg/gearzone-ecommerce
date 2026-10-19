@@ -690,7 +690,7 @@ onMounted(async () => {
 					<b class="text-brand-text">
 						{{ Math.min(currentPage * itemsPerPage, filteredReceipts.length) }}
 					</b>
-					trên
+					trên tổng số
 					<b class="text-brand-text">{{ filteredReceipts.length }}</b> phiếu
 					nhập
 				</span>
@@ -700,20 +700,33 @@ onMounted(async () => {
 						type="button"
 						@click="goToPage(currentPage - 1)"
 						:disabled="currentPage === 1"
-						class="p-1.5 rounded-lg border border-brand-border hover:bg-brand-border/40 disabled:opacity-40 disabled:cursor-not-allowed text-brand-text transition-colors"
+						class="p-1.5 rounded-lg border border-brand-border bg-brand-card hover:bg-brand-border/40 text-brand-muted hover:text-brand-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+						title="Trang trước"
 					>
 						<ChevronLeft :size="16" />
 					</button>
 
-					<span class="px-3 py-1 font-mono text-brand-text">
-						{{ currentPage }} / {{ totalPages }}
-					</span>
+					<button
+						v-for="page in totalPages"
+						:key="page"
+						type="button"
+						@click="goToPage(page)"
+						class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center transition-all cursor-pointer"
+						:class="
+							currentPage === page
+								? 'bg-brand-red text-white shadow-sm'
+								: 'border border-brand-border bg-brand-card text-brand-muted hover:text-brand-text hover:bg-brand-border/40'
+						"
+					>
+						{{ page }}
+					</button>
 
 					<button
 						type="button"
 						@click="goToPage(currentPage + 1)"
 						:disabled="currentPage === totalPages"
-						class="p-1.5 rounded-lg border border-brand-border hover:bg-brand-border/40 disabled:opacity-40 disabled:cursor-not-allowed text-brand-text transition-colors"
+						class="p-1.5 rounded-lg border border-brand-border bg-brand-card hover:bg-brand-border/40 text-brand-muted hover:text-brand-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+						title="Trang sau"
 					>
 						<ChevronRight :size="16" />
 					</button>

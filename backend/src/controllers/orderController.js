@@ -17,6 +17,36 @@ export const createOrder = async (req, res) => {
 	});
 };
 
+export const updateOrderStatusAdmin = async (req, res) => {
+	const { id } = req.params;
+	const staffId = req.staff.id;
+	const { status } = req.body;
+
+	const result = await OrderService.updateOrderStatusForAdmin(
+		id,
+		staffId,
+		status,
+	);
+
+	return ApiResponse.send(
+		res,
+		"Cập nhật trạng thái đơn hàng thành công!",
+		200,
+		{
+			order: result,
+		},
+	);
+};
+
+export const cancelOrder = async (req, res) => {
+	const { id } = req.params;
+	const userId = req.user.id;
+
+	await OrderService.cancelOrder(id, userId);
+
+	return ApiResponse.send(res, "Hủy đơn hàng thành công!", 200);
+};
+
 export const getOrders = async (req, res) => {
 	const userId = req.user.id;
 
@@ -38,11 +68,37 @@ export const getOrderById = async (req, res) => {
 	});
 };
 
-export const cancelOrder = async (req, res) => {
+export const getAllOrdersAdmin = async (req, res) => {
+	const { page, limit, status, payment_method_id, search, sort } = req.query;
+
+	const result = await OrderService.getAllOrdersForAdmin({
+		page,
+		limit,
+		status,
+		payment_method_id,
+		search,
+		sort,
+	});
+
+	return ApiResponse.send(
+		res,
+		"Lấy danh sách đơn hàng quản trị thành công!",
+		200,
+		result,
+	);
+};
+
+export const getOrderByIdAdmin = async (req, res) => {
 	const { id } = req.params;
-	const userId = req.user.id;
 
-	await OrderService.cancelOrder(id, userId);
+	const result = await OrderService.getOrderByIdForAdmin(id);
 
-	return ApiResponse.send(res, "Hủy đơn hàng thành công!", 200);
+	return ApiResponse.send(
+		res,
+		"Lấy thông tin chi tiết đơn hàng thành công!",
+		200,
+		{
+			order: result,
+		},
+	);
 };

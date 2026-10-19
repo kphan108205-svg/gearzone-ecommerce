@@ -139,48 +139,97 @@ class OrderService {
 		}
 	}
 
-	async getOrders(userId) {
-		const [orders] = await pool.execute(
-			`
-				SELECT id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
-				FROM orders
-				WHERE user_id = ?
-				ORDER BY created_at DESC
-			`,
-			[userId],
-		);
+	async updateOrderStatusForAdmin(id, staffId, newStatus) {
+		const validStatuses = [
+			"pending",
+			"processing",
+			"shipping",
+			"delivered",
+			"cancelled",
+		];
 
-		return orders;
-	}
+		if (!validStatuses.includes(newStatus)) {
+			throw new AppError("Trạng thái đơn hàng không hợp lệ!", 400);
+		}
 
-	async getOrderById(id, userId) {
 		const [[order]] = await pool.execute(
-			`
-				SELECT id, payment_method_id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
-				FROM orders 
-				WHERE id = ? AND user_id = ?
-			`,
-			[id, userId],
+			"SELECT id, user_id, coupon_id, status FROM orders WHERE id = ?",
+			[id],
 		);
 
 		if (!order) {
 			throw new AppError("Không tìm thấy đơn hàng!", 404);
 		}
 
-		const [items] = await pool.execute(
-			`
-				SELECT oi.product_id, p.name, p.slug, oi.quantity, oi.price
-				FROM order_items oi
-				JOIN products p ON oi.product_id = p.id
-				WHERE oi.order_id = ?
-			`,
-			[id],
-		);
+		if (order.status === "cancelled") {
+			throw new AppError(
+				"Đơn hàng này đã bị hủy trước đó, không thể thay đổi trạng thái!",
+				400,
+			);
+		}
 
-		return {
-			...order,
-			items,
-		};
+		if (order.status === "delivered" && newStatus !== "delivered") {
+			throw new AppError(
+				"Đơn hàng đã được giao thành công, không thể chuyển đổi trạng thái!",
+				400,
+			);
+		}
+
+		if (order.status === newStatus) {
+			return this.getOrderByIdForAdmin(id);
+		}
+
+		const connection = await pool.getConnection();
+		await connection.beginTransaction();
+
+		try {
+			// If transitioning to cancelled, restore stock & coupon
+			if (newStatus === "cancelled") {
+				const [items] = await connection.execute(
+					"SELECT product_id, quantity FROM order_items WHERE order_id = ?",
+					[id],
+				);
+
+				for (const item of items) {
+					await connection.execute(
+						"UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?",
+						[item.quantity, item.product_id],
+					);
+				}
+
+				if (order.coupon_id) {
+					await connection.execute(
+						"UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id = ?",
+						[order.coupon_id],
+					);
+				}
+			}
+
+			// Delivery date update
+			const deliveryDateSql =
+				newStatus === "delivered" ? ", delivery_date = NOW()" : "";
+
+			await connection.execute(
+				`
+					UPDATE orders 
+					SET status = ?, 
+					    processed_by = ?, 
+					    processed_at = NOW()
+					    ${deliveryDateSql}
+					WHERE id = ?
+				`,
+				[newStatus, staffId, id],
+			);
+
+			await connection.commit();
+		} catch (error) {
+			await connection.rollback();
+			throw error;
+		} finally {
+			connection.release();
+		}
+
+		return this.getOrderByIdForAdmin(id);
 	}
 
 	async cancelOrder(id, userId) {
@@ -241,6 +290,278 @@ class OrderService {
 		}
 
 		return true;
+	}
+
+	async getOrders(userId) {
+		const [orders] = await pool.execute(
+			`
+				SELECT id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
+				FROM orders
+				WHERE user_id = ?
+				ORDER BY created_at DESC
+			`,
+			[userId],
+		);
+
+		return orders;
+	}
+
+	async getOrderById(id, userId) {
+		const [[order]] = await pool.execute(
+			`
+				SELECT id, payment_method_id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
+				FROM orders 
+				WHERE id = ? AND user_id = ?
+			`,
+			[id, userId],
+		);
+
+		if (!order) {
+			throw new AppError("Không tìm thấy đơn hàng!", 404);
+		}
+
+		const [items] = await pool.execute(
+			`
+				SELECT oi.product_id, p.name, p.slug, oi.quantity, oi.price
+				FROM order_items oi
+				JOIN products p ON oi.product_id = p.id
+				WHERE oi.order_id = ?
+			`,
+			[id],
+		);
+
+		return {
+			...order,
+			items,
+		};
+	}
+
+	async getAllOrdersForAdmin({
+		page = 1,
+		limit = 10,
+		status = "all",
+		payment_method_id = "all",
+		search = "",
+		sort = "newest",
+	} = {}) {
+		const pageNum = Math.max(1, Number(page) || 1);
+		const limitNum = Math.max(1, Number(limit) || 10);
+		const offset = (pageNum - 1) * limitNum;
+
+		const whereClauses = [];
+		const params = [];
+
+		if (status && status !== "all") {
+			whereClauses.push("o.status = ?");
+			params.push(status);
+		}
+
+		if (payment_method_id && payment_method_id !== "all") {
+			whereClauses.push("o.payment_method_id = ?");
+			params.push(Number(payment_method_id));
+		}
+
+		if (search && search.trim()) {
+			const cleanKeyword = search.trim().replace(/^#?GZ/i, "");
+			const exactId = Number(cleanKeyword);
+
+			if (!isNaN(exactId) && exactId > 0) {
+				whereClauses.push(
+					"(o.id = ? OR u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ? OR o.shipping_address LIKE ?)",
+				);
+				params.push(
+					exactId,
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+				);
+			} else {
+				whereClauses.push(
+					"(u.name LIKE ? OR u.email LIKE ? OR u.phone LIKE ? OR o.shipping_address LIKE ?)",
+				);
+				params.push(
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+					`%${search.trim()}%`,
+				);
+			}
+		}
+
+		const whereSql =
+			whereClauses.length > 0 ? `WHERE ${whereClauses.join(" AND ")}` : "";
+
+		let orderSql = "ORDER BY o.created_at DESC";
+		if (sort === "oldest") orderSql = "ORDER BY o.created_at ASC";
+		else if (sort === "total_desc") orderSql = "ORDER BY o.total_amount DESC";
+		else if (sort === "total_asc") orderSql = "ORDER BY o.total_amount ASC";
+
+		// 1. Get total count for pagination
+		const [[countResult]] = await pool.execute(
+			`
+				SELECT COUNT(*) AS total
+				FROM orders o
+				JOIN users u ON o.user_id = u.id
+				LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+				${whereSql}
+			`,
+			params,
+		);
+		const total = countResult ? countResult.total : 0;
+		const totalPages = Math.ceil(total / limitNum) || 1;
+
+		const querySql = `
+			SELECT 
+				o.id,
+				o.user_id,
+				u.name AS customer_name,
+				u.email AS customer_email,
+				u.phone AS customer_phone,
+				o.coupon_id,
+				c.code AS coupon_code,
+				o.payment_method_id,
+				pm.name AS payment_method_name,
+				o.processed_by,
+				s.full_name AS processor_name,
+				o.total_amount,
+				o.discount_amount,
+				o.shipping_fee,
+				o.shipping_address,
+				o.order_date,
+				o.delivery_date,
+				o.processed_at,
+				o.status,
+				o.created_at,
+				o.updated_at,
+				(SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS total_items
+			FROM orders o
+			JOIN users u ON o.user_id = u.id
+			LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+			LEFT JOIN coupons c ON o.coupon_id = c.id
+			LEFT JOIN staffs s ON o.processed_by = s.id
+			${whereSql}
+			${orderSql}
+			LIMIT ? OFFSET ?
+		`;
+
+		const [orders] = await pool.execute(querySql, [
+			...params,
+			String(limitNum),
+			String(offset),
+		]);
+
+		// 3. Status summary counts
+		const [statusRows] = await pool.execute(`
+			SELECT status, COUNT(*) AS count
+			FROM orders
+			GROUP BY status
+		`);
+
+		const statusCounts = {
+			all: 0,
+			pending: 0,
+			processing: 0,
+			shipping: 0,
+			delivered: 0,
+			cancelled: 0,
+		};
+
+		statusRows.forEach((row) => {
+			if (statusCounts[row.status] !== undefined) {
+				statusCounts[row.status] = Number(row.count);
+			}
+			statusCounts.all += Number(row.count);
+		});
+
+		// 4. Payment methods list for filter
+		const [paymentMethods] = await pool.execute(
+			"SELECT id, name FROM payment_methods WHERE status = 1",
+		);
+
+		return {
+			orders,
+			pagination: {
+				total,
+				totalPages,
+				currentPage: pageNum,
+				limit: limitNum,
+			},
+			statusCounts,
+			paymentMethods,
+		};
+	}
+
+	async getOrderByIdForAdmin(id) {
+		const [[order]] = await pool.execute(
+			`
+				SELECT 
+					o.id,
+					o.user_id,
+					u.name AS customer_name,
+					u.email AS customer_email,
+					u.phone AS customer_phone,
+					o.coupon_id,
+					c.code AS coupon_code,
+					c.discount_type,
+					c.discount_value,
+					o.payment_method_id,
+					pm.name AS payment_method_name,
+					pm.description AS payment_method_desc,
+					o.processed_by,
+					s.full_name AS processor_name,
+					o.total_amount,
+					o.discount_amount,
+					o.shipping_fee,
+					o.shipping_address,
+					o.order_date,
+					o.delivery_date,
+					o.processed_at,
+					o.status,
+					o.created_at,
+					o.updated_at
+				FROM orders o
+				JOIN users u ON o.user_id = u.id
+				LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+				LEFT JOIN coupons c ON o.coupon_id = c.id
+				LEFT JOIN staffs s ON o.processed_by = s.id
+				WHERE o.id = ?
+			`,
+			[id],
+		);
+
+		if (!order) {
+			throw new AppError("Không tìm thấy đơn hàng!", 404);
+		}
+
+		const [items] = await pool.execute(
+			`
+				SELECT 
+					oi.id,
+					oi.order_id,
+					oi.product_id,
+					p.name AS product_name,
+					p.slug AS product_slug,
+					p.stock_quantity AS current_stock,
+					oi.quantity,
+					oi.price,
+					(oi.quantity * oi.price) AS subtotal,
+					COALESCE(
+						(SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1),
+						(SELECT image_url FROM product_images WHERE product_id = p.id LIMIT 1),
+						''
+					) AS product_image
+				FROM order_items oi
+				JOIN products p ON oi.product_id = p.id
+				WHERE oi.order_id = ?
+			`,
+			[id],
+		);
+
+		return {
+			...order,
+			items,
+		};
 	}
 }
 
