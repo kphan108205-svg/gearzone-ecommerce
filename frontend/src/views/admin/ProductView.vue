@@ -13,6 +13,7 @@ import {
 	Loader2,
 	X,
 	AlertCircle,
+	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
 	Image as ImageIcon,
@@ -86,6 +87,11 @@ const productSchema = yup.object({
 		.string()
 		.trim()
 		.required("Tên sản phẩm không được để trống!")
+		.test(
+			"not-empty",
+			"Tên sản phẩm không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		)
 		.min(3, "Tên sản phẩm phải từ 3 đến 255 ký tự!")
 		.max(255, "Tên sản phẩm phải từ 3 đến 255 ký tự!"),
 
@@ -156,9 +162,14 @@ const productSchema = yup.object({
 	description: yup
 		.string()
 		.trim()
-		.required("Mô tả sản phẩm không được để trống!"),
+		.required("Mô tả sản phẩm không được để trống!")
+		.test(
+			"not-empty-desc",
+			"Mô tả sản phẩm không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		),
 
-	status: yup.number().default(1),
+	status: yup.number().oneOf([0, 1], "Trạng thái không hợp lệ!").default(1),
 });
 
 const { handleSubmit, resetForm, setValues } = useForm({
@@ -305,15 +316,17 @@ const openEditModal = async (product) => {
 		const res = await api.get(`/products/${product.slug}`);
 		const detail = res.data?.product || product;
 
-		setValues({
-			name: detail.name,
-			category_id: detail.category_id,
-			brand_id: detail.brand_id,
-			original_price: Number(detail.original_price || 0),
-			price: Number(detail.price || 0),
-			stock_quantity: Number(detail.stock_quantity || 0),
-			description: detail.description || "",
-			status: detail.status,
+		resetForm({
+			values: {
+				name: detail.name,
+				category_id: detail.category_id,
+				brand_id: detail.brand_id,
+				original_price: Number(detail.original_price || 0),
+				price: Number(detail.price || 0),
+				stock_quantity: Number(detail.stock_quantity || 0),
+				description: detail.description || "",
+				status: Number(detail.status),
+			},
 		});
 
 		imagesList.value = (detail.images || []).map((img) => ({
@@ -337,6 +350,7 @@ const openEditModal = async (product) => {
 
 const closeModal = () => {
 	isModalOpen.value = false;
+	resetForm();
 };
 
 // ====================================================
@@ -462,20 +476,33 @@ const onSubmit = handleSubmit(async (values) => {
 	}
 });
 
-const confirmDelete = async (product) => {
-	if (
-		!confirm(
-			`Bạn có chắc chắn muốn xóa/ẩn sản phẩm "${product.name}" (#${product.id}) không?`,
-		)
-	)
-		return;
+const isDeleteModalOpen = ref(false);
+const productToDelete = ref(null);
+const isDeleting = ref(false);
 
+const openDeleteModal = (product) => {
+	productToDelete.value = product;
+	isDeleteModalOpen.value = true;
+};
+
+const closeDeleteModal = () => {
+	isDeleteModalOpen.value = false;
+	productToDelete.value = null;
+};
+
+const confirmDeleteProduct = async () => {
+	if (!productToDelete.value) return;
+
+	isDeleting.value = true;
 	try {
-		const res = await api.delete(`/products/${product.id}`);
+		const res = await api.delete(`/products/${productToDelete.value.id}`);
 		toast.success(res.message);
+		closeDeleteModal();
 		await fetchProducts();
 	} catch (error) {
 		toast.error(error.message);
+	} finally {
+		isDeleting.value = false;
 	}
 };
 
@@ -739,7 +766,7 @@ onMounted(async () => {
 								</button>
 								<button
 									type="button"
-									@click="confirmDelete(product)"
+									@click="openDeleteModal(product)"
 									class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors cursor-pointer"
 									title="Xóa/Tạm ẩn sản phẩm"
 								>
@@ -1299,6 +1326,59 @@ onMounted(async () => {
 						</div>
 					</div>
 				</form>
+			</div>
+		</div>
+
+		<div
+			v-if="isDeleteModalOpen"
+			class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+		>
+			<div
+				class="bg-[#0f1422] border border-brand-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative space-y-4 animate-in fade-in zoom-in-95 duration-200"
+			>
+				<div class="flex items-start gap-3.5">
+					<div
+						class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0"
+					>
+						<AlertTriangle :size="20" />
+					</div>
+					<div>
+						<h3 class="text-base font-bold text-brand-text">
+							Xác nhận xóa sản phẩm
+						</h3>
+						<p class="text-xs text-brand-muted mt-1 leading-relaxed">
+							Bạn có chắc chắn muốn xóa sản phẩm
+							<b class="text-brand-text">"{{ productToDelete?.name }}"</b>
+							<span class="font-mono text-brand-cyan">
+								(#{{ productToDelete?.id }})</span
+							>
+							không?
+						</p>
+						<p class="text-[11px] text-brand-muted/70 mt-1">
+							Thao tác này sẽ chuyển trạng thái của sản phẩm sang tạm ẩn.
+						</p>
+					</div>
+				</div>
+
+				<div class="pt-2 flex items-center justify-end gap-2.5 text-xs">
+					<button
+						type="button"
+						@click="closeDeleteModal"
+						class="px-4 py-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-border/40 transition-colors font-medium cursor-pointer"
+					>
+						Hủy bỏ
+					</button>
+
+					<button
+						type="button"
+						@click="confirmDeleteProduct"
+						:disabled="isDeleting"
+						class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+					>
+						<Loader2 v-if="isDeleting" class="animate-spin" :size="14" />
+						<span>{{ isDeleting ? "Đang xóa..." : "Xác nhận xóa" }}</span>
+					</button>
+				</div>
 			</div>
 		</div>
 	</div>

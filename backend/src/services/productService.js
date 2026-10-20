@@ -174,16 +174,25 @@ class ProductService {
 			}
 		}
 
-		const updatedCategoryId = category_id ?? product.category_id;
-		const updatedBrandId = brand_id ?? product.brand_id;
-		const updatedPrice = price ?? product.price;
-		const updatedOriginalPrice = original_price ?? product.original_price;
-		const updatedStock = stock_quantity ?? product.stock_quantity;
+		const updatedCategoryId =
+			category_id !== undefined ? Number(category_id) : product.category_id;
+		const updatedBrandId =
+			brand_id !== undefined ? Number(brand_id) : product.brand_id;
+		const updatedPrice = price !== undefined ? Number(price) : product.price;
+		const updatedOriginalPrice =
+			original_price !== undefined
+				? Number(original_price)
+				: product.original_price;
+		const updatedStock =
+			stock_quantity !== undefined
+				? Number(stock_quantity)
+				: product.stock_quantity;
 		const updatedDesc = description ?? product.description;
 		const updatedSpecs = specifications
 			? JSON.stringify(specifications)
 			: product.specifications;
-		const updatedStatus = status ?? product.status;
+		const updatedStatus =
+			status !== undefined ? Number(status) : product.status;
 
 		if (
 			Number(updatedOriginalPrice) > 0 &&
