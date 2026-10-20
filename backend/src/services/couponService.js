@@ -1,6 +1,14 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 
+const formatToMySqlDatetime = (date) => {
+	if (!date) return null;
+	const d = new Date(date);
+	if (isNaN(d.getTime())) return date;
+	const pad = (n) => String(n).padStart(2, "0");
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
 class CouponService {
 	async createCoupon({
 		code,
@@ -25,6 +33,9 @@ class CouponService {
 			throw new AppError("Mã giảm giá này đã tồn tại!", 409);
 		}
 
+		const formattedStartDate = formatToMySqlDatetime(start_date);
+		const formattedEndDate = formatToMySqlDatetime(end_date);
+
 		const [result] = await pool.execute(
 			`
 				INSERT INTO coupons (code, description, discount_type, discount_value, min_order_value, max_discount_amount, usage_limit, start_date, end_date, status)
@@ -38,8 +49,8 @@ class CouponService {
 				min_order_value,
 				max_discount_amount,
 				usage_limit,
-				start_date,
-				end_date,
+				formattedStartDate,
+				formattedEndDate,
 				status,
 			],
 		);
@@ -105,8 +116,12 @@ class CouponService {
 		const updatedMaxDiscountAmount =
 			max_discount_amount ?? coupon.max_discount_amount;
 		const updatedUsageLimit = usage_limit ?? coupon.usage_limit;
-		const updatedStartDate = start_date ?? coupon.start_date;
-		const updatedEndDate = end_date ?? coupon.end_date;
+		const updatedStartDate = start_date
+			? formatToMySqlDatetime(start_date)
+			: coupon.start_date;
+		const updatedEndDate = end_date
+			? formatToMySqlDatetime(end_date)
+			: coupon.end_date;
 		const updatedStatus = status ?? coupon.status;
 
 		await pool.execute(
@@ -143,6 +158,32 @@ class CouponService {
 			end_date: updatedEndDate,
 			status: updatedStatus,
 		};
+	}
+
+	async deleteCoupon(id) {
+		const [[coupon]] = await pool.execute(
+			"SELECT id, code, used_count FROM coupons WHERE id = ?",
+			[id],
+		);
+
+		if (!coupon) {
+			throw new AppError("Không tìm thấy mã giảm giá!", 404);
+		}
+
+		const [[orderCount]] = await pool.execute(
+			"SELECT COUNT(*) as count FROM orders WHERE coupon_id = ?",
+			[id],
+		);
+
+		if (coupon.used_count > 0 || (orderCount && orderCount.count > 0)) {
+			throw new AppError(
+				"Mã giảm giá này đã được sử dụng trong các đơn hàng, không thể xóa! Vui lòng chuyển trạng thái sang Tạm ẩn.",
+				400,
+			);
+		}
+
+		await pool.execute("DELETE FROM coupons WHERE id = ?", [id]);
+		return true;
 	}
 
 	async getAllCoupons() {

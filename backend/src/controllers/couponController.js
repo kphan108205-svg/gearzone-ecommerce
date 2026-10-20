@@ -66,6 +66,14 @@ export const updateCoupon = async (req, res) => {
 	});
 };
 
+export const deleteCoupon = async (req, res) => {
+	const { id } = req.params;
+
+	await CouponService.deleteCoupon(id);
+
+	return ApiResponse.send(res, "Xóa mã giảm giá thành công!", 200);
+};
+
 export const getAllCoupons = async (req, res) => {
 	const result = await CouponService.getAllCoupons();
 

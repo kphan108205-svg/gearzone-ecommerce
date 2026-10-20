@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
 	createCoupon,
 	updateCoupon,
+	deleteCoupon,
 	getAllCoupons,
 	getCouponById,
 	applyCoupon,
@@ -13,15 +14,49 @@ import {
 	applyCouponValidator,
 	couponIdValidator,
 } from "../validators/couponValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import {
+	authenticate,
+	authenticateStaff,
+	authorizeRoles,
+} from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.post("/apply", authenticate, applyCouponValidator, applyCoupon);
 
-router.get("/", authenticate, getAllCoupons);
-router.get("/:id", authenticate, couponIdValidator, getCouponById);
-router.post("/", authenticate, createCouponValidator, createCoupon);
-router.put("/:id", authenticate, updateCouponValidator, updateCoupon);
+router.get(
+	"/",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	getAllCoupons,
+);
+router.get(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	couponIdValidator,
+	getCouponById,
+);
+router.post(
+	"/",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	createCouponValidator,
+	createCoupon,
+);
+router.put(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	updateCouponValidator,
+	updateCoupon,
+);
+router.delete(
+	"/:id",
+	authenticateStaff,
+	authorizeRoles("admin", "staff"),
+	couponIdValidator,
+	deleteCoupon,
+);
 
 export default router;
