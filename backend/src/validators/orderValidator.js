@@ -3,57 +3,30 @@ import { param, body } from "express-validator";
 import { validate } from "../middlewares/validate.js";
 
 export const createOrderValidator = [
-	body("payment_method_id")
-		.isInt({ min: 1 })
-		.withMessage("Phương thức thanh toán không hợp lệ!"),
+	body("payment_method_id").isInt({ min: 1 }),
 
-	body("shipping_address")
-		.isString()
-		.withMessage("Địa chỉ giao hàng phải là chuỗi ký tự!")
-		.trim()
-		.notEmpty()
-		.withMessage("Địa chỉ giao hàng không được để trống!")
-		.isLength({ max: 500 })
-		.withMessage("Địa chỉ giao hàng tối đa 500 ký tự!"),
+	body("shipping_address").trim().notEmpty().isLength({ max: 500 }),
 
-	body("items")
-		.isArray({ min: 1 })
-		.withMessage("Đơn hàng phải có ít nhất một sản phẩm!"),
-
-	body("items.*.product_id")
-		.isInt({ min: 1 })
-		.withMessage("Sản phẩm không hợp lệ!"),
-
-	body("items.*.quantity")
-		.isInt({ min: 1 })
-		.withMessage("Số lượng phải là số nguyên lớn hơn 0!"),
+	body("items").isArray({ min: 1 }),
+	body("items.*.product_id").isInt({ min: 1 }),
+	body("items.*.quantity").isInt({ min: 1 }),
 
 	body("coupon_code")
 		.optional({ values: "falsy" })
-		.isString()
-		.withMessage("Mã giảm giá phải là chuỗi ký tự!")
 		.trim()
-		.isLength({ max: 50 })
-		.withMessage("Mã giảm giá tối đa 50 ký tự!"),
+		.isLength({ max: 50 }),
 
 	validate,
 ];
 
 export const updateOrderStatusValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Đơn hàng không hợp lệ!"),
+	param("id").isInt({ min: 1 }),
 
 	body("status")
-		.isString()
-		.withMessage("Trạng thái đơn hàng phải là chuỗi ký tự!")
 		.trim()
-		.isIn(["pending", "processing", "shipping", "delivered", "cancelled"])
-		.withMessage("Trạng thái đơn hàng không hợp lệ!"),
+		.isIn(["pending", "processing", "shipping", "delivered", "cancelled"]),
 
 	validate,
 ];
 
-export const orderIdValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Đơn hàng không hợp lệ!"),
-
-	validate,
-];
+export const orderIdValidator = [param("id").isInt({ min: 1 }), validate];
