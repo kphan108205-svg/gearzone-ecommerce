@@ -3,62 +3,26 @@ import { param, body } from "express-validator";
 import { validate } from "../middlewares/validate.js";
 
 export const createBrandValidator = [
-	body("name")
-		.isString()
-		.withMessage("Tên thương hiệu phải là chuỗi ký tự!")
-		.trim()
-		.notEmpty()
-		.withMessage("Tên thương hiệu không được để trống!")
-		.isLength({ min: 2, max: 100 })
-		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
-
+	body("name").trim().notEmpty().isLength({ min: 2, max: 100 }),
 	body("logo")
 		.optional({ values: "falsy" })
-		.isString()
-		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
 		.trim()
 		.isURL({ require_tld: false })
-		.withMessage("Đường dẫn ảnh không hợp lệ!"),
-
-	body("status")
-		.optional()
-		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái không hợp lệ!"),
-
+		.isLength({ max: 255 }),
+	body("status").optional().isIn([0, 1]),
 	validate,
 ];
 
 export const updateBrandValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Thương hiệu không hợp lệ!"),
-
-	body("name")
-		.optional()
-		.isString()
-		.withMessage("Tên thương hiệu phải là chuỗi ký tự!")
-		.trim()
-		.notEmpty()
-		.withMessage("Tên thương hiệu không được để trống!")
-		.isLength({ min: 2, max: 100 })
-		.withMessage("Tên thương hiệu phải từ 2 đến 100 ký tự!"),
-
+	param("id").isInt({ min: 1 }),
+	body("name").optional().trim().notEmpty().isLength({ min: 2, max: 100 }),
 	body("logo")
 		.optional({ values: "falsy" })
-		.isString()
-		.withMessage("Đường dẫn ảnh phải là chuỗi ký tự!")
 		.trim()
 		.isURL({ require_tld: false })
-		.withMessage("Đường dẫn ảnh không hợp lệ!"),
-
-	body("status")
-		.optional()
-		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái không hợp lệ!"),
-
+		.isLength({ max: 255 }),
+	body("status").optional().isIn([0, 1]),
 	validate,
 ];
 
-export const deleteBrandValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Thương hiệu không hợp lệ!"),
-
-	validate,
-];
+export const deleteBrandValidator = [param("id").isInt({ min: 1 }), validate];

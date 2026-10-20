@@ -44,7 +44,7 @@ class BrandService {
 
 		if (name && name !== brand.name) {
 			updatedName = name;
-			updatedSlug = slugify(name);
+			updatedSlug = slugify(updatedName);
 
 			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM brands WHERE slug = ? AND id != ?",
@@ -57,7 +57,7 @@ class BrandService {
 		}
 
 		const updatedLogo = logo !== undefined ? logo : brand.logo;
-		const updatedStatus = status !== undefined ? status : brand.status;
+		const updatedStatus = status !== undefined ? Number(status) : brand.status;
 
 		await pool.execute(
 			"UPDATE brands SET name = ?, slug = ?, logo = ?, status = ? WHERE id = ?",

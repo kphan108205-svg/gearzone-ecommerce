@@ -13,6 +13,7 @@ import {
 	Loader2,
 	X,
 	AlertCircle,
+	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
 	Image as ImageIcon,
@@ -92,13 +93,17 @@ const brandSchema = yup.object({
 		.string()
 		.trim()
 		.required("Tên thương hiệu không được để trống!")
+		.test(
+			"not-empty",
+			"Tên thương hiệu không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		)
 		.min(2, "Tên thương hiệu phải từ 2 đến 100 ký tự!")
 		.max(100, "Tên thương hiệu phải từ 2 đến 100 ký tự!"),
-
-	status: yup.number().default(1),
+	status: yup.number().oneOf([0, 1], "Trạng thái không hợp lệ!").default(1),
 });
 
-const { handleSubmit, resetForm, setValues } = useForm({
+const { handleSubmit, resetForm } = useForm({
 	validationSchema: brandSchema,
 	initialValues: {
 		name: "",
@@ -154,15 +159,51 @@ const openEditModal = (brand) => {
 	selectedFile.value = null;
 	previewLogo.value = brand.logo || "";
 	fileError.value = "";
-	setValues({
-		name: brand.name,
-		status: brand.status,
+	resetForm({
+		values: {
+			name: brand.name,
+			status: Number(brand.status),
+		},
 	});
 	isModalOpen.value = true;
 };
 
 const closeModal = () => {
 	isModalOpen.value = false;
+	removeLogo();
+	resetForm();
+};
+
+// ====================================================
+
+const isDeleteModalOpen = ref(false);
+const brandToDelete = ref(null);
+const isDeleting = ref(false);
+
+const openDeleteModal = (brand) => {
+	brandToDelete.value = brand;
+	isDeleteModalOpen.value = true;
+};
+
+const closeDeleteModal = () => {
+	isDeleteModalOpen.value = false;
+	brandToDelete.value = null;
+};
+
+const confirmDeleteBrand = async () => {
+	if (!brandToDelete.value) return;
+
+	isDeleting.value = true;
+	try {
+		const res = await api.delete(`/brands/${brandToDelete.value.id}`);
+		toast.success(res.message);
+		closeDeleteModal();
+		await fetchBrands();
+	} catch (error) {
+		toast.error(error.message);
+	} finally {
+		isDeleting.value = false;
+	}
 };
 
 // ====================================================
@@ -200,9 +241,9 @@ const onSubmit = handleSubmit(async (values) => {
 		}
 
 		const payload = {
-			name: values.name,
+			name: values.name.trim(),
 			logo: finalLogoUrl || null,
-			status: values.status,
+			status: Number(values.status),
 		};
 
 		let res;
@@ -215,26 +256,13 @@ const onSubmit = handleSubmit(async (values) => {
 
 		toast.success(res.message);
 		closeModal();
-		fetchBrands();
+		await fetchBrands();
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
 		isSubmitting.value = false;
 	}
 });
-
-const confirmDelete = async (brand) => {
-	if (!confirm(`Bạn có chắc chắn muốn xóa thương hiệu "${brand.name}" không?`))
-		return;
-
-	try {
-		const res = await api.delete(`/brands/${brand.id}`);
-		toast.success(res.message);
-		await fetchBrands();
-	} catch (error) {
-		toast.error(error.message);
-	}
-};
 
 // ====================================================
 
@@ -412,7 +440,7 @@ onMounted(() => {
 								</button>
 								<button
 									type="button"
-									@click="confirmDelete(brand)"
+									@click="openDeleteModal(brand)"
 									class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors cursor-pointer"
 									title="Xóa thương hiệu"
 								>
@@ -575,9 +603,9 @@ onMounted(() => {
 						</p>
 					</div>
 					<div>
-						<label class="block text-brand-muted font-medium mb-1.5"
-							>Trạng thái</label
-						>
+						<label class="block text-brand-muted font-medium mb-1.5">
+							Trạng thái
+						</label>
 						<div class="grid grid-cols-2 gap-3">
 							<button
 								type="button"
@@ -623,6 +651,55 @@ onMounted(() => {
 						</button>
 					</div>
 				</form>
+			</div>
+		</div>
+
+		<div
+			v-if="isDeleteModalOpen"
+			class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+		>
+			<div
+				class="bg-[#0f1422] border border-brand-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative space-y-4 animate-in fade-in zoom-in-95 duration-200"
+			>
+				<div class="flex items-start gap-3.5">
+					<div
+						class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0"
+					>
+						<AlertTriangle :size="20" />
+					</div>
+					<div>
+						<h3 class="text-base font-bold text-brand-text">
+							Xác nhận xóa thương hiệu
+						</h3>
+						<p class="text-xs text-brand-muted mt-1 leading-relaxed">
+							Bạn có chắc chắn muốn xóa thương hiệu
+							<b class="text-brand-text">"{{ brandToDelete?.name }}"</b> không?
+						</p>
+						<p class="text-[11px] text-brand-muted/70 mt-1">
+							Thao tác này sẽ chuyển trạng thái của thương hiệu sang tạm ẩn.
+						</p>
+					</div>
+				</div>
+
+				<div class="pt-2 flex items-center justify-end gap-2.5 text-xs">
+					<button
+						type="button"
+						@click="closeDeleteModal"
+						class="px-4 py-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-border/40 transition-colors font-medium cursor-pointer"
+					>
+						Hủy bỏ
+					</button>
+
+					<button
+						type="button"
+						@click="confirmDeleteBrand"
+						:disabled="isDeleting"
+						class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+					>
+						<Loader2 v-if="isDeleting" class="animate-spin" :size="14" />
+						<span>{{ isDeleting ? "Đang xóa..." : "Xác nhận xóa" }}</span>
+					</button>
+				</div>
 			</div>
 		</div>
 	</div>
