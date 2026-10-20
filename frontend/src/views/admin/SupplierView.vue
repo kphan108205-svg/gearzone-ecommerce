@@ -13,6 +13,7 @@ import {
 	Loader2,
 	X,
 	AlertCircle,
+	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
 	Mail,
@@ -90,6 +91,11 @@ const supplierSchema = yup.object({
 		.string()
 		.trim()
 		.required("Tên nhà cung cấp không được để trống!")
+		.test(
+			"not-empty",
+			"Tên nhà cung cấp không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		)
 		.min(2, "Tên nhà cung cấp phải từ 2 đến 150 ký tự!")
 		.max(150, "Tên nhà cung cấp phải từ 2 đến 150 ký tự!"),
 
@@ -117,10 +123,10 @@ const supplierSchema = yup.object({
 		.transform((val) => (val === "" ? null : val))
 		.max(255, "Địa chỉ tối đa 255 ký tự!"),
 
-	status: yup.number().default(1),
+	status: yup.number().oneOf([0, 1], "Trạng thái không hợp lệ!").default(1),
 });
 
-const { handleSubmit, resetForm, setValues } = useForm({
+const { handleSubmit, resetForm } = useForm({
 	validationSchema: supplierSchema,
 	initialValues: {
 		name: "",
@@ -156,18 +162,21 @@ const openCreateModal = () => {
 const openEditModal = (supplier) => {
 	isEditing.value = true;
 	currentEditId.value = supplier.id;
-	setValues({
-		name: supplier.name,
-		email: supplier.email || "",
-		phone: supplier.phone || "",
-		address: supplier.address || "",
-		status: supplier.status,
+	resetForm({
+		values: {
+			name: supplier.name,
+			email: supplier.email || "",
+			phone: supplier.phone || "",
+			address: supplier.address || "",
+			status: Number(supplier.status),
+		},
 	});
 	isModalOpen.value = true;
 };
 
 const closeModal = () => {
 	isModalOpen.value = false;
+	resetForm();
 };
 
 // ====================================================
@@ -194,7 +203,7 @@ const onSubmit = handleSubmit(async (values) => {
 			email: values.email ? values.email.trim() : null,
 			phone: values.phone ? values.phone.trim() : null,
 			address: values.address ? values.address.trim() : null,
-			status: values.status,
+			status: Number(values.status),
 		};
 
 		let res;
@@ -207,7 +216,7 @@ const onSubmit = handleSubmit(async (values) => {
 
 		toast.success(res.message);
 		closeModal();
-		fetchSuppliers();
+		await fetchSuppliers();
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
@@ -215,20 +224,33 @@ const onSubmit = handleSubmit(async (values) => {
 	}
 });
 
-const confirmDelete = async (supplier) => {
-	if (
-		!confirm(
-			`Bạn có chắc chắn muốn xóa/ngừng hợp tác với nhà cung cấp "${supplier.name}" không?`,
-		)
-	)
-		return;
+const isDeleteModalOpen = ref(false);
+const supplierToDelete = ref(null);
+const isDeleting = ref(false);
 
+const openDeleteModal = (supplier) => {
+	supplierToDelete.value = supplier;
+	isDeleteModalOpen.value = true;
+};
+
+const closeDeleteModal = () => {
+	isDeleteModalOpen.value = false;
+	supplierToDelete.value = null;
+};
+
+const confirmDeleteSupplier = async () => {
+	if (!supplierToDelete.value) return;
+
+	isDeleting.value = true;
 	try {
-		const res = await api.delete(`/suppliers/${supplier.id}`);
+		const res = await api.delete(`/suppliers/${supplierToDelete.value.id}`);
 		toast.success(res.message);
+		closeDeleteModal();
 		await fetchSuppliers();
 	} catch (error) {
 		toast.error(error.message);
+	} finally {
+		isDeleting.value = false;
 	}
 };
 
@@ -431,7 +453,7 @@ onMounted(() => {
 								</button>
 								<button
 									type="button"
-									@click="confirmDelete(supplier)"
+									@click="openDeleteModal(supplier)"
 									class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors cursor-pointer"
 									title="Xóa/Tạm dừng hợp tác"
 								>
@@ -686,6 +708,56 @@ onMounted(() => {
 						</button>
 					</div>
 				</form>
+			</div>
+		</div>
+
+		<div
+			v-if="isDeleteModalOpen"
+			class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+		>
+			<div
+				class="bg-[#0f1422] border border-brand-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative space-y-4 animate-in fade-in zoom-in-95 duration-200"
+			>
+				<div class="flex items-start gap-3.5">
+					<div
+						class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0"
+					>
+						<AlertTriangle :size="20" />
+					</div>
+					<div>
+						<h3 class="text-base font-bold text-brand-text">
+							Xác nhận xóa nhà cung cấp
+						</h3>
+						<p class="text-xs text-brand-muted mt-1 leading-relaxed">
+							Bạn có chắc chắn muốn xóa/ngừng hợp tác với nhà cung cấp
+							<b class="text-brand-text">"{{ supplierToDelete?.name }}"</b>
+							không?
+						</p>
+						<p class="text-[11px] text-brand-muted/70 mt-1">
+							Thao tác này sẽ chuyển trạng thái của nhà cung cấp sang tạm dừng.
+						</p>
+					</div>
+				</div>
+
+				<div class="pt-2 flex items-center justify-end gap-2.5 text-xs">
+					<button
+						type="button"
+						@click="closeDeleteModal"
+						class="px-4 py-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-border/40 transition-colors font-medium cursor-pointer"
+					>
+						Hủy bỏ
+					</button>
+
+					<button
+						type="button"
+						@click="confirmDeleteSupplier"
+						:disabled="isDeleting"
+						class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+					>
+						<Loader2 v-if="isDeleting" class="animate-spin" :size="14" />
+						<span>{{ isDeleting ? "Đang xử lý..." : "Xác nhận xóa" }}</span>
+					</button>
+				</div>
 			</div>
 		</div>
 	</div>

@@ -61,7 +61,7 @@ class SupplierService {
 		const updatedEmail = email !== undefined ? email : supplier.email;
 		const updatedPhone = phone !== undefined ? phone : supplier.phone;
 		const updatedAddress = address !== undefined ? address : supplier.address;
-		const updatedStatus = status !== undefined ? status : supplier.status;
+		const updatedStatus = status !== undefined ? Number(status) : supplier.status;
 
 		await pool.execute(
 			`
