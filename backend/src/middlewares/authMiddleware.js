@@ -4,7 +4,7 @@ import pool from "../config/database.js";
 import { env } from "../config/env.js";
 import AppError from "../utils/AppError.js";
 
-export const authenticate = async (req, res, next) => {
+export const authenticateUser = async (req, res, next) => {
 	let token;
 
 	if (

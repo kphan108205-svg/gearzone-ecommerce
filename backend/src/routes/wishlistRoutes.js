@@ -9,15 +9,15 @@ import {
 	addToWishlistValidator,
 	removeFromWishlistValidator,
 } from "../validators/wishlistValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import { authenticateUser } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.get("/", authenticate, getWishlist);
-router.post("/", authenticate, addToWishlistValidator, addToWishlist);
+router.get("/", authenticateUser, getWishlist);
+router.post("/", authenticateUser, addToWishlistValidator, addToWishlist);
 router.delete(
 	"/:productId",
-	authenticate,
+	authenticateUser,
 	removeFromWishlistValidator,
 	removeFromWishlist,
 );

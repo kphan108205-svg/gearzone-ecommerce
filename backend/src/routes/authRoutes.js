@@ -6,7 +6,7 @@ import {
 	googleAuth,
 	getMe,
 } from "../controllers/authController.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import { authenticateUser } from "../middlewares/authMiddleware.js";
 import {
 	registerValidator,
 	loginValidator,
@@ -18,6 +18,6 @@ const router = Router();
 router.post("/register", registerValidator, register);
 router.post("/login", loginValidator, login);
 router.post("/google", googleValidator, googleAuth);
-router.get("/me", authenticate, getMe);
+router.get("/me", authenticateUser, getMe);
 
 export default router;

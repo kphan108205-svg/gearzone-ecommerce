@@ -12,17 +12,17 @@ import {
 	updateAddressValidator,
 	addressIdValidator,
 } from "../validators/addressValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import { authenticateUser } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.get("/", authenticate, getAddresses);
-router.post("/", authenticate, createAddressValidator, createAddress);
-router.put("/:id", authenticate, updateAddressValidator, updateAddress);
-router.delete("/:id", authenticate, addressIdValidator, deleteAddress);
+router.get("/", authenticateUser, getAddresses);
+router.post("/", authenticateUser, createAddressValidator, createAddress);
+router.put("/:id", authenticateUser, updateAddressValidator, updateAddress);
+router.delete("/:id", authenticateUser, addressIdValidator, deleteAddress);
 router.patch(
 	"/:id/default",
-	authenticate,
+	authenticateUser,
 	addressIdValidator,
 	setDefaultAddress,
 );

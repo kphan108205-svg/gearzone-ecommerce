@@ -15,14 +15,14 @@ import {
 	couponIdValidator,
 } from "../validators/couponValidator.js";
 import {
-	authenticate,
+	authenticateUser,
 	authenticateStaff,
 	authorizeRoles,
 } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.post("/apply", authenticate, applyCouponValidator, applyCoupon);
+router.post("/apply", authenticateUser, applyCouponValidator, applyCoupon);
 
 router.get(
 	"/",

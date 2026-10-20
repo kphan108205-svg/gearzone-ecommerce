@@ -16,16 +16,16 @@ import {
 	conversationIdValidator,
 } from "../validators/chatValidator.js";
 import {
-	authenticate,
+	authenticateUser,
 	authenticateStaff,
 } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 //* Khách hàng
-router.get("/my-conversation", authenticate, getMyConversation);
-router.get("/my-messages", authenticate, getMyMessages);
-router.post("/send", authenticate, sendMessageValidator, sendMessage);
+router.get("/my-conversation", authenticateUser, getMyConversation);
+router.get("/my-messages", authenticateUser, getMyMessages);
+router.post("/send", authenticateUser, sendMessageValidator, sendMessage);
 
 //* Nhân viên hỗ trợ
 router.get("/admin/conversations", authenticateStaff, getAllConversations);

@@ -15,7 +15,7 @@ import {
 	orderIdValidator,
 } from "../validators/orderValidator.js";
 import {
-	authenticate,
+	authenticateUser,
 	authenticateStaff,
 	authorizeRoles,
 } from "../middlewares/authMiddleware.js";
@@ -43,9 +43,9 @@ router.patch(
 	updateOrderStatusAdmin,
 );
 
-router.get("/", authenticate, getOrders);
-router.get("/:id", authenticate, orderIdValidator, getOrderById);
-router.post("/", authenticate, createOrderValidator, createOrder);
-router.patch("/:id/cancel", authenticate, orderIdValidator, cancelOrder);
+router.get("/", authenticateUser, getOrders);
+router.get("/:id", authenticateUser, orderIdValidator, getOrderById);
+router.post("/", authenticateUser, createOrderValidator, createOrder);
+router.patch("/:id/cancel", authenticateUser, orderIdValidator, cancelOrder);
 
 export default router;

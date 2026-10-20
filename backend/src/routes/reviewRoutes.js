@@ -12,13 +12,13 @@ import {
 	reviewIdValidator,
 	productIdParamValidator,
 } from "../validators/reviewValidator.js";
-import { authenticate } from "../middlewares/authMiddleware.js";
+import { authenticateUser } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/product/:productId", productIdParamValidator, getProductReviews);
-router.post("/", authenticate, createReviewValidator, createReview);
-router.put("/:id", authenticate, updateReviewValidator, updateReview);
-router.delete("/:id", authenticate, reviewIdValidator, deleteReview);
+router.post("/", authenticateUser, createReviewValidator, createReview);
+router.put("/:id", authenticateUser, updateReviewValidator, updateReview);
+router.delete("/:id", authenticateUser, reviewIdValidator, deleteReview);
 
 export default router;
