@@ -13,6 +13,7 @@ import {
 	Loader2,
 	X,
 	AlertCircle,
+	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
 } from "@lucide/vue";
@@ -83,12 +84,17 @@ const categorySchema = yup.object({
 		.string()
 		.trim()
 		.required("Tên danh mục không được để trống!")
+		.test(
+			"not-empty",
+			"Tên danh mục không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		)
 		.min(2, "Tên danh mục phải từ 2 đến 100 ký tự!")
 		.max(100, "Tên danh mục phải từ 2 đến 100 ký tự!"),
-	status: yup.number().default(1),
+	status: yup.number().oneOf([0, 1], "Trạng thái không hợp lệ!").default(1),
 });
 
-const { handleSubmit, resetForm, setValues } = useForm({
+const { handleSubmit, resetForm } = useForm({
 	validationSchema: categorySchema,
 	initialValues: {
 		name: "",
@@ -102,19 +108,62 @@ const { value: categoryStatus } = useField("status");
 const openCreateModal = () => {
 	isEditing.value = false;
 	currentEditId.value = null;
-	resetForm({ values: { name: "", status: 1 } });
+	resetForm({
+		values: {
+			name: "",
+			status: 1,
+		},
+	});
 	isModalOpen.value = true;
 };
 
 const openEditModal = (cat) => {
 	isEditing.value = true;
 	currentEditId.value = cat.id;
-	setValues({ name: cat.name, status: cat.status });
+	resetForm({
+		values: {
+			name: cat.name,
+			status: Number(cat.status),
+		},
+	});
 	isModalOpen.value = true;
 };
 
 const closeModal = () => {
 	isModalOpen.value = false;
+	resetForm();
+};
+
+// ====================================================
+
+const isDeleteModalOpen = ref(false);
+const categoryToDelete = ref(null);
+const isDeleting = ref(false);
+
+const openDeleteModal = (cat) => {
+	categoryToDelete.value = cat;
+	isDeleteModalOpen.value = true;
+};
+
+const closeDeleteModal = () => {
+	isDeleteModalOpen.value = false;
+	categoryToDelete.value = null;
+};
+
+const confirmDeleteCategory = async () => {
+	if (!categoryToDelete.value) return;
+
+	isDeleting.value = true;
+	try {
+		const res = await api.delete(`/categories/${categoryToDelete.value.id}`);
+		toast.success(res.message);
+		closeDeleteModal();
+		await fetchCategories();
+	} catch (error) {
+		toast.error(error.message);
+	} finally {
+		isDeleting.value = false;
+	}
 };
 
 // ====================================================
@@ -136,35 +185,27 @@ const onSubmit = handleSubmit(async (values) => {
 	isSubmitting.value = true;
 
 	try {
-		let res;
+		const payload = {
+			name: values.name.trim(),
+			status: Number(values.status),
+		};
 
+		let res;
 		if (isEditing.value) {
-			res = await api.put(`/categories/${currentEditId.value}`, values);
+			res = await api.put(`/categories/${currentEditId.value}`, payload);
 		} else {
-			res = await api.post("/categories", values);
+			res = await api.post("/categories", payload);
 		}
 
 		toast.success(res.message);
 		closeModal();
-		fetchCategories();
+		await fetchCategories();
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
 		isSubmitting.value = false;
 	}
 });
-
-const confirmDelete = async (cat) => {
-	if (!confirm(`Bạn có chắc chắn muốn xóa danh mục ${cat.name} không`)) return;
-
-	try {
-		const res = await api.delete(`/categories/${cat.id}`);
-		toast.success(res.message);
-		await fetchCategories();
-	} catch (error) {
-		toast.error(error.message);
-	}
-};
 
 // ====================================================
 
@@ -334,7 +375,7 @@ onMounted(() => {
 								</button>
 								<button
 									type="button"
-									@click="confirmDelete(cat)"
+									@click="openDeleteModal(cat)"
 									class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white transition-colors cursor-pointer"
 									title="Xóa danh mục"
 								>
@@ -500,6 +541,56 @@ onMounted(() => {
 						</button>
 					</div>
 				</form>
+			</div>
+		</div>
+
+		<div
+			v-if="isDeleteModalOpen"
+			class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+		>
+			<div
+				class="bg-[#0f1422] border border-brand-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative space-y-4 animate-in fade-in zoom-in-95 duration-200"
+			>
+				<div class="flex items-start gap-3.5">
+					<div
+						class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0"
+					>
+						<AlertTriangle :size="20" />
+					</div>
+					<div>
+						<h3 class="text-base font-bold text-brand-text">
+							Xác nhận xóa danh mục
+						</h3>
+						<p class="text-xs text-brand-muted mt-1 leading-relaxed">
+							Bạn có chắc chắn muốn xóa danh mục
+							<b class="text-brand-text">"{{ categoryToDelete?.name }}"</b>
+							không?
+						</p>
+						<p class="text-[11px] text-brand-muted/70 mt-1">
+							Thao tác này sẽ chuyển trạng thái của danh mục sang tạm ẩn.
+						</p>
+					</div>
+				</div>
+
+				<div class="pt-2 flex items-center justify-end gap-2.5 text-xs">
+					<button
+						type="button"
+						@click="closeDeleteModal"
+						class="px-4 py-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-border/40 transition-colors font-medium cursor-pointer"
+					>
+						Hủy bỏ
+					</button>
+
+					<button
+						type="button"
+						@click="confirmDeleteCategory"
+						:disabled="isDeleting"
+						class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+					>
+						<Loader2 v-if="isDeleting" class="animate-spin" :size="14" />
+						<span>{{ isDeleting ? "Đang xóa..." : "Xác nhận xóa" }}</span>
+					</button>
+				</div>
 			</div>
 		</div>
 	</div>

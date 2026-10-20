@@ -41,9 +41,9 @@ class CategoryService {
 		let updatedName = category.name;
 		let updatedSlug = category.slug;
 
-		if (name && name != category.name) {
+		if (name && name !== category.name) {
 			updatedName = name;
-			updatedSlug = slugify(name);
+			updatedSlug = slugify(updatedName);
 
 			const [[duplicate]] = await pool.execute(
 				"SELECT id FROM categories WHERE slug = ? AND id != ?",
@@ -55,7 +55,8 @@ class CategoryService {
 			}
 		}
 
-		const updatedStatus = status ?? category.status;
+		const updatedStatus =
+			status !== undefined ? Number(status) : category.status;
 
 		await pool.execute(
 			"UPDATE categories SET name = ?, slug = ?, status = ? WHERE id = ?",

@@ -8,7 +8,12 @@ export const validate = (req, res, next) => {
 
 	if (!errors.isEmpty()) {
 		const firstError = errors.array()[0].msg;
-		return next(new AppError(firstError, 400));
+		const message =
+			!firstError || firstError === "Invalid value"
+				? "Dữ liệu gửi lên không hợp lệ!"
+				: firstError;
+
+		return next(new AppError(message, 400));
 	}
 
 	next();
