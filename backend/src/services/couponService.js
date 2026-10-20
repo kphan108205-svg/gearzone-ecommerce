@@ -57,15 +57,15 @@ class CouponService {
 
 		return {
 			id: result.insertId,
-			upperCode,
+			code: upperCode,
 			description,
 			discount_type,
 			discount_value,
 			min_order_value,
 			max_discount_amount,
 			usage_limit,
-			start_date,
-			end_date,
+			start_date: formattedStartDate,
+			end_date: formattedEndDate,
 			status,
 		};
 	}
@@ -111,18 +111,29 @@ class CouponService {
 
 		const updatedDescription = description ?? coupon.description;
 		const updatedDiscountType = discount_type ?? coupon.discount_type;
-		const updatedDiscountValue = discount_value ?? coupon.discount_value;
-		const updatedMinOrderValue = min_order_value ?? coupon.min_order_value;
+		const updatedDiscountValue =
+			discount_value !== undefined
+				? Number(discount_value)
+				: coupon.discount_value;
+		const updatedMinOrderValue =
+			min_order_value !== undefined
+				? Number(min_order_value)
+				: coupon.min_order_value;
 		const updatedMaxDiscountAmount =
-			max_discount_amount ?? coupon.max_discount_amount;
-		const updatedUsageLimit = usage_limit ?? coupon.usage_limit;
+			max_discount_amount !== undefined
+				? max_discount_amount !== null && max_discount_amount !== ""
+					? Number(max_discount_amount)
+					: null
+				: coupon.max_discount_amount;
+		const updatedUsageLimit =
+			usage_limit !== undefined ? Number(usage_limit) : coupon.usage_limit;
 		const updatedStartDate = start_date
 			? formatToMySqlDatetime(start_date)
 			: coupon.start_date;
 		const updatedEndDate = end_date
 			? formatToMySqlDatetime(end_date)
 			: coupon.end_date;
-		const updatedStatus = status ?? coupon.status;
+		const updatedStatus = status !== undefined ? Number(status) : coupon.status;
 
 		await pool.execute(
 			`
@@ -183,15 +194,15 @@ class CouponService {
 		}
 
 		await pool.execute("DELETE FROM coupons WHERE id = ?", [id]);
+
 		return true;
 	}
 
 	async getAllCoupons() {
 		const [coupons] = await pool.execute(
 			`
-				SELECT id, code, description, discount_type, discount_value, min_order_value, max_discount_amount, usage_limit, used_count, start_date, end_date, status, created_at
-				FROM coupons
-				ORDER BY created_at DESC
+				SELECT * FROM coupons 
+				ORDER BY id DESC
 			`,
 		);
 
@@ -211,7 +222,7 @@ class CouponService {
 		return coupon;
 	}
 
-	async applyCoupon(code, subtotal) {
+	async applyCoupon({ code, subtotal }) {
 		const upperCode = code.toUpperCase();
 
 		const [[coupon]] = await pool.execute(
@@ -224,16 +235,21 @@ class CouponService {
 		}
 
 		if (coupon.status !== 1) {
-			throw new AppError("Mã giảm giá này hiện không khả dụng!", 400);
+			throw new AppError(
+				"Mã giảm giá hiện đang bị khóa hoặc ngưng sử dụng!",
+				400,
+			);
 		}
 
 		const now = new Date();
+		const startDate = new Date(coupon.start_date);
+		const endDate = new Date(coupon.end_date);
 
-		if (now < new Date(coupon.start_date)) {
+		if (now < startDate) {
 			throw new AppError("Mã giảm giá chưa đến thời gian áp dụng!", 400);
 		}
 
-		if (now > new Date(coupon.end_date)) {
+		if (now > endDate) {
 			throw new AppError("Mã giảm giá đã hết hạn sử dụng!", 400);
 		}
 
@@ -241,18 +257,17 @@ class CouponService {
 			throw new AppError("Mã giảm giá đã hết lượt sử dụng!", 400);
 		}
 
-		if (subtotal < Number(coupon.min_order_value)) {
+		if (Number(subtotal) < Number(coupon.min_order_value)) {
 			throw new AppError(
-				`
-					Đơn hàng phải đạt tối thiểu ${Number(coupon.min_order_value).toLocaleString("vi-VN")}đ để sử dụng mã này!
-				`,
+				`Đơn hàng cần đạt tối thiểu ${Number(coupon.min_order_value).toLocaleString("vi-VN")}₫ để sử dụng mã này!`,
 				400,
 			);
 		}
 
 		let discountAmount = 0;
+
 		if (coupon.discount_type === "percentage") {
-			discountAmount = (subtotal * Number(coupon.discount_value)) / 100;
+			discountAmount = (Number(subtotal) * Number(coupon.discount_value)) / 100;
 
 			if (
 				coupon.max_discount_amount &&
@@ -262,19 +277,17 @@ class CouponService {
 			}
 		} else {
 			discountAmount = Number(coupon.discount_value);
-
-			if (discountAmount > subtotal) {
-				discountAmount = subtotal;
-			}
 		}
+
+		discountAmount = Math.min(discountAmount, Number(subtotal));
 
 		return {
 			coupon_id: coupon.id,
 			code: coupon.code,
 			discount_type: coupon.discount_type,
 			discount_value: Number(coupon.discount_value),
-			discount_amount: discountAmount,
-			final_amount: subtotal - discountAmount,
+			discount_amount: Math.round(discountAmount),
+			final_total: Math.max(0, Number(subtotal) - Math.round(discountAmount)),
 		};
 	}
 }

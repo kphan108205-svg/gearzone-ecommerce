@@ -51,8 +51,13 @@ const copiedCode = ref(null);
 const couponSchema = yup.object({
 	code: yup
 		.string()
-		.required("Mã giảm giá không được để trống!")
 		.trim()
+		.required("Mã giảm giá không được để trống!")
+		.test(
+			"not-empty",
+			"Mã giảm giá không được để trống!",
+			(val) => !!val && val.trim().length > 0,
+		)
 		.min(3, "Mã giảm giá từ 3 đến 50 ký tự!")
 		.max(50, "Mã giảm giá tối đa 50 ký tự!")
 		.matches(
@@ -60,7 +65,12 @@ const couponSchema = yup.object({
 			"Mã chỉ chứa chữ cái, số, gạch ngang (-) và gạch dưới (_)!",
 		),
 
-	description: yup.string().nullable().max(255, "Mô tả tối đa 255 ký tự!"),
+	description: yup
+		.string()
+		.trim()
+		.nullable()
+		.transform((val) => (val === "" ? null : val))
+		.max(255, "Mô tả tối đa 255 ký tự!"),
 
 	discount_type: yup
 		.string()
@@ -112,7 +122,7 @@ const couponSchema = yup.object({
 			},
 		),
 
-	status: yup.number().default(1),
+	status: yup.number().oneOf([0, 1], "Trạng thái không hợp lệ!").default(1),
 });
 
 const { handleSubmit, resetForm, values, errors } = useForm({
@@ -312,6 +322,7 @@ const openEditModal = (coupon) => {
 const closeModal = () => {
 	isModalOpen.value = false;
 	currentCouponId.value = null;
+	resetForm();
 };
 
 const copyCode = (codeText) => {
