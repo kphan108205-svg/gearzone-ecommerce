@@ -185,6 +185,11 @@ const staffSchema = computed(() => {
 				.string()
 				.trim()
 				.required("Họ và tên không được để trống!")
+				.test(
+					"not-empty",
+					"Họ và tên không được để trống!",
+					(val) => !val || val.trim().length > 0,
+				)
 				.min(2, "Họ và tên phải từ 2 đến 100 ký tự!")
 				.max(100, "Họ và tên phải từ 2 đến 100 ký tự!"),
 
@@ -261,6 +266,11 @@ const staffSchema = computed(() => {
 			.string()
 			.trim()
 			.required("Họ và tên không được để trống!")
+			.test(
+				"not-empty",
+				"Họ và tên không được để trống!",
+				(val) => !val || val.trim().length > 0,
+			)
 			.min(2, "Họ và tên phải từ 2 đến 100 ký tự!")
 			.max(100, "Họ và tên phải từ 2 đến 100 ký tự!"),
 
@@ -268,6 +278,11 @@ const staffSchema = computed(() => {
 			.string()
 			.trim()
 			.required("Email không được để trống!")
+			.test(
+				"not-empty",
+				"Email không được để trống!",
+				(val) => !val || val.trim().length > 0,
+			)
 			.email("Địa chỉ email không đúng định dạng!"),
 
 		password: yup
@@ -307,17 +322,13 @@ const staffSchema = computed(() => {
 				"Ngày sinh phải đúng định dạng YYYY-MM-DD!",
 				(val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
 			)
-			.test(
-				"dob-future",
-				"Ngày sinh không được ở trong tương lai!",
-				(val) => {
-					if (!val) return true;
-					const dob = new Date(val);
-					const today = new Date();
-					today.setHours(0, 0, 0, 0);
-					return dob < today;
-				},
-			),
+			.test("dob-future", "Ngày sinh không được ở trong tương lai!", (val) => {
+				if (!val) return true;
+				const dob = new Date(val);
+				const today = new Date();
+				today.setHours(0, 0, 0, 0);
+				return dob < today;
+			}),
 
 		address: yup
 			.string()
@@ -424,6 +435,7 @@ const openEditModal = (staff) => {
 
 const closeModal = () => {
 	isModalOpen.value = false;
+	resetForm();
 };
 
 // ====================================================

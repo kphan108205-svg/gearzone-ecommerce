@@ -33,6 +33,11 @@ const loginSchema = yup.object({
 		.string()
 		.trim()
 		.required("Email không được để trống!")
+		.test(
+			"not-empty",
+			"Email không được để trống!",
+			(val) => !val || val.trim().length > 0,
+		)
 		.email("Địa chỉ email không đúng định dạng!"),
 
 	password: yup.string().required("Mật khẩu không được để trống!"),
@@ -55,7 +60,10 @@ const onLogin = handleSubmit(async (values) => {
 	isSubmitting.value = true;
 
 	try {
-		const res = await api.post("/staffs/login", values);
+		const res = await api.post("/staffs/login", {
+			email: values.email.trim(),
+			password: values.password,
+		});
 
 		localStorage.setItem("gz_token", res.data.token);
 		localStorage.setItem("gz_staff", JSON.stringify(res.data.staff));
