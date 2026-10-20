@@ -210,6 +210,7 @@ const openCreateModal = () => {
 
 const closeCreateModal = () => {
 	isCreateModalOpen.value = false;
+	resetForm();
 };
 
 const addItemRow = () => {
@@ -1064,7 +1065,8 @@ onMounted(async () => {
 							</span>
 						</h2>
 						<p class="text-[11px] text-brand-muted mt-0.5">
-							Thông tin nhà cung cấp, nhân viên phụ trách và danh sách mặt hàng nhập kho
+							Thông tin nhà cung cấp, nhân viên phụ trách và danh sách mặt hàng
+							nhập kho
 						</p>
 					</div>
 
@@ -1091,7 +1093,6 @@ onMounted(async () => {
 
 					<template v-else-if="selectedReceipt">
 						<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-							<!-- 1. Nhà cung cấp -->
 							<div
 								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
 							>
@@ -1104,11 +1105,12 @@ onMounted(async () => {
 									{{ selectedReceipt.supplier_name }}
 								</p>
 								<div class="space-y-1 text-xs text-brand-muted">
-									<p class="font-mono">Mã đối tác: #{{ selectedReceipt.supplier_id }}</p>
+									<p class="font-mono">
+										Mã đối tác: #{{ selectedReceipt.supplier_id }}
+									</p>
 								</div>
 							</div>
 
-							<!-- 2. Nhân viên lập phiếu -->
 							<div
 								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
 							>
@@ -1125,7 +1127,6 @@ onMounted(async () => {
 								</div>
 							</div>
 
-							<!-- 3. Tổng giá trị hàng -->
 							<div
 								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
 							>
@@ -1140,12 +1141,13 @@ onMounted(async () => {
 									{{ formatPrice(selectedReceipt.total_amount) }}
 								</p>
 								<div class="space-y-1 text-xs text-brand-muted">
-									<p>Số mặt hàng: {{ selectedReceipt.items?.length || 0 }} loại</p>
+									<p>
+										Số mặt hàng: {{ selectedReceipt.items?.length || 0 }} loại
+									</p>
 								</div>
 							</div>
 						</div>
 
-						<!-- Ghi chú nếu có -->
 						<div
 							v-if="selectedReceipt.note"
 							class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-3.5 space-y-1"
@@ -1155,7 +1157,9 @@ onMounted(async () => {
 							>
 								Ghi chú đợt nhập
 							</span>
-							<p class="text-brand-text text-xs whitespace-pre-wrap leading-relaxed">
+							<p
+								class="text-brand-text text-xs whitespace-pre-wrap leading-relaxed"
+							>
 								{{ selectedReceipt.note }}
 							</p>
 						</div>
@@ -1164,7 +1168,9 @@ onMounted(async () => {
 							<h3
 								class="font-bold text-brand-text uppercase tracking-wider text-[11px]"
 							>
-								Chi Tiết Mặt Hàng Nhập Kho ({{ selectedReceipt.items?.length || 0 }})
+								Chi Tiết Mặt Hàng Nhập Kho ({{
+									selectedReceipt.items?.length || 0
+								}})
 							</h3>
 
 							<div
@@ -1225,7 +1231,10 @@ onMounted(async () => {
 										<tr
 											class="border-t border-brand-border bg-brand-card/80 font-bold"
 										>
-											<td colspan="4" class="py-3 px-4 text-right text-brand-muted uppercase text-[11px]">
+											<td
+												colspan="4"
+												class="py-3 px-4 text-right text-brand-muted uppercase text-[11px]"
+											>
 												Tổng giá trị phiếu:
 											</td>
 											<td
