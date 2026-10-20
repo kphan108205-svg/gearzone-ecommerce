@@ -177,7 +177,11 @@ export const authenticateUserOrStaff = async (req, res, next) => {
 
 export const authorizeRoles = (...roles) => {
 	return (req, res, next) => {
-		if (!roles.includes(req.staff.role_name)) {
+		if (req.staff && req.staff.role_name === "super_admin") {
+			return next();
+		}
+
+		if (!req.staff || !roles.includes(req.staff.role_name)) {
 			throw new AppError("Bạn không có quyền thực hiện thao tác này!", 403);
 		}
 

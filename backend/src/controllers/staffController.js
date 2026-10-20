@@ -22,17 +22,20 @@ export const createStaff = async (req, res) => {
 		status,
 	} = req.body;
 
-	const result = await StaffService.createStaff({
-		role_id,
-		full_name,
-		email,
-		password,
-		phone,
-		gender,
-		date_of_birth,
-		address,
-		status,
-	});
+	const result = await StaffService.createStaff(
+		{
+			role_id,
+			full_name,
+			email,
+			password,
+			phone,
+			gender,
+			date_of_birth,
+			address,
+			status,
+		},
+		req.staff,
+	);
 
 	return ApiResponse.send(res, "Tạo tài khoản nhân viên thành công!", 201, {
 		staff: result,
@@ -41,18 +44,31 @@ export const createStaff = async (req, res) => {
 
 export const updateStaff = async (req, res) => {
 	const { id } = req.params;
-	const { role_id, full_name, phone, gender, date_of_birth, address, status } =
-		req.body;
-
-	const result = await StaffService.updateStaff(id, {
+	const {
 		role_id,
 		full_name,
+		password,
 		phone,
 		gender,
 		date_of_birth,
 		address,
 		status,
-	});
+	} = req.body;
+
+	const result = await StaffService.updateStaff(
+		id,
+		{
+			role_id,
+			full_name,
+			password,
+			phone,
+			gender,
+			date_of_birth,
+			address,
+			status,
+		},
+		req.staff,
+	);
 
 	return ApiResponse.send(res, "Cập nhật nhân viên thành công!", 200, {
 		staff: result,
@@ -62,9 +78,17 @@ export const updateStaff = async (req, res) => {
 export const deleteStaff = async (req, res) => {
 	const { id } = req.params;
 
-	await StaffService.deleteStaff(id);
+	await StaffService.deleteStaff(id, req.staff);
 
 	return ApiResponse.send(res, "Khóa tài khoản nhân viên thành công!", 200);
+};
+
+export const getRoles = async (req, res) => {
+	const result = await StaffService.getRoles();
+
+	return ApiResponse.send(res, "Lấy danh sách vai trò thành công!", 200, {
+		roles: result,
+	});
 };
 
 export const getAllStaffs = async (req, res) => {

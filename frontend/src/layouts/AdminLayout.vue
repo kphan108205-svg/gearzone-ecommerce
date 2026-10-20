@@ -11,6 +11,7 @@ import {
 	ClipboardList,
 	ShoppingBag,
 	Ticket,
+	UserCog,
 	ChevronRight,
 	ChevronLeft,
 	ExternalLink,
@@ -24,23 +25,36 @@ const router = useRouter();
 const currentStaff = ref(JSON.parse(localStorage.getItem("gz_staff") || "{}"));
 const isSidebarCollapsed = ref(false);
 
-const menuItems = [
+const allMenuItems = [
 	{ label: "Tổng quan", path: "/admin", icon: LayoutDashboard },
 	{ label: "Danh mục sản phẩm", path: "/admin/categories", icon: FolderTree },
 	{ label: "Thương hiệu", path: "/admin/brands", icon: Boxes },
 	{ label: "Sản phẩm", path: "/admin/products", icon: Cpu },
 	{ label: "Nhà cung cấp", path: "/admin/suppliers", icon: Truck },
 	{
-		label: "Nhập kho linh kiện",
+		label: "Nhập kho sản phẩm",
 		path: "/admin/inventory",
 		icon: ClipboardList,
 	},
 	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
 	{ label: "Mã giảm giá", path: "/admin/coupons", icon: Ticket },
+	{
+		label: "Nhân viên & Phân quyền",
+		path: "/admin/staffs",
+		icon: UserCog,
+		adminOnly: true,
+	},
 ];
 
+const menuItems = computed(() => {
+	const role = currentStaff.value?.role_name;
+	return allMenuItems.filter(
+		(item) => !item.adminOnly || role === "admin" || role === "super_admin",
+	);
+});
+
 const currentRouteTitle = computed(() => {
-	const current = menuItems.find((item) => item.path === route.path);
+	const current = allMenuItems.find((item) => item.path === route.path);
 	return current ? current.label : "Bảng điều khiển";
 });
 
@@ -162,9 +176,22 @@ const handleLogout = () => {
 								{{ currentStaff.full_name || "Nhân viên" }}
 							</div>
 							<span
-								class="text-[10px] text-brand-cyan uppercase font-mono font-bold tracking-wider"
+								class="text-[10px] uppercase font-mono font-bold tracking-wider"
+								:class="
+									currentStaff.role_name === 'super_admin'
+										? 'text-amber-400'
+										: currentStaff.role_name === 'admin'
+											? 'text-purple-400'
+											: 'text-brand-cyan'
+								"
 							>
-								{{ currentStaff.role_name || "staff" }}
+								{{
+									currentStaff.role_name === "super_admin"
+										? "Super Admin"
+										: currentStaff.role_name === "admin"
+											? "Quản trị viên"
+											: "Nhân viên"
+								}}
 							</span>
 						</div>
 					</div>

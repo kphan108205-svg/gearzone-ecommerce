@@ -8,6 +8,7 @@ import {
 	getStaffById,
 	login,
 	getMe,
+	getRoles,
 } from "../controllers/staffController.js";
 import {
 	createStaffValidator,
@@ -25,7 +26,7 @@ const router = Router();
 router.post("/login", staffLoginValidator, login);
 
 router.get("/me", authenticateStaff, getMe);
-
+router.get("/roles", authenticateStaff, authorizeRoles("admin"), getRoles);
 router.get("/", authenticateStaff, authorizeRoles("admin"), getAllStaffs);
 router.get(
 	"/:id",

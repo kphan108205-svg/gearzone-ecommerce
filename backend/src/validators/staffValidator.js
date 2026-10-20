@@ -65,7 +65,16 @@ export const createStaffValidator = [
 	body("date_of_birth")
 		.optional({ values: "falsy" })
 		.isDate({ format: "YYYY-MM-DD" })
-		.withMessage("Ngày sinh phải đúng định dạng YYYY-MM-DD!"),
+		.withMessage("Ngày sinh phải đúng định dạng YYYY-MM-DD!")
+		.custom((val) => {
+			const dob = new Date(val);
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			if (dob >= today) {
+				throw new Error("Ngày sinh không được ở trong tương lai!");
+			}
+			return true;
+		}),
 
 	body("address")
 		.optional({ values: "falsy" })
@@ -101,6 +110,13 @@ export const updateStaffValidator = [
 		.isLength({ min: 2, max: 100 })
 		.withMessage("Họ và tên phải từ 2 đến 100 ký tự!"),
 
+	body("password")
+		.optional({ values: "falsy" })
+		.isString()
+		.withMessage("Mật khẩu phải là chuỗi ký tự!")
+		.isLength({ min: 6 })
+		.withMessage("Mật khẩu mới phải chứa ít nhất 6 ký tự!"),
+
 	body("phone")
 		.optional({ values: "falsy" })
 		.trim()
@@ -115,7 +131,16 @@ export const updateStaffValidator = [
 	body("date_of_birth")
 		.optional({ values: "falsy" })
 		.isDate({ format: "YYYY-MM-DD" })
-		.withMessage("Ngày sinh phải đúng định dạng YYYY-MM-DD!"),
+		.withMessage("Ngày sinh phải đúng định dạng YYYY-MM-DD!")
+		.custom((val) => {
+			const dob = new Date(val);
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			if (dob >= today) {
+				throw new Error("Ngày sinh không được ở trong tương lai!");
+			}
+			return true;
+		}),
 
 	body("address")
 		.optional({ values: "falsy" })

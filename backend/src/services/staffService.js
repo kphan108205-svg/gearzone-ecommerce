@@ -57,24 +57,45 @@ class StaffService {
 		};
 	}
 
-	async createStaff({
-		role_id,
-		full_name,
-		email,
-		password,
-		phone = null,
-		gender = null,
-		date_of_birth = null,
-		address = null,
-		status = 1,
-	}) {
+	async createStaff(
+		{
+			role_id,
+			full_name,
+			email,
+			password,
+			phone = null,
+			gender = null,
+			date_of_birth = null,
+			address = null,
+			status = 1,
+		},
+		currentStaff,
+	) {
 		const [[role]] = await pool.execute(
-			"SELECT id FROM roles WHERE id = ? AND status = 1",
+			"SELECT id, name FROM roles WHERE id = ? AND status = 1",
 			[role_id],
 		);
 
 		if (!role) {
 			throw new AppError("Vai trò không tồn tại hoặc đã bị ẩn!", 404);
+		}
+
+		if (role.name === "super_admin") {
+			throw new AppError(
+				"Không thể tạo thêm tài khoản Quản trị viên cao nhất!",
+				400,
+			);
+		}
+
+		if (
+			currentStaff &&
+			currentStaff.role_name === "admin" &&
+			role.name !== "staff"
+		) {
+			throw new AppError(
+				"Chỉ Quản trị viên cao nhất mới có quyền tạo tài khoản Quản trị viên!",
+				403,
+			);
 		}
 
 		const [[staff]] = await pool.execute(
@@ -121,44 +142,129 @@ class StaffService {
 
 	async updateStaff(
 		id,
-		{ role_id, full_name, phone, gender, date_of_birth, address, status },
+		{
+			role_id,
+			full_name,
+			password,
+			phone,
+			gender,
+			date_of_birth,
+			address,
+			status,
+		},
+		currentStaff,
 	) {
-		const [[staff]] = await pool.execute("SELECT * FROM staffs WHERE id = ?", [
-			id,
-		]);
+		const [[staff]] = await pool.execute(
+			`
+				SELECT s.*, r.name AS role_name
+				FROM staffs s
+				JOIN roles r ON s.role_id = r.id
+				WHERE s.id = ?
+			`,
+			[id],
+		);
 
 		if (!staff) {
 			throw new AppError("Không tìm thấy nhân viên!", 404);
 		}
 
-		if (role_id && role_id !== staff.role_id) {
-			const [[role]] = await pool.execute(
-				"SELECT id FROM roles WHERE id = ? AND status = 1",
-				[role_id],
+		if (
+			currentStaff &&
+			Number(currentStaff.id) === Number(id) &&
+			status !== undefined &&
+			Number(status) === 0
+		) {
+			throw new AppError(
+				"Bạn không thể tự vô hiệu hóa tài khoản của chính mình!",
+				400,
 			);
+		}
 
-			if (!role) {
-				throw new AppError("Vai trò không tồn tại hoặc đã bị ẩn!", 404);
+		if (
+			currentStaff &&
+			Number(currentStaff.id) === Number(id) &&
+			role_id !== undefined &&
+			Number(role_id) !== Number(staff.role_id)
+		) {
+			throw new AppError(
+				"Bạn không thể tự thay đổi vai trò của chính mình để tránh mất quyền quản trị!",
+				400,
+			);
+		}
+
+		if (
+			staff.role_name === "super_admin" &&
+			currentStaff &&
+			Number(currentStaff.id) !== Number(id)
+		) {
+			throw new AppError(
+				"Không ai có quyền chỉnh sửa tài khoản Quản trị viên cao nhất!",
+				403,
+			);
+		}
+
+		if (currentStaff && currentStaff.role_name === "admin") {
+			if (
+				staff.role_name === "admin" &&
+				Number(currentStaff.id) !== Number(id)
+			) {
+				throw new AppError(
+					"Bạn không có quyền chỉnh sửa tài khoản Quản trị viên khác!",
+					403,
+				);
+			}
+
+			if (role_id !== undefined && Number(role_id) !== Number(staff.role_id)) {
+				throw new AppError(
+					"Chỉ Quản trị viên cao nhất mới có quyền phân quyền cho nhân viên!",
+					403,
+				);
 			}
 		}
 
-		const updatedRoleId = role_id ?? staff.role_id;
+		let updatedRoleId = staff.role_id;
+		if (role_id && Number(role_id) !== Number(staff.role_id)) {
+			const [[newRole]] = await pool.execute(
+				"SELECT id, name FROM roles WHERE id = ? AND status = 1",
+				[role_id],
+			);
+
+			if (!newRole) {
+				throw new AppError("Vai trò không tồn tại hoặc đã bị ẩn!", 404);
+			}
+
+			if (newRole.name === "super_admin") {
+				throw new AppError(
+					"Không thể thêm tài khoản Quản trị viên cao nhất!",
+					400,
+				);
+			}
+
+			updatedRoleId = newRole.id;
+		}
+
 		const updatedFullName = full_name ?? staff.full_name;
 		const updatedPhone = phone ?? staff.phone;
 		const updatedGender = gender ?? staff.gender;
 		const updatedDob = date_of_birth ?? staff.date_of_birth;
 		const updatedAddress = address ?? staff.address;
-		const updatedStatus = status ?? staff.status;
+		const updatedStatus = status !== undefined ? Number(status) : staff.status;
+
+		let hashedPassword = staff.password;
+		if (password && password.trim().length >= 6) {
+			hashedPassword = await bcrypt.hash(password.trim(), 10);
+		}
 
 		await pool.execute(
 			`
 				UPDATE staffs
-				SET role_id = ?, full_name = ?, phone = ?, gender = ?, date_of_birth = ?, address = ?, status = ?
+				SET role_id = ?, full_name = ?, password = ?, phone = ?, gender = ?, date_of_birth = ?, address = ?, status = ?
 				WHERE id = ?
 			`,
 			[
 				updatedRoleId,
 				updatedFullName,
+				hashedPassword,
 				updatedPhone,
 				updatedGender,
 				updatedDob,
@@ -180,18 +286,57 @@ class StaffService {
 		};
 	}
 
-	async deleteStaff(id) {
-		const [[staff]] = await pool.execute("SELECT * FROM staffs WHERE id = ?", [
-			id,
-		]);
+	async deleteStaff(id, currentStaff) {
+		if (currentStaff && Number(currentStaff.id) === Number(id)) {
+			throw new AppError(
+				"Bạn không thể tự khóa tài khoản của chính mình!",
+				400,
+			);
+		}
+
+		const [[staff]] = await pool.execute(
+			`
+				SELECT s.*, r.name AS role_name
+				FROM staffs s
+				JOIN roles r ON s.role_id = r.id
+				WHERE s.id = ?
+			`,
+			[id],
+		);
 
 		if (!staff) {
 			throw new AppError("Không tìm thấy nhân viên!", 404);
 		}
 
+		if (staff.role_name === "super_admin") {
+			throw new AppError(
+				"Không thể khóa tài khoản Quản trị viên cao nhất!",
+				403,
+			);
+		}
+
+		if (
+			currentStaff &&
+			currentStaff.role_name === "admin" &&
+			staff.role_name === "admin"
+		) {
+			throw new AppError(
+				"Bạn không có quyền khóa tài khoản Quản trị viên khác!",
+				403,
+			);
+		}
+
 		await pool.execute("UPDATE staffs SET status = 0 WHERE id = ?", [id]);
 
 		return true;
+	}
+
+	async getRoles() {
+		const [roles] = await pool.execute(
+			"SELECT id, name, description, status FROM roles WHERE status = 1 ORDER BY id ASC",
+		);
+
+		return roles;
 	}
 
 	async getAllStaffs() {
