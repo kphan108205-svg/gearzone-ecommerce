@@ -9,6 +9,7 @@ import CheckoutView from "../views/client/CheckoutView.vue";
 import OrderHistoryView from "../views/client/OrderHistoryView.vue";
 
 import AdminLayout from "../layouts/AdminLayout.vue";
+import DashboardView from "../views/admin/DashboardView.vue";
 import CategoryView from "../views/admin/CategoryView.vue";
 import BrandView from "../views/admin/BrandView.vue";
 import SupplierView from "../views/admin/SupplierView.vue";
@@ -68,7 +69,8 @@ const routes = [
 		children: [
 			{
 				path: "",
-				redirect: "/admin/categories",
+				name: "admin-dashboard",
+				component: DashboardView,
 			},
 			{
 				path: "categories",
