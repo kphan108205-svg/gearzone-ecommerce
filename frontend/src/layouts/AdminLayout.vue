@@ -11,6 +11,7 @@ import {
 	ClipboardList,
 	ShoppingBag,
 	Ticket,
+	Users,
 	UserCog,
 	ChevronRight,
 	ChevronLeft,
@@ -38,6 +39,7 @@ const allMenuItems = [
 	},
 	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
 	{ label: "Mã giảm giá", path: "/admin/coupons", icon: Ticket },
+	{ label: "Khách hàng", path: "/admin/customers", icon: Users },
 	{
 		label: "Nhân viên & Phân quyền",
 		path: "/admin/staffs",

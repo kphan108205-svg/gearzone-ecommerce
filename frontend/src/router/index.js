@@ -16,6 +16,7 @@ import ProductView from "../views/admin/ProductView.vue";
 import InventoryView from "../views/admin/InventoryView.vue";
 import OrderView from "../views/admin/OrderView.vue";
 import CouponView from "../views/admin/CouponView.vue";
+import CustomerView from "../views/admin/CustomerView.vue";
 import StaffView from "../views/admin/StaffView.vue";
 import AdminLoginView from "../views/admin/LoginView.vue";
 
@@ -103,6 +104,11 @@ const routes = [
 				path: "coupons",
 				name: "admin-coupons",
 				component: CouponView,
+			},
+			{
+				path: "customers",
+				name: "admin-customers",
+				component: CustomerView,
 			},
 			{
 				path: "staffs",
