@@ -823,11 +823,6 @@ onMounted(() => {
 												Bạn
 											</span>
 										</div>
-										<span
-											class="text-[11px] text-brand-muted font-mono truncate block"
-										>
-											{{ staff.email }}
-										</span>
 									</div>
 								</div>
 							</td>
@@ -839,12 +834,7 @@ onMounted(() => {
 								</div>
 								<div class="flex items-center gap-1.5 text-brand-muted">
 									<Phone :size="13" class="text-brand-muted/70 shrink-0" />
-									<span
-										class="text-[11px] font-mono"
-										:class="
-											staff.phone ? 'text-brand-text' : 'text-brand-muted/50'
-										"
-									>
+									<span class="text-[11px] font-mono">
 										{{ staff.phone || "--" }}
 									</span>
 								</div>
@@ -910,14 +900,12 @@ onMounted(() => {
 									v-if="Number(staff.status) === 1"
 									class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
 								>
-									<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
 									Hoạt động
 								</span>
 								<span
 									v-else
 									class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20"
 								>
-									<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
 									Đã khóa
 								</span>
 							</td>
