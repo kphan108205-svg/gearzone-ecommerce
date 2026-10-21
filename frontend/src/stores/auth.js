@@ -4,21 +4,12 @@ import { ref, computed } from "vue";
 export const useAuthStore = defineStore("auth", () => {
 	const token = ref(localStorage.getItem("gz_token") || null);
 
-	const defaultUser = {
-		id: 1,
-		name: "Trần Minh Quân",
-		email: "minhquan.gaming@gearzone.vn",
-		phone: "0912345678",
-		rank: "VIP 1",
-		role: "customer",
-	};
-
 	const savedUser = localStorage.getItem("gz_user");
-	const user = ref(savedUser ? JSON.parse(savedUser) : defaultUser);
+	const user = ref(savedUser ? JSON.parse(savedUser) : null);
 
-	const isAuthenticated = computed(() => !!token.value || !!user.value);
+	const isAuthenticated = computed(() => !!token.value && !!user.value);
 
-	const setAuth = (userData, userToken = "mock_jwt_token") => {
+	const setAuth = (userData, userToken) => {
 		token.value = userToken;
 		user.value = userData;
 

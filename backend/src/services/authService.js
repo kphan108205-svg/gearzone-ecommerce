@@ -46,6 +46,13 @@ class AuthService {
 			throw new AppError("Tài khoản của bạn đã bị khóa!", 403);
 		}
 
+		if (!user.password) {
+			throw new AppError(
+				"Tài khoản này được đăng ký bằng Google. Vui lòng đăng nhập bằng Google!",
+				400,
+			);
+		}
+
 		const isPasswordMatch = await bcrypt.compare(password, user.password);
 		if (!isPasswordMatch) {
 			throw new AppError("Email hoặc mật khẩu không chính xác!", 401);

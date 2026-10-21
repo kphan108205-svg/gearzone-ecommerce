@@ -7,6 +7,8 @@ import ProductDetailView from "../views/client/ProductDetailView.vue";
 import CartView from "../views/client/CartView.vue";
 import CheckoutView from "../views/client/CheckoutView.vue";
 import OrderHistoryView from "../views/client/OrderHistoryView.vue";
+import ClientLoginView from "../views/client/LoginView.vue";
+import ClientRegisterView from "../views/client/RegisterView.vue";
 
 import AdminLayout from "../layouts/AdminLayout.vue";
 import DashboardView from "../views/admin/DashboardView.vue";
@@ -57,6 +59,16 @@ const routes = [
 				component: OrderHistoryView,
 			},
 		],
+	},
+	{
+		path: "/login",
+		name: "login",
+		component: ClientLoginView,
+	},
+	{
+		path: "/register",
+		name: "register",
+		component: ClientRegisterView,
 	},
 	{
 		path: "/admin/login",
