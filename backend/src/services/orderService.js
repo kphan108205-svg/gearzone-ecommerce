@@ -295,23 +295,88 @@ class OrderService {
 	async getOrders(userId) {
 		const [orders] = await pool.execute(
 			`
-				SELECT id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
-				FROM orders
-				WHERE user_id = ?
-				ORDER BY created_at DESC
+				SELECT 
+					o.id,
+					o.payment_method_id,
+					pm.name AS payment_method_name,
+					pm.description AS payment_method_desc,
+					o.total_amount,
+					o.discount_amount,
+					o.shipping_fee,
+					o.shipping_address,
+					o.status,
+					o.order_date,
+					o.created_at
+				FROM orders o
+				LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+				WHERE o.user_id = ?
+				ORDER BY o.created_at DESC
 			`,
 			[userId],
 		);
 
-		return orders;
+		if (orders.length === 0) {
+			return [];
+		}
+
+		const orderIds = orders.map((o) => o.id);
+		const placeholders = orderIds.map(() => "?").join(",");
+
+		const [items] = await pool.execute(
+			`
+				SELECT 
+					oi.order_id,
+					oi.product_id,
+					p.name,
+					p.slug,
+					b.name AS brand_name,
+					oi.quantity,
+					oi.price,
+					COALESCE(
+						(SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1),
+						(SELECT image_url FROM product_images WHERE product_id = p.id LIMIT 1),
+						''
+					) AS image_url
+				FROM order_items oi
+				JOIN products p ON oi.product_id = p.id
+				LEFT JOIN brands b ON p.brand_id = b.id
+				WHERE oi.order_id IN (${placeholders})
+			`,
+			orderIds,
+		);
+
+		const itemsByOrderId = {};
+		for (const item of items) {
+			if (!itemsByOrderId[item.order_id]) {
+				itemsByOrderId[item.order_id] = [];
+			}
+			itemsByOrderId[item.order_id].push(item);
+		}
+
+		return orders.map((order) => ({
+			...order,
+			items: itemsByOrderId[order.id] || [],
+		}));
 	}
 
 	async getOrderById(id, userId) {
 		const [[order]] = await pool.execute(
 			`
-				SELECT id, payment_method_id, total_amount, discount_amount, shipping_fee, shipping_address, status, order_date, created_at
-				FROM orders 
-				WHERE id = ? AND user_id = ?
+				SELECT 
+					o.id,
+					o.payment_method_id,
+					pm.name AS payment_method_name,
+					pm.description AS payment_method_desc,
+					o.total_amount,
+					o.discount_amount,
+					o.shipping_fee,
+					o.shipping_address,
+					o.status,
+					o.order_date,
+					o.created_at
+				FROM orders o
+				LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+				WHERE o.id = ? AND o.user_id = ?
 			`,
 			[id, userId],
 		);
@@ -322,9 +387,21 @@ class OrderService {
 
 		const [items] = await pool.execute(
 			`
-				SELECT oi.product_id, p.name, p.slug, oi.quantity, oi.price
+				SELECT 
+					oi.product_id,
+					p.name,
+					p.slug,
+					b.name AS brand_name,
+					oi.quantity,
+					oi.price,
+					COALESCE(
+						(SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1),
+						(SELECT image_url FROM product_images WHERE product_id = p.id LIMIT 1),
+						''
+					) AS image_url
 				FROM order_items oi
 				JOIN products p ON oi.product_id = p.id
+				LEFT JOIN brands b ON p.brand_id = b.id
 				WHERE oi.order_id = ?
 			`,
 			[id],
