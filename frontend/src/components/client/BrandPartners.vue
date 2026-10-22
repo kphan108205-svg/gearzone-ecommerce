@@ -1,3 +1,41 @@
+<script setup>
+import { ref, onMounted } from "vue";
+import { ShieldCheck, Loader2 } from "@lucide/vue";
+import api from "../../services/api.js";
+
+// ====================================================
+
+const brands = ref([]);
+const isLoading = ref(true);
+
+// ====================================================
+
+// ====================================================
+
+// ====================================================
+
+// ====================================================
+
+const fetchBrands = async () => {
+	isLoading.value = true;
+	try {
+		const res = await api.get("/brands");
+		const list = res.data?.brands || [];
+		brands.value = list.filter((b) => b.status === 1);
+	} catch (error) {
+		console.error("Không thể tải danh sách thương hiệu:", error);
+	} finally {
+		isLoading.value = false;
+	}
+};
+
+// ====================================================
+
+onMounted(() => {
+	fetchBrands();
+});
+</script>
+
 <template>
 	<section class="w-full">
 		<div
@@ -16,7 +54,18 @@
 			</div>
 		</div>
 
+		<!-- Loading State -->
 		<div
+			v-if="isLoading"
+			class="flex items-center justify-center py-8 text-brand-muted gap-2 text-xs"
+		>
+			<Loader2 class="animate-spin text-brand-cyan" :size="18" />
+			<span>Đang tải danh sách thương hiệu...</span>
+		</div>
+
+		<!-- Brands Grid -->
+		<div
+			v-else-if="brands.length > 0"
 			class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3"
 		>
 			<router-link
@@ -34,17 +83,3 @@
 		</div>
 	</section>
 </template>
-<script setup>
-import { ShieldCheck } from "@lucide/vue";
-
-const brands = [
-	{ id: 1, name: "ASUS ROG", slug: "asus-rog" },
-	{ id: 2, name: "MSI GAMING", slug: "msi-gaming" },
-	{ id: 3, name: "CORSAIR", slug: "corsair" },
-	{ id: 4, name: "LOGITECH G", slug: "logitech-g" },
-	{ id: 5, name: "RAZER", slug: "razer" },
-	{ id: 6, name: "GIGABYTE AORUS", slug: "gigabyte-aorus" },
-	{ id: 7, name: "KINGSTON FURY", slug: "kingston-fury" },
-	{ id: 8, name: "STEELSERIES", slug: "steelseries" },
-];
-</script>

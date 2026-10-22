@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useToastStore } from "../../stores/toast.js";
 import { useCartStore } from "../../stores/cart.js";
+import api from "../../services/api.js";
 import {
 	Flame,
 	Phone,
@@ -29,22 +30,42 @@ import {
 
 const route = useRoute();
 const router = useRouter();
-
 const authStore = useAuthStore();
 const toast = useToastStore();
 const cartStore = useCartStore();
 
+// ====================================================
+
 const isCategoryOpen = ref(false);
 const isUserMenuOpen = ref(false);
 const userMenuRef = ref(null);
+const searchKeyword = ref("");
+
+const categories = ref([]);
+const isCategoriesLoading = ref(false);
+
+// ====================================================
 
 const getUserInitials = (name) => {
 	if (!name) return "GZ";
-
 	const parts = name.trim().split(" ");
-
 	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
 	return parts[0][0] + parts[parts.length - 1][0].toUpperCase();
+};
+
+const handleClickOutside = (e) => {
+	if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
+		isUserMenuOpen.value = false;
+	}
+};
+
+const handleSearch = () => {
+	const q = searchKeyword.value.trim();
+	if (q) {
+		router.push({ path: "/products", query: { search: q } });
+	} else {
+		router.push("/products");
+	}
 };
 
 const handleLogout = () => {
@@ -54,6 +75,23 @@ const handleLogout = () => {
 	router.push("/");
 };
 
+// ====================================================
+
+const fetchCategories = async () => {
+	isCategoriesLoading.value = true;
+	try {
+		const res = await api.get("/categories");
+		const list = res.data?.categories || [];
+		categories.value = list.filter((c) => c.status === 1);
+	} catch (error) {
+		console.error("Không thể tải danh mục sản phẩm ở navbar:", error);
+	} finally {
+		isCategoriesLoading.value = false;
+	}
+};
+
+// ====================================================
+
 watch(
 	() => route.path,
 	() => {
@@ -62,30 +100,24 @@ watch(
 	},
 );
 
-const handleClickOutside = (e) => {
-	if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
-		isUserMenuOpen.value = false;
-	}
-};
+watch(
+	() => route.query.search,
+	(newSearch) => {
+		if (newSearch !== undefined) {
+			searchKeyword.value = newSearch || "";
+		}
+	},
+	{ immediate: true },
+);
 
 onMounted(() => {
 	document.addEventListener("click", handleClickOutside);
+	fetchCategories();
 });
 
 onUnmounted(() => {
 	document.removeEventListener("click", handleClickOutside);
 });
-
-const categories = [
-	{ name: "PC Gaming", path: "/" },
-	{ name: "Laptop Gaming", path: "/" },
-	{ name: "Bàn Phím Cơ", path: "/" },
-	{ name: "Chuột Gaming", path: "/" },
-	{ name: "Màn Hình Máy Tính", path: "/" },
-	{ name: "Linh Kiện PC", path: "/" },
-	{ name: "Tai Nghe & Loa", path: "/" },
-	{ name: "Ghế - Bàn Gaming", path: "/" },
-];
 </script>
 
 <template>
@@ -153,11 +185,14 @@ const categories = [
 						<Keyboard class="w-4.5 h-4.5 sm:w-5 sm:h-5" />
 					</div>
 					<input
+						v-model="searchKeyword"
+						@keydown.enter="handleSearch"
 						class="w-full bg-brand-card pl-9 sm:pl-11 pr-11 sm:pr-14 py-2 sm:py-2.5 rounded-lg text-brand-text text-xs sm:text-sm placeholder:text-brand-muted/50 focus:outline-none focus:bg-brand-card-hover border border-brand-border focus:border-brand-red/60 transition-all"
-						placeholder="Tìm bàn phím cơ, chuột gaming..."
+						placeholder="Tìm bàn phím cơ, chuột gaming, laptop..."
 						type="text"
 					/>
 					<button
+						@click="handleSearch"
 						class="absolute right-1 top-1 bottom-1 px-3 sm:px-4 bg-brand-red hover:bg-brand-red-dark text-white rounded-lg flex items-center justify-center transition-colors cursor-pointer"
 						type="button"
 						title="Tìm kiếm"
@@ -192,11 +227,6 @@ const categories = [
 				>
 					<div class="relative flex items-center justify-center">
 						<Heart :size="22" />
-						<span
-							class="absolute -top-1.5 -right-2 bg-brand-red text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
-						>
-							2
-						</span>
 					</div>
 					<span class="text-[11px]">Yêu thích</span>
 				</router-link>
@@ -276,6 +306,7 @@ const categories = [
 							</div>
 						</div>
 					</button>
+
 					<transition
 						enter-active-class="transition-all duration-150 ease-out"
 						enter-from-class="opacity-0 -translate-y-2 scale-95"
@@ -456,12 +487,24 @@ const categories = [
 				class="hidden md:flex items-center gap-1 text-xs shrink-0 overflow-x-auto no-scrollbar"
 			>
 				<router-link
-					v-for="(cat, idx) in categories"
-					:key="cat.name"
-					:to="cat.path"
+					to="/products"
 					class="px-3 py-1.5 whitespace-nowrap transition-colors rounded-lg font-medium"
 					:class="
-						idx === 0
+						route.path === '/products' && !route.query.category
+							? 'bg-brand-card-hover text-brand-cyan font-bold'
+							: 'text-brand-muted hover:text-brand-text'
+					"
+				>
+					Tất cả
+				</router-link>
+
+				<router-link
+					v-for="cat in categories"
+					:key="cat.id"
+					:to="`/products?category=${cat.slug}`"
+					class="px-3 py-1.5 whitespace-nowrap transition-colors rounded-lg font-medium"
+					:class="
+						route.query.category === cat.slug
 							? 'bg-brand-card-hover text-brand-cyan font-bold'
 							: 'text-brand-muted hover:text-brand-text'
 					"
@@ -483,15 +526,28 @@ const categories = [
 				v-if="isCategoryOpen"
 				class="md:hidden bg-brand-card/98 backdrop-blur-xl border-t border-brand-border shadow-2xl overflow-hidden"
 			>
-				<div class="p-3 grid grid-cols-2 gap-1.5">
+				<div class="p-3 grid grid-cols-2 gap-1.5 max-h-80 overflow-y-auto">
 					<router-link
-						v-for="(cat, idx) in categories"
-						:key="cat.name"
-						:to="cat.path"
+						to="/products"
 						@click="isCategoryOpen = false"
 						class="flex items-center px-3 py-2 rounded-lg text-xs transition-colors"
 						:class="
-							idx === 0
+							route.path === '/products' && !route.query.category
+								? 'bg-brand-card-hover text-brand-cyan font-bold'
+								: 'text-brand-text hover:bg-brand-card-hover hover:text-brand-cyan font-medium'
+						"
+					>
+						<span>Tất cả sản phẩm</span>
+					</router-link>
+
+					<router-link
+						v-for="cat in categories"
+						:key="cat.id"
+						:to="`/products?category=${cat.slug}`"
+						@click="isCategoryOpen = false"
+						class="flex items-center px-3 py-2 rounded-lg text-xs transition-colors"
+						:class="
+							route.query.category === cat.slug
 								? 'bg-brand-card-hover text-brand-cyan font-bold'
 								: 'text-brand-text hover:bg-brand-card-hover hover:text-brand-cyan font-medium'
 						"

@@ -1,3 +1,10 @@
+<script setup>
+// ====================================================
+import Navbar from "../components/common/Navbar.vue";
+import Footer from "../components/common/Footer.vue";
+import ToastContainer from "../components/common/ToastContainer.vue";
+</script>
+
 <template>
 	<div class="min-h-screen bg-brand-bg text-brand-text flex flex-col font-sans">
 		<!-- Header -->
@@ -17,9 +24,3 @@
 		<ToastContainer />
 	</div>
 </template>
-
-<script setup>
-import Navbar from "../components/common/Navbar.vue";
-import Footer from "../components/common/Footer.vue";
-import ToastContainer from "../components/common/ToastContainer.vue";
-</script>

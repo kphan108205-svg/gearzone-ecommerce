@@ -1,3 +1,11 @@
+<script setup>
+import HeroSection from "../../components/client/HeroSection.vue";
+import TrustBadges from "../../components/client/TrustBadges.vue";
+import FlashSaleSection from "../../components/client/FlashSaleSection.vue";
+import FeaturedProducts from "../../components/client/FeaturedProducts.vue";
+import BrandPartners from "../../components/client/BrandPartners.vue";
+</script>
+
 <template>
 	<div class="space-y-8 sm:space-y-12">
 		<HeroSection />
@@ -7,11 +15,3 @@
 		<BrandPartners />
 	</div>
 </template>
-
-<script setup>
-import HeroSection from "../../components/client/HeroSection.vue";
-import TrustBadges from "../../components/client/TrustBadges.vue";
-import FlashSaleSection from "../../components/client/FlashSaleSection.vue";
-import FeaturedProducts from "../../components/client/FeaturedProducts.vue";
-import BrandPartners from "../../components/client/BrandPartners.vue";
-</script>

@@ -1,3 +1,19 @@
+<script setup>
+import { ShieldCheck, MessageSquare, Tv, Globe, Users } from "@lucide/vue";
+
+// ====================================================
+
+const policies = [
+	"Chính sách bảo hành 1 đổi 1",
+	"Đổi trả miễn phí 30 ngày",
+	"Vận chuyển hỏa tốc 2H",
+	"Hướng dẫn mua trả góp 0%",
+	"Trung tâm bảo hành chính hãng",
+];
+
+const paymentMethods = ["COD", "VNPAY-QR", "MOMO", "VISA/MASTER"];
+</script>
+
 <template>
 	<footer
 		class="w-full bg-brand-card/40 border-t border-brand-border pt-12 sm:pt-16 pb-8 text-brand-muted"
@@ -161,17 +177,3 @@
 		</div>
 	</footer>
 </template>
-
-<script setup>
-import { ShieldCheck, MessageSquare, Tv, Globe, Users } from "@lucide/vue";
-
-const policies = [
-	"Chính sách bảo hành 1 đổi 1",
-	"Đổi trả miễn phí 30 ngày",
-	"Vận chuyển hỏa tốc 2H",
-	"Hướng dẫn mua trả góp 0%",
-	"Trung tâm bảo hành chính hãng",
-];
-
-const paymentMethods = ["COD", "VNPAY-QR", "MOMO", "VISA/MASTER"];
-</script>
