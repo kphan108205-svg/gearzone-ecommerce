@@ -24,6 +24,9 @@ import {
 
 const router = useRouter();
 const toast = useToastStore();
+const authStore = useAuthStore();
+
+// ====================================================
 
 const checkoutItems = ref([
 	{
@@ -48,10 +51,20 @@ const checkoutItems = ref([
 	},
 ]);
 
-const authStore = useAuthStore();
 const savedAddresses = ref([]);
+const selectedAddressId = ref(1);
+const isNewAddress = ref(false);
 const isAddressLoading = ref(false);
 const saveNewAddressToBook = ref(true);
+
+const paymentMethods = ref([]);
+const selectedPaymentMethodId = ref(1);
+const isPaymentMethodsLoading = ref(false);
+
+const appliedCoupon = ref({
+	code: "GEARZONE500K",
+	discount_amount: 500000,
+});
 
 // ====================================================
 
@@ -103,6 +116,87 @@ const { value: phone, errorMessage: phoneError } = useField("phone");
 const { value: address_detail, errorMessage: addressDetailError } =
 	useField("address_detail");
 
+// ====================================================
+
+const totalItemsCount = computed(() => {
+	return checkoutItems.value.reduce((total, item) => total + item.quantity, 0);
+});
+
+const subtotal = computed(() => {
+	return checkoutItems.value.reduce(
+		(total, item) => total + item.price * item.quantity,
+		0,
+	);
+});
+
+const discountAmount = computed(() => {
+	return appliedCoupon.value ? appliedCoupon.value.discount_amount : 0;
+});
+
+const shippingFee = computed(() => {
+	return subtotal.value >= 5000000 ? 0 : 40000;
+});
+
+const grandTotal = computed(() => {
+	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
+});
+
+// ====================================================
+
+const formatPrice = (value) => {
+	if (!value && value !== 0) return "0đ";
+	return Number(value).toLocaleString("vi-VN") + "đ";
+};
+
+const getPaymentMethodMeta = (name) => {
+	const n = (name || "").toUpperCase();
+	if (n.includes("COD") || n.includes("TIỀN MẶT")) {
+		return {
+			icon: Banknote,
+			iconColor: "text-emerald-400",
+		};
+	}
+	if (n.includes("VNPAY")) {
+		return {
+			icon: Wallet,
+			iconColor: "text-brand-amber",
+		};
+	}
+	if (n.includes("MOMO")) {
+		return {
+			icon: Wallet,
+			iconColor: "text-pink-400",
+		};
+	}
+	if (n.includes("BANK") || n.includes("CHUYỂN KHOẢN")) {
+		return {
+			icon: QrCode,
+			iconColor: "text-brand-cyan",
+		};
+	}
+	return {
+		icon: CreditCard,
+		iconColor: "text-brand-cyan",
+	};
+};
+
+const toggleNewAddressForm = () => {
+	isNewAddress.value = !isNewAddress.value;
+	if (
+		isNewAddress.value &&
+		(!recipient_name.value || !phone.value) &&
+		authStore.user
+	) {
+		setNewAddressValues({
+			recipient_name: authStore.user.name || "",
+			phone: authStore.user.phone || "",
+			address_detail: address_detail.value || "",
+		});
+	}
+};
+
+// ====================================================
+
 const fetchAddresses = async () => {
 	if (!authStore.isAuthenticated) {
 		isNewAddress.value = true;
@@ -140,88 +234,26 @@ const fetchAddresses = async () => {
 	}
 };
 
-onMounted(() => {
-	fetchAddresses();
-});
-
-const paymentMethods = ref([
-	{
-		id: 1,
-		name: "Thanh toán khi nhận hàng (COD)",
-		description:
-			"Kiểm tra linh kiện và thanh toán tiền mặt cho nhân viên giao hàng",
-		badge: "Tiền mặt",
-		icon: Banknote,
-		iconColor: "text-emerald-400",
-	},
-	{
-		id: 2,
-		name: "Chuyển khoản Ngân hàng (Quét mã VietQR 24/7)",
-		description: "Tự động xác nhận giao dịch không cần gửi ủy nhiệm chi",
-		badge: "VietQR",
-		icon: QrCode,
-		iconColor: "text-brand-cyan",
-	},
-	{
-		id: 3,
-		name: "Ví điện tử VNPAY (Thẻ ATM nội địa, Visa, Mastercard)",
-		description: "Cổng thanh toán điện tử bảo mật chuẩn quốc tế",
-		badge: "VNPAY",
-		icon: Wallet,
-		iconColor: "text-brand-amber",
-	},
-]);
-
-const selectedAddressId = ref(1);
-const isNewAddress = ref(false);
-
-const selectedPaymentMethodId = ref(1);
-
-const appliedCoupon = ref({
-	code: "GEARZONE500K",
-	discount_amount: 500000,
-});
-
-const totalItemsCount = computed(() => {
-	return checkoutItems.value.reduce((total, item) => total + item.quantity, 0);
-});
-
-const subtotal = computed(() => {
-	return checkoutItems.value.reduce(
-		(total, item) => total + item.price * item.quantity,
-		0,
-	);
-});
-
-const discountAmount = computed(() => {
-	return appliedCoupon.value ? appliedCoupon.value.discount_amount : 0;
-});
-
-const shippingFee = computed(() => {
-	return subtotal.value >= 5000000 ? 0 : 40000;
-});
-
-const grandTotal = computed(() => {
-	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
-});
-
-const formatPrice = (value) => {
-	if (!value && value !== 0) return "0đ";
-	return Number(value).toLocaleString("vi-VN") + "đ";
-};
-
-const toggleNewAddressForm = () => {
-	isNewAddress.value = !isNewAddress.value;
-	if (
-		isNewAddress.value &&
-		(!recipient_name.value || !phone.value) &&
-		authStore.user
-	) {
-		setNewAddressValues({
-			recipient_name: authStore.user.name || "",
-			phone: authStore.user.phone || "",
-			address_detail: address_detail.value || "",
+const fetchPaymentMethods = async () => {
+	isPaymentMethodsLoading.value = true;
+	try {
+		const res = await api.get("/payment-methods");
+		const list = res.data?.paymentMethods || [];
+		paymentMethods.value = list.map((pm) => {
+			const meta = getPaymentMethodMeta(pm.name);
+			return {
+				...pm,
+				icon: meta.icon,
+				iconColor: meta.iconColor,
+			};
 		});
+		if (paymentMethods.value.length > 0) {
+			selectedPaymentMethodId.value = paymentMethods.value[0].id;
+		}
+	} catch (error) {
+		console.error("Không thể tải phương thức thanh toán:", error);
+	} finally {
+		isPaymentMethodsLoading.value = false;
 	}
 };
 
@@ -281,6 +313,13 @@ const handlePlaceOrder = async () => {
 		router.push("/orders");
 	}, 1500);
 };
+
+// ====================================================
+
+onMounted(() => {
+	fetchAddresses();
+	fetchPaymentMethods();
+});
 </script>
 
 <template>
@@ -509,7 +548,18 @@ const handlePlaceOrder = async () => {
 						</h2>
 					</div>
 
-					<div class="space-y-3">
+					<div
+						v-if="isPaymentMethodsLoading"
+						class="py-6 text-center text-xs text-brand-muted"
+					>
+						<Loader2
+							class="animate-spin text-brand-red mx-auto mb-2"
+							:size="20"
+						/>
+						<span>Đang tải phương thức thanh toán...</span>
+					</div>
+
+					<div v-else class="space-y-3">
 						<label
 							v-for="pm in paymentMethods"
 							:key="pm.id"
@@ -535,17 +585,15 @@ const handlePlaceOrder = async () => {
 								</div>
 								<div>
 									<span class="text-xs font-bold text-brand-text block">
-										{{ pm.name }}
-									</span>
-									<span class="text-[11px] text-brand-muted">
-										{{ pm.description }}
+										{{ pm.description || pm.name }}
 									</span>
 								</div>
 							</div>
 							<span
+								v-if="pm.name"
 								class="text-[10px] font-bold text-brand-muted hidden sm:inline"
 							>
-								{{ pm.badge }}
+								{{ pm.name }}
 							</span>
 						</label>
 					</div>
