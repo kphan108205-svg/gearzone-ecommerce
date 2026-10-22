@@ -222,8 +222,17 @@ class CouponService {
 		return coupon;
 	}
 
-	async applyCoupon({ code, subtotal }) {
-		const upperCode = code.toUpperCase();
+	async applyCoupon(firstArg, secondArg) {
+		const code =
+			typeof firstArg === "object" && firstArg !== null
+				? firstArg.code
+				: firstArg;
+		const subtotal =
+			typeof firstArg === "object" && firstArg !== null
+				? firstArg.subtotal
+				: secondArg;
+
+		const upperCode = (code || "").toUpperCase();
 
 		const [[coupon]] = await pool.execute(
 			"SELECT * FROM coupons WHERE code = ?",

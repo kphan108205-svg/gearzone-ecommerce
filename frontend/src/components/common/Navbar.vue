@@ -1,3 +1,93 @@
+<script setup>
+import { ref, watch, onMounted, onUnmounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAuthStore } from "../../stores/auth.js";
+import { useToastStore } from "../../stores/toast.js";
+import { useCartStore } from "../../stores/cart.js";
+import {
+	Flame,
+	Phone,
+	Store,
+	Keyboard,
+	Search,
+	Headphones,
+	Heart,
+	ShoppingCart,
+	User,
+	Menu,
+	X,
+	ChevronDown,
+	ChevronRight,
+	Lock,
+	LogIn,
+	UserPlus,
+	Package,
+	UserCheck,
+	MapPin,
+	LogOut,
+} from "@lucide/vue";
+
+const route = useRoute();
+const router = useRouter();
+
+const authStore = useAuthStore();
+const toast = useToastStore();
+const cartStore = useCartStore();
+
+const isCategoryOpen = ref(false);
+const isUserMenuOpen = ref(false);
+const userMenuRef = ref(null);
+
+const getUserInitials = (name) => {
+	if (!name) return "GZ";
+
+	const parts = name.trim().split(" ");
+
+	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+	return parts[0][0] + parts[parts.length - 1][0].toUpperCase();
+};
+
+const handleLogout = () => {
+	authStore.logout();
+	isUserMenuOpen.value = false;
+	toast.info("Bạn đã đăng xuất tài khoản!");
+	router.push("/");
+};
+
+watch(
+	() => route.path,
+	() => {
+		isCategoryOpen.value = false;
+		isUserMenuOpen.value = false;
+	},
+);
+
+const handleClickOutside = (e) => {
+	if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
+		isUserMenuOpen.value = false;
+	}
+};
+
+onMounted(() => {
+	document.addEventListener("click", handleClickOutside);
+});
+
+onUnmounted(() => {
+	document.removeEventListener("click", handleClickOutside);
+});
+
+const categories = [
+	{ name: "PC Gaming", path: "/" },
+	{ name: "Laptop Gaming", path: "/" },
+	{ name: "Bàn Phím Cơ", path: "/" },
+	{ name: "Chuột Gaming", path: "/" },
+	{ name: "Màn Hình Máy Tính", path: "/" },
+	{ name: "Linh Kiện PC", path: "/" },
+	{ name: "Tai Nghe & Loa", path: "/" },
+	{ name: "Ghế - Bàn Gaming", path: "/" },
+];
+</script>
+
 <template>
 	<header
 		class="fixed top-0 left-0 w-full z-50 bg-brand-bg/95 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.5)] border-b border-brand-border"
@@ -119,9 +209,14 @@
 					<div class="relative flex items-center justify-center">
 						<ShoppingCart :size="22" />
 						<span
+							v-if="cartStore.totalItemsCount > 0"
 							class="absolute -top-1.5 -right-2 bg-brand-red text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
 						>
-							3
+							{{
+								cartStore.totalItemsCount > 99
+									? "99+"
+									: cartStore.totalItemsCount
+							}}
 						</span>
 					</div>
 					<span class="text-[10px] sm:text-[11px] hidden sm:inline"
@@ -433,91 +528,3 @@
 		/>
 	</header>
 </template>
-
-<script setup>
-import { ref, watch, onMounted, onUnmounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useAuthStore } from "../../stores/auth.js";
-import { useToastStore } from "../../stores/toast.js";
-import {
-	Flame,
-	Phone,
-	Store,
-	Keyboard,
-	Search,
-	Headphones,
-	Heart,
-	ShoppingCart,
-	User,
-	Menu,
-	X,
-	ChevronDown,
-	ChevronRight,
-	Lock,
-	LogIn,
-	UserPlus,
-	Package,
-	UserCheck,
-	MapPin,
-	LogOut,
-} from "@lucide/vue";
-
-const route = useRoute();
-const router = useRouter();
-
-const authStore = useAuthStore();
-const toast = useToastStore();
-
-const isCategoryOpen = ref(false);
-const isUserMenuOpen = ref(false);
-const userMenuRef = ref(null);
-
-const getUserInitials = (name) => {
-	if (!name) return "GZ";
-
-	const parts = name.trim().split(" ");
-
-	if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-	return parts[0][0] + parts[parts.length - 1][0].toUpperCase();
-};
-
-const handleLogout = () => {
-	authStore.logout();
-	isUserMenuOpen.value = false;
-	toast.info("Bạn đã đăng xuất tài khoản!");
-	router.push("/");
-};
-
-watch(
-	() => route.path,
-	() => {
-		isCategoryOpen.value = false;
-		isUserMenuOpen.value = false;
-	},
-);
-
-const handleClickOutside = (e) => {
-	if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
-		isUserMenuOpen.value = false;
-	}
-};
-
-onMounted(() => {
-	document.addEventListener("click", handleClickOutside);
-});
-
-onUnmounted(() => {
-	document.removeEventListener("click", handleClickOutside);
-});
-
-const categories = [
-	{ name: "PC Gaming", path: "/" },
-	{ name: "Laptop Gaming", path: "/" },
-	{ name: "Bàn Phím Cơ", path: "/" },
-	{ name: "Chuột Gaming", path: "/" },
-	{ name: "Màn Hình Máy Tính", path: "/" },
-	{ name: "Linh Kiện PC", path: "/" },
-	{ name: "Tai Nghe & Loa", path: "/" },
-	{ name: "Ghế - Bàn Gaming", path: "/" },
-];
-</script>

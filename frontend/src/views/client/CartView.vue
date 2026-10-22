@@ -1,3 +1,121 @@
+<script setup>
+import { ref, computed } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "../../stores/auth.js";
+import { useCartStore } from "../../stores/cart.js";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
+import {
+	ArrowLeft,
+	ArrowRight,
+	Ticket,
+	Trash2,
+	Sparkles,
+	AlertCircle,
+	CheckCircle,
+	ShieldAlert,
+	ShoppingCart,
+	Loader2,
+} from "@lucide/vue";
+
+const router = useRouter();
+const authStore = useAuthStore();
+const cartStore = useCartStore();
+const toast = useToastStore();
+
+// ====================================================
+
+const couponInput = ref("");
+const isApplyingCoupon = ref(false);
+const couponError = ref("");
+
+// ====================================================
+
+const cartItems = computed(() => cartStore.items);
+const totalItemsCount = computed(() => cartStore.totalItemsCount);
+const subtotal = computed(() => cartStore.subtotal);
+const appliedCoupon = computed(() => cartStore.appliedCoupon);
+const discountAmount = computed(() => cartStore.discountAmount);
+const shippingFee = computed(() => cartStore.shippingFee);
+const grandTotal = computed(() => cartStore.grandTotal);
+
+// ====================================================
+
+const formatPrice = (value) => {
+	if (!value && value !== 0) return "0đ";
+	return Number(value).toLocaleString("vi-VN") + "đ";
+};
+
+// ====================================================
+
+const updateQuantity = (item, delta) => {
+	const newQty = item.quantity + delta;
+	if (newQty >= 1 && newQty <= item.stock_quantity) {
+		cartStore.updateQuantity(item.product_id || item.id, newQty);
+	}
+};
+
+const removeItem = (id) => {
+	cartStore.removeItem(id);
+	toast.info("Đã xóa sản phẩm khỏi giỏ hàng.");
+};
+
+const clearAllCart = () => {
+	cartStore.clearCart();
+	couponInput.value = "";
+	couponError.value = "";
+	toast.info("Đã xóa toàn bộ giỏ hàng.");
+};
+
+const applyCoupon = async () => {
+	couponError.value = "";
+	const code = couponInput.value.trim().toUpperCase();
+
+	if (!code) {
+		couponError.value = "Vui lòng nhập mã giảm giá!";
+		return;
+	}
+
+	if (!authStore.isAuthenticated) {
+		toast.error("Vui lòng đăng nhập để áp dụng mã giảm giá!");
+		router.push({ path: "/login", query: { redirect: "/cart" } });
+		return;
+	}
+
+	isApplyingCoupon.value = true;
+	try {
+		const res = await api.post("/coupons/apply", {
+			code,
+			subtotal: subtotal.value,
+		});
+
+		const couponData = res.data?.coupon;
+		cartStore.applyCoupon(couponData);
+		couponInput.value = "";
+		toast.success(res.message);
+	} catch (error) {
+		couponError.value = error.message;
+		toast.error(couponError.value);
+	} finally {
+		isApplyingCoupon.value = false;
+	}
+};
+
+const removeCoupon = () => {
+	cartStore.removeCoupon();
+	couponError.value = "";
+	toast.info("Đã hủy áp dụng mã giảm giá.");
+};
+
+const proceedToCheckout = () => {
+	if (cartStore.isEmpty) {
+		toast.error("Giỏ hàng của bạn đang trống!");
+		return;
+	}
+	router.push("/checkout");
+};
+</script>
+
 <template>
 	<div class="space-y-6">
 		<div
@@ -45,7 +163,7 @@
 				<div class="space-y-3">
 					<div
 						v-for="item in cartItems"
-						:key="item.id"
+						:key="item.product_id || item.id"
 						class="p-4 rounded-2xl bg-brand-card border border-brand-border flex flex-col sm:grid sm:grid-cols-12 gap-4 items-center shadow-md group transition-all"
 					>
 						<div class="col-span-6 flex items-center gap-3 w-full">
@@ -60,6 +178,7 @@
 							</div>
 							<div class="space-y-1 overflow-hidden flex-1">
 								<span
+									v-if="item.brand_name"
 									class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-border text-brand-cyan inline-block"
 								>
 									{{ item.brand_name }}
@@ -129,7 +248,7 @@
 
 							<button
 								type="button"
-								@click="removeItem(item.id)"
+								@click="removeItem(item.product_id || item.id)"
 								class="w-8 h-8 rounded-lg text-brand-muted/60 hover:text-brand-red hover:bg-brand-red/10 flex items-center justify-center transition-colors cursor-pointer"
 								title="Xóa sản phẩm"
 							>
@@ -172,10 +291,15 @@
 						<button
 							type="button"
 							@click="applyCoupon"
-							:disabled="!couponInput"
-							class="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md"
+							:disabled="!couponInput || isApplyingCoupon"
+							class="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-md flex items-center gap-1.5"
 						>
-							Áp dụng
+							<Loader2
+								v-if="isApplyingCoupon"
+								class="animate-spin"
+								:size="14"
+							/>
+							<span>Áp dụng</span>
 						</button>
 					</div>
 
@@ -188,7 +312,7 @@
 							<span>
 								Đã áp dụng:
 								<b class="font-mono">{{ appliedCoupon.code }}</b>
-								(-{{ formatPrice(appliedCoupon.discount_amount) }})
+								(-{{ formatPrice(discountAmount) }})
 							</span>
 						</div>
 						<button
@@ -318,138 +442,3 @@
 		</div>
 	</div>
 </template>
-
-<script setup>
-import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
-import {
-	ArrowLeft,
-	ArrowRight,
-	Ticket,
-	Trash2,
-	Sparkles,
-	AlertCircle,
-	CheckCircle,
-	ShieldAlert,
-	ShoppingCart,
-} from "@lucide/vue";
-
-const router = useRouter();
-
-const cartItems = ref([
-	{
-		id: 1,
-		product_id: 1,
-		name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D / 64GB DDR5 RGB",
-		slug: "pc-gearzone-apex-valkyrie",
-		brand_name: "ASUS ROG",
-		price: 89990000,
-		stock_quantity: 3,
-		quantity: 1,
-		image_url:
-			"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=300&auto=format&fit=crop",
-	},
-	{
-		id: 2,
-		product_id: 2,
-		name: 'Màn hình Gaming ASUS ROG Swift PG27AQDM 27" OLED 2K 240Hz 0.03ms',
-		slug: "man-hinh-gaming-asus-rog-swift",
-		brand_name: "ASUS ROG",
-		price: 8990000,
-		stock_quantity: 10,
-		quantity: 2,
-		image_url:
-			"https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?q=80&w=300&auto=format&fit=crop",
-	},
-]);
-
-const couponInput = ref("");
-const appliedCoupon = ref(null);
-const couponError = ref("");
-
-const totalItemsCount = computed(() => {
-	return cartItems.value.reduce((total, item) => total + item.quantity, 0);
-});
-
-const subtotal = computed(() => {
-	return cartItems.value.reduce(
-		(total, item) => total + item.price * item.quantity,
-		0,
-	);
-});
-
-const discountAmount = computed(() => {
-	if (!appliedCoupon.value) return 0;
-	if (appliedCoupon.value.discount_type === "percentage") {
-		return Math.round(
-			(subtotal.value * appliedCoupon.value.discount_value) / 100,
-		);
-	}
-	return appliedCoupon.value.discount_value;
-});
-
-const shippingFee = computed(() => {
-	if (cartItems.value.length === 0) return 0;
-	return subtotal.value >= 5000000 ? 0 : 40000;
-});
-
-const grandTotal = computed(() => {
-	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
-});
-
-const formatPrice = (value) => {
-	if (!value && value !== 0) return "0đ";
-	return Number(value).toLocaleString("vi-VN") + "đ";
-};
-
-const updateQuantity = (item, delta) => {
-	const newQty = item.quantity + delta;
-
-	if (newQty >= 1 && newQty <= item.stock_quantity) {
-		item.quantity = newQty;
-	}
-};
-
-const removeItem = (id) => {
-	cartItems.value = cartItems.value.filter((item) => item.id !== id);
-};
-
-const clearAllCart = () => {
-	cartItems.value = [];
-	appliedCoupon.value = null;
-	couponError.value = "";
-};
-
-const applyCoupon = () => {
-	couponError.value = "";
-	const code = couponInput.value.toUpperCase();
-
-	if (code === "GEARZONE500K") {
-		appliedCoupon.value = {
-			code: "GEARZONE500K",
-			discount_type: "fixed",
-			discount_value: 500000,
-		};
-
-		couponInput.value = "";
-	} else if (code === "GEARZONE10") {
-		appliedCoupon.value = {
-			code: "GEARZONE10",
-			discount_type: "percentage",
-			discount_value: 10,
-		};
-		couponInput.value = "";
-	} else {
-		couponError.value = "Mã giảm giá không tồn tại hoặc đã hết hạn áp dụng!";
-	}
-};
-
-const removeCoupon = () => {
-	appliedCoupon.value = null;
-	couponError.value = "";
-};
-
-const proceedToCheckout = () => {
-	router.push("/checkout");
-};
-</script>

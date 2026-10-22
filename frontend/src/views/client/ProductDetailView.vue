@@ -1,3 +1,255 @@
+<script setup>
+import { ref, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAuthStore } from "../../stores/auth.js";
+import { useCartStore } from "../../stores/cart.js";
+import { useToastStore } from "../../stores/toast.js";
+import {
+	ShoppingCart,
+	Heart,
+	Star,
+	ShieldCheck,
+	RefreshCw,
+	Truck,
+	Wrench,
+	CreditCard,
+	Headphones,
+	MapPin,
+	FileText,
+	Cpu,
+	MessageSquare,
+	Edit3,
+	BadgeCheck,
+} from "@lucide/vue";
+
+const route = useRoute();
+const router = useRouter();
+const authStore = useAuthStore();
+const cartStore = useCartStore();
+const toast = useToastStore();
+
+// ====================================================
+
+const activeTab = ref("desc"); // 'desc' | 'specs' | 'reviews'
+const currentImageIndex = ref(0);
+const quantity = ref(1);
+const isWishlisted = ref(false);
+const isReviewFormOpen = ref(false);
+
+const newReview = ref({
+	rating: 5,
+	content: "",
+});
+
+const product = ref({
+	id: 1,
+	name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D / 64GB DDR5 RGB",
+	slug: "pc-gearzone-apex-valkyrie",
+	price: 89990000,
+	original_price: 112500000,
+	stock_quantity: 3,
+	category_name: "PC Gaming & Đồ Họa",
+	brand_name: "ASUS ROG",
+	rating: 5.0,
+	reviews_count: 84,
+	images: [
+		{
+			id: 1,
+			image_url:
+				"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=1000&auto=format&fit=crop",
+			is_primary: 1,
+		},
+		{
+			id: 2,
+			image_url:
+				"https://images.unsplash.com/photo-1591488320449-011701bb6704?q=80&w=1000&auto=format&fit=crop",
+			is_primary: 0,
+		},
+		{
+			id: 3,
+			image_url:
+				"https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1000&auto=format&fit=crop",
+			is_primary: 0,
+		},
+		{
+			id: 4,
+			image_url:
+				"https://images.unsplash.com/photo-1547082299-de196ea013d6?q=80&w=1000&auto=format&fit=crop",
+			is_primary: 0,
+		},
+		{
+			id: 5,
+			image_url:
+				"https://images.unsplash.com/photo-1526738549149-8e07eca6c147?q=80&w=1000&auto=format&fit=crop",
+			is_primary: 0,
+		},
+	],
+	specifications: {
+		cpu: "Intel Core i9-14900KS (24 Nhân 32 Luồng, Up to 6.2GHz, 36MB Cache)",
+		vga: "ASUS ROG Strix GeForce RTX 4090 D 24GB GDDR6X Gaming OC",
+		mainboard: "ASUS ROG MAXIMUS Z790 DARK HERO (Wi-Fi 7, Thunderbolt 4)",
+		ram: "64GB (2x32GB) Corsair Dominator Titanium DDR5 6000MHz RGB",
+		ssd: "2TB Samsung 990 PRO PCIe 4.0 NVMe (Read 7450MB/s, Write 6900MB/s)",
+		psu: "ASUS ROG Thor 1200W Platinum II (OLED Display, PCIe 5.0 Ready)",
+		cooling: "Custom Water Cooling Loop EKWB Quantum Reflection² D-RGB",
+		case: "Lian Li O11 Dynamic EVO RGB Black Edition (Dual Chamber)",
+		os: "Windows 11 Pro 64-bit Bản Quyền Vĩnh Viễn",
+	},
+	description: `
+		<h2 class="text-xl sm:text-2xl font-bold text-brand-text mb-3">
+			Khám phá sức mạnh tối thượng trên PC GEARZONE Apex Valkyrie Core i9-14900KS
+		</h2>
+		<p class="leading-relaxed text-brand-muted mb-4">
+			PC GEARZONE Apex Valkyrie tập trung vào khả năng xử lý đồ họa cực đại và vận hành bền bỉ liên tục 24/7 để người dùng thỏa sức sáng tạo và chinh phục mọi tựa game đỉnh cao. Từ vi xử lý Core i9 thế hệ mới nhất, card đồ họa đầu bảng RTX 4090 D cho đến hệ thống làm mát bằng chất lỏng đều được tinh chỉnh riêng biệt, kết hợp hoàn hảo cùng bộ nguồn chuẩn Platinum để tạo nên một cỗ máy PC Gaming cao cấp phù hợp cho cả góc giải trí lẫn studio chuyên nghiệp.
+		</p>
+		<h3 class="text-base sm:text-lg font-bold text-brand-text mb-2 pt-2">
+			Thiết kế tản nhiệt chất lỏng Custom Loop cho cảm giác êm ái tuyệt đối
+		</h3>
+		<p class="leading-relaxed text-brand-muted mb-4">
+			Toàn bộ hệ thống ống tản nhiệt nước của Apex Valkyrie đều sử dụng ống đồng mạ niken cùng dung dịch làm mát chuyên dụng từ EKWB, tạo bề mặt tiếp xúc trực tiếp và giải nhiệt siêu tốc thay vì sử dụng các cụm tản khí truyền thống. Cấu trúc này đặc biệt phù hợp với những người làm việc render video 4K/8K trong nhiều giờ hoặc livestream cường độ cao.
+		</p>
+		<p class="leading-relaxed text-brand-muted mb-4">
+			Không chỉ tập trung vào khả năng làm mát, vỏ case kính cường lực tràn viền còn kết hợp với hệ thống đèn ARGB đồng bộ đa sắc màu, cho phép người dùng tùy biến phong cách ánh sáng theo góc làm việc. Cách thiết kế này tạo thành một hệ thống liền mạch, thẩm mỹ cao thay vì chỉ đơn thuần là một thùng máy khô khan.
+		</p>
+		<h3 class="text-base sm:text-lg font-bold text-brand-text mb-2 pt-2">
+			Tối ưu hóa phần cứng sẵn sàng cho kỷ nguyên AI & Đồ Họa 3D
+		</h3>
+		<p class="leading-relaxed text-brand-muted mb-4">
+			Trang bị bộ nhớ RAM 64GB DDR5 bus 6000MHz cùng 24GB VRAM tốc độ cao, máy cho phép bạn mở hàng chục ứng dụng nặng cùng lúc mà không xảy ra hiện tượng tràn RAM. Tùy theo nhu cầu chơi game hay dựng hình 3D, hệ thống sẽ tự động cân đối điện năng và xung nhịp để duy trì hiệu suất mượt mà nhất.
+		</p>
+	`,
+});
+
+const reviews = ref([
+	{
+		id: 1,
+		author: "Trần Nhật Minh",
+		avatarText: "TN",
+		isVerified: true,
+		rating: 5,
+		date: "Đánh giá 3 ngày trước",
+		content:
+			"Máy đẹp kinh khủng, tản custom loop đi ống đồng cực kỳ tỉ mỉ. Mình kéo thử Cyberpunk 4K Ray Tracing Overdrive mượt re re hơn 120FPS. Shop giao tận nhà ở Q7 chỉ sau 2 tiếng đặt cọc, kỹ thuật viên hỗ trợ test bench rất nhiệt tình. 10/10!",
+	},
+	{
+		id: 2,
+		author: "Lê Hoàng (Studio 3D Art)",
+		avatarText: "LH",
+		isVerified: true,
+		rating: 5,
+		date: "Đánh giá 1 tuần trước",
+		content:
+			"Mua về làm trạm render Blender và chạy mô hình AI cục bộ. 24GB VRAM của 4090 D render scene nặng không bị tràn bộ nhớ. Máy chạy êm ru, nhiệt độ CPU chỉ loanh quanh 68 độ khi full load. Xứng đáng từng xu!",
+	},
+]);
+
+// ====================================================
+
+const currentImage = computed(() => {
+	return (
+		product.value.images[currentImageIndex.value]?.image_url ||
+		product.value.images[0]?.image_url ||
+		""
+	);
+});
+
+const formattedPrice = computed(() => {
+	return (product.value.price * quantity.value).toLocaleString("vi-VN") + "đ";
+});
+
+const formattedOriginalPrice = computed(() => {
+	return (
+		(product.value.original_price * quantity.value).toLocaleString("vi-VN") +
+		"đ"
+	);
+});
+
+const savingsAmount = computed(() => {
+	const saving =
+		(product.value.original_price - product.value.price) * quantity.value;
+	return saving.toLocaleString("vi-VN") + "đ";
+});
+
+const discountPercent = computed(() => {
+	if (!product.value.original_price) return 0;
+	return Math.round(
+		(1 - product.value.price / product.value.original_price) * 100,
+	);
+});
+
+const ratingLabel = computed(() => {
+	const labels = [
+		"Rất tệ (1 sao)",
+		"Tệ (2 sao)",
+		"Bình thường (3 sao)",
+		"Tốt (4 sao)",
+		"Tuyệt vời (5 sao)",
+	];
+	return labels[newReview.value.rating - 1] || "";
+});
+
+// ====================================================
+
+const switchImage = (index) => {
+	currentImageIndex.value = index;
+};
+
+const changeQty = (diff) => {
+	const newQty = quantity.value + diff;
+	if (newQty >= 1 && newQty <= product.value.stock_quantity) {
+		quantity.value = newQty;
+	}
+};
+
+const toggleWishlist = () => {
+	isWishlisted.value = !isWishlisted.value;
+};
+
+const toggleReviewForm = () => {
+	isReviewFormOpen.value = !isReviewFormOpen.value;
+};
+
+const setRating = (stars) => {
+	newReview.value.rating = stars;
+};
+
+// ====================================================
+
+const submitReview = () => {
+	if (!newReview.value.rating) {
+		toast.error("Vui lòng chọn số sao đánh giá!");
+		return;
+	}
+
+	reviews.value.unshift({
+		id: Date.now(),
+		author: authStore.user?.name || "Khách hàng GearZone",
+		avatarText: authStore.user?.name
+			? authStore.user.name.charAt(0).toUpperCase()
+			: "KH",
+		isVerified: true,
+		rating: newReview.value.rating,
+		date: "Vừa xong",
+		content:
+			newReview.value.content.trim() || "Khách hàng không để lại nhận xét.",
+	});
+
+	newReview.value = { rating: 5, content: "" };
+	isReviewFormOpen.value = false;
+	toast.success("Cảm ơn bạn! Đánh giá đã được đăng thành công.");
+};
+
+const addToCart = () => {
+	cartStore.addItem(product.value, quantity.value);
+	toast.success(`Đã thêm ${quantity.value} sản phẩm vào giỏ hàng thành công!`);
+};
+
+const buyNow = () => {
+	cartStore.addItem(product.value, quantity.value);
+	router.push("/checkout");
+};
+</script>
+
 <template>
 	<div class="w-full space-y-8 pb-16 lg:pb-8">
 		<nav class="flex items-center gap-2 text-xs text-brand-muted/70 flex-wrap">
@@ -685,236 +937,3 @@
 		</div>
 	</div>
 </template>
-
-<script setup>
-import { computed, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useToastStore } from "../../stores/toast.js";
-import {
-	ShoppingCart,
-	Heart,
-	Star,
-	ShieldCheck,
-	RefreshCw,
-	Truck,
-	Wrench,
-	CreditCard,
-	Headphones,
-	MapPin,
-	FileText,
-	Cpu,
-	MessageSquare,
-	Edit3,
-	BadgeCheck,
-} from "@lucide/vue";
-
-const route = useRoute();
-const router = useRouter();
-const toast = useToastStore();
-
-const activeTab = ref("desc"); // 'desc' | 'specs' | 'reviews'
-const currentImageIndex = ref(0);
-const quantity = ref(1);
-const isWishlisted = ref(false);
-const isReviewFormOpen = ref(false);
-
-const newReview = ref({
-	rating: 5,
-	content: "",
-});
-
-const product = ref({
-	id: 1,
-	name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D / 64GB DDR5 RGB",
-	slug: "pc-gearzone-apex-valkyrie",
-	price: 89990000,
-	original_price: 112500000,
-	stock_quantity: 3,
-	category_name: "PC Gaming & Đồ Họa",
-	brand_name: "ASUS ROG",
-	rating: 5.0,
-	reviews_count: 84,
-	images: [
-		{
-			id: 1,
-			image_url:
-				"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=1000&auto=format&fit=crop",
-			is_primary: 1,
-		},
-		{
-			id: 2,
-			image_url:
-				"https://images.unsplash.com/photo-1591488320449-011701bb6704?q=80&w=1000&auto=format&fit=crop",
-			is_primary: 0,
-		},
-		{
-			id: 3,
-			image_url:
-				"https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1000&auto=format&fit=crop",
-			is_primary: 0,
-		},
-		{
-			id: 4,
-			image_url:
-				"https://images.unsplash.com/photo-1547082299-de196ea013d6?q=80&w=1000&auto=format&fit=crop",
-			is_primary: 0,
-		},
-		{
-			id: 5,
-			image_url:
-				"https://images.unsplash.com/photo-1526738549149-8e07eca6c147?q=80&w=1000&auto=format&fit=crop",
-			is_primary: 0,
-		},
-	],
-	specifications: {
-		cpu: "Intel Core i9-14900KS (24 Nhân 32 Luồng, Up to 6.2GHz, 36MB Cache)",
-		vga: "ASUS ROG Strix GeForce RTX 4090 D 24GB GDDR6X Gaming OC",
-		mainboard: "ASUS ROG MAXIMUS Z790 DARK HERO (Wi-Fi 7, Thunderbolt 4)",
-		ram: "64GB (2x32GB) Corsair Dominator Titanium DDR5 6000MHz RGB",
-		ssd: "2TB Samsung 990 PRO PCIe 4.0 NVMe (Read 7450MB/s, Write 6900MB/s)",
-		psu: "ASUS ROG Thor 1200W Platinum II (OLED Display, PCIe 5.0 Ready)",
-		cooling: "Custom Water Cooling Loop EKWB Quantum Reflection² D-RGB",
-		case: "Lian Li O11 Dynamic EVO RGB Black Edition (Dual Chamber)",
-		os: "Windows 11 Pro 64-bit Bản Quyền Vĩnh Viễn",
-	},
-	description: `
-		<h2 class="text-xl sm:text-2xl font-bold text-brand-text mb-3">
-			Khám phá sức mạnh tối thượng trên PC GEARZONE Apex Valkyrie Core i9-14900KS
-		</h2>
-		<p class="leading-relaxed text-brand-muted mb-4">
-			PC GEARZONE Apex Valkyrie tập trung vào khả năng xử lý đồ họa cực đại và vận hành bền bỉ liên tục 24/7 để người dùng thỏa sức sáng tạo và chinh phục mọi tựa game đỉnh cao. Từ vi xử lý Core i9 thế hệ mới nhất, card đồ họa đầu bảng RTX 4090 D cho đến hệ thống làm mát bằng chất lỏng đều được tinh chỉnh riêng biệt, kết hợp hoàn hảo cùng bộ nguồn chuẩn Platinum để tạo nên một cỗ máy PC Gaming cao cấp phù hợp cho cả góc giải trí lẫn studio chuyên nghiệp.
-		</p>
-		<h3 class="text-base sm:text-lg font-bold text-brand-text mb-2 pt-2">
-			Thiết kế tản nhiệt chất lỏng Custom Loop cho cảm giác êm ái tuyệt đối
-		</h3>
-		<p class="leading-relaxed text-brand-muted mb-4">
-			Toàn bộ hệ thống ống tản nhiệt nước của Apex Valkyrie đều sử dụng ống đồng mạ niken cùng dung dịch làm mát chuyên dụng từ EKWB, tạo bề mặt tiếp xúc trực tiếp và giải nhiệt siêu tốc thay vì sử dụng các cụm tản khí truyền thống. Cấu trúc này đặc biệt phù hợp với những người làm việc render video 4K/8K trong nhiều giờ hoặc livestream cường độ cao.
-		</p>
-		<p class="leading-relaxed text-brand-muted mb-4">
-			Không chỉ tập trung vào khả năng làm mát, vỏ case kính cường lực tràn viền còn kết hợp với hệ thống đèn ARGB đồng bộ đa sắc màu, cho phép người dùng tùy biến phong cách ánh sáng theo góc làm việc. Cách thiết kế này tạo thành một hệ thống liền mạch, thẩm mỹ cao thay vì chỉ đơn thuần là một thùng máy khô khan.
-		</p>
-		<h3 class="text-base sm:text-lg font-bold text-brand-text mb-2 pt-2">
-			Tối ưu hóa phần cứng sẵn sàng cho kỷ nguyên AI & Đồ Họa 3D
-		</h3>
-		<p class="leading-relaxed text-brand-muted mb-4">
-			Trang bị bộ nhớ RAM 64GB DDR5 bus 6000MHz cùng 24GB VRAM tốc độ cao, máy cho phép bạn mở hàng chục ứng dụng nặng cùng lúc mà không xảy ra hiện tượng tràn RAM. Tùy theo nhu cầu chơi game hay dựng hình 3D, hệ thống sẽ tự động cân đối điện năng và xung nhịp để duy trì hiệu suất mượt mà nhất.
-		</p>
-	`,
-});
-
-const reviews = ref([
-	{
-		id: 1,
-		author: "Trần Nhật Minh",
-		avatarText: "TN",
-		isVerified: true,
-		rating: 5,
-		date: "Đánh giá 3 ngày trước",
-		content:
-			"Máy đẹp kinh khủng, tản custom loop đi ống đồng cực kỳ tỉ mỉ. Mình kéo thử Cyberpunk 4K Ray Tracing Overdrive mượt re re hơn 120FPS. Shop giao tận nhà ở Q7 chỉ sau 2 tiếng đặt cọc, kỹ thuật viên hỗ trợ test bench rất nhiệt tình. 10/10!",
-	},
-	{
-		id: 2,
-		author: "Lê Hoàng (Studio 3D Art)",
-		avatarText: "LH",
-		isVerified: true,
-		rating: 5,
-		date: "Đánh giá 1 tuần trước",
-		content:
-			"Mua về làm trạm render Blender và chạy mô hình AI cục bộ. 24GB VRAM của 4090 D render scene nặng không bị tràn bộ nhớ. Máy chạy êm ru, nhiệt độ CPU chỉ loanh quanh 68 độ khi full load. Xứng đáng từng xu!",
-	},
-]);
-
-const currentImage = computed(() => {
-	return (
-		product.value.images[currentImageIndex.value]?.image_url ||
-		product.value.images[0].image_url
-	);
-});
-
-const formattedPrice = computed(() => {
-	return (product.value.price * quantity.value).toLocaleString("vi-VN") + "đ";
-});
-
-const formattedOriginalPrice = computed(() => {
-	return (
-		(product.value.original_price * quantity.value).toLocaleString("vi-VN") +
-		"đ"
-	);
-});
-
-const savingsAmount = computed(() => {
-	const saving =
-		(product.value.original_price - product.value.price) * quantity.value;
-
-	return saving.toLocaleString("vi-VN") + "đ";
-});
-
-const discountPercent = computed(() => {
-	return Math.round(
-		(1 - product.value.price / product.value.original_price) * 100,
-	);
-});
-
-const ratingLabel = computed(() => {
-	const labels = [
-		"Rất tệ (1 sao)",
-		"Tệ (2 sao)",
-		"Bình thường (3 sao)",
-		"Tốt (4 sao)",
-		"Tuyệt vời ( 5 sao)",
-	];
-
-	return labels[newReview.value.rating - 1];
-});
-
-const changeQty = (diff) => {
-	const newQty = quantity.value + diff;
-
-	if (newQty >= 1 && newQty <= product.value.stock_quantity) {
-		quantity.value = newQty;
-	}
-};
-
-const switchImage = (index) => {
-	currentImageIndex.value = index;
-};
-
-const toggleWishlist = () => {
-	isWishlisted.value = !isWishlisted.value;
-};
-
-const toggleReviewForm = () => {
-	isReviewFormOpen.value = !isReviewFormOpen.value;
-};
-
-const setRating = (stars) => {
-	newReview.value.rating = stars;
-};
-
-const submitReview = () => {
-	reviews.value.unshift({
-		id: Date.now(),
-		author: "Khách hàng GearZone",
-		avatarText: "KH",
-		isVerified: true,
-		rating: newReview.value.rating,
-		date: "Vừa xong",
-		content:
-			newReview.value.content.trim() || "Khách hàng không để lại nhận xét.",
-	});
-
-	newReview.value = { rating: 5, content: "" };
-	isReviewFormOpen.value = false;
-	toast.success("Cảm ơn bạn! Đánh giá đã được đăng thành công.");
-};
-
-const addToCart = () => {
-	toast.success(`Đã thêm ${quantity.value} sản phẩm vào giỏ hàng thành công!`);
-};
-
-const buyNow = () => {
-	toast.info("Đang chuyển hướng đến giỏ hàng...");
-	router.push("/cart");
-};
-</script>

@@ -3,8 +3,9 @@ import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast.js";
 import { useAuthStore } from "../../stores/auth.js";
+import { useCartStore } from "../../stores/cart.js";
+import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
 	ArrowLeft,
@@ -23,36 +24,14 @@ import {
 } from "@lucide/vue";
 
 const router = useRouter();
-const toast = useToastStore();
 const authStore = useAuthStore();
+const cartStore = useCartStore();
+const toast = useToastStore();
 
 // ====================================================
 
-const checkoutItems = ref([
-	{
-		id: 1,
-		product_id: 1,
-		name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D",
-		brand_name: "ASUS ROG",
-		price: 89990000,
-		quantity: 1,
-		image_url:
-			"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=200&auto=format&fit=crop",
-	},
-	{
-		id: 2,
-		product_id: 2,
-		name: 'Màn hình Gaming ASUS ROG Swift PG27AQDM 27" OLED 2K',
-		brand_name: "ASUS ROG",
-		price: 8990000,
-		quantity: 2,
-		image_url:
-			"https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?q=80&w=200&auto=format&fit=crop",
-	},
-]);
-
 const savedAddresses = ref([]);
-const selectedAddressId = ref(1);
+const selectedAddressId = ref(null);
 const isNewAddress = ref(false);
 const isAddressLoading = ref(false);
 const saveNewAddressToBook = ref(true);
@@ -61,10 +40,7 @@ const paymentMethods = ref([]);
 const selectedPaymentMethodId = ref(1);
 const isPaymentMethodsLoading = ref(false);
 
-const appliedCoupon = ref({
-	code: "GEARZONE500K",
-	discount_amount: 500000,
-});
+const isSubmitting = ref(false);
 
 // ====================================================
 
@@ -118,28 +94,13 @@ const { value: address_detail, errorMessage: addressDetailError } =
 
 // ====================================================
 
-const totalItemsCount = computed(() => {
-	return checkoutItems.value.reduce((total, item) => total + item.quantity, 0);
-});
-
-const subtotal = computed(() => {
-	return checkoutItems.value.reduce(
-		(total, item) => total + item.price * item.quantity,
-		0,
-	);
-});
-
-const discountAmount = computed(() => {
-	return appliedCoupon.value ? appliedCoupon.value.discount_amount : 0;
-});
-
-const shippingFee = computed(() => {
-	return subtotal.value >= 5000000 ? 0 : 40000;
-});
-
-const grandTotal = computed(() => {
-	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
-});
+const checkoutItems = computed(() => cartStore.items);
+const appliedCoupon = computed(() => cartStore.appliedCoupon);
+const totalItemsCount = computed(() => cartStore.totalItemsCount);
+const subtotal = computed(() => cartStore.subtotal);
+const discountAmount = computed(() => cartStore.discountAmount);
+const shippingFee = computed(() => cartStore.shippingFee);
+const grandTotal = computed(() => cartStore.grandTotal);
 
 // ====================================================
 
@@ -258,6 +219,18 @@ const fetchPaymentMethods = async () => {
 };
 
 const handlePlaceOrder = async () => {
+	if (!authStore.isAuthenticated) {
+		toast.error("Vui lòng đăng nhập để tiến hành đặt hàng!");
+		router.push({ path: "/login", query: { redirect: "/checkout" } });
+		return;
+	}
+
+	if (cartStore.isEmpty) {
+		toast.error("Giỏ hàng của bạn đang trống! Vui lòng chọn sản phẩm trước khi thanh toán.");
+		router.push("/cart");
+		return;
+	}
+
 	let finalShippingAddress = "";
 
 	if (isNewAddress.value) {
@@ -299,24 +272,40 @@ const handlePlaceOrder = async () => {
 		payment_method_id: selectedPaymentMethodId.value,
 		shipping_address: finalShippingAddress,
 		items: checkoutItems.value.map((i) => ({
-			product_id: i.product_id,
+			product_id: i.product_id || i.id,
 			quantity: i.quantity,
 		})),
 		coupon_code: appliedCoupon.value ? appliedCoupon.value.code : null,
 	};
 
-	console.log("Dữ liệu gửi lên Backend (POST /api/orders):", orderPayload);
-
-	toast.success("Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
-
-	setTimeout(() => {
-		router.push("/orders");
-	}, 1500);
+	isSubmitting.value = true;
+	try {
+		const res = await api.post("/orders", orderPayload);
+		toast.success(res.message || "Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
+		cartStore.clearCart();
+		setTimeout(() => {
+			router.push("/orders");
+		}, 1200);
+	} catch (error) {
+		toast.error(error.message || "Đặt hàng không thành công. Vui lòng thử lại!");
+	} finally {
+		isSubmitting.value = false;
+	}
 };
 
 // ====================================================
 
 onMounted(() => {
+	if (!authStore.isAuthenticated) {
+		toast.error("Vui lòng đăng nhập để tiến hành thanh toán!");
+		router.push({ path: "/login", query: { redirect: "/checkout" } });
+		return;
+	}
+	if (cartStore.isEmpty) {
+		toast.error("Giỏ hàng của bạn đang trống!");
+		router.push("/cart");
+		return;
+	}
 	fetchAddresses();
 	fetchPaymentMethods();
 });
@@ -666,7 +655,7 @@ onMounted(() => {
 							>
 						</div>
 						<span class="font-bold"
-							>- {{ formatPrice(appliedCoupon.discount_amount) }}</span
+							>- {{ formatPrice(discountAmount) }}</span
 						>
 					</div>
 
