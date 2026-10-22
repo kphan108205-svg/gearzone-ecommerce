@@ -3,84 +3,44 @@ import { param, body } from "express-validator";
 import { validate } from "../middlewares/validate.js";
 
 export const createAddressValidator = [
-	body("recipient_name")
-		.isString()
-		.withMessage("Tên người nhận phải là chuỗi ký tự!")
-		.trim()
-		.notEmpty()
-		.withMessage("Tên người nhận không được để trống!")
-		.isLength({ min: 2, max: 100 })
-		.withMessage("Tên người nhận phải từ 2 đến 100 ký tự!"),
+	body("recipient_name").trim().notEmpty().isLength({ min: 2, max: 100 }),
 
 	body("phone")
-		.isString()
-		.withMessage("Số điện thoại phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
-		.withMessage("Số điện thoại không được để trống!")
-		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/)
-		.withMessage("Số điện thoại không hợp lệ!"),
+		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/),
 
-	body("address_detail")
-		.isString()
-		.withMessage("Chi tiết địa chỉ phải là chuỗi ký tự!")
-		.trim()
-		.notEmpty()
-		.withMessage("Chi tiết địa chỉ không được để trống!")
-		.isLength({ min: 5, max: 255 })
-		.withMessage("Chi tiết địa chỉ phải từ 5 đến 255 ký tự!"),
+	body("address_detail").trim().notEmpty().isLength({ min: 5, max: 255 }),
 
-	body("is_default")
-		.optional()
-		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái không hợp lệ!"),
+	body("is_default").optional().isIn([0, 1]),
 
 	validate,
 ];
 
 export const updateAddressValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Địa chỉ không hợp lệ!"),
+	param("id").isInt({ min: 1 }),
 
 	body("recipient_name")
 		.optional()
-		.isString()
-		.withMessage("Tên người nhận phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
-		.withMessage("Tên người nhận không được để trống!")
-		.isLength({ min: 2, max: 100 })
-		.withMessage("Tên người nhận phải từ 2 đến 100 ký tự!"),
+		.isLength({ min: 2, max: 100 }),
 
 	body("phone")
 		.optional()
-		.isString()
-		.withMessage("Số điện thoại phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
-		.withMessage("Số điện thoại không được để trống!")
-		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/)
-		.withMessage("Số điện thoại không hợp lệ!"),
+		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/),
 
 	body("address_detail")
 		.optional()
-		.isString()
-		.withMessage("Chi tiết địa chỉ phải là chuỗi ký tự!")
 		.trim()
 		.notEmpty()
-		.withMessage("Chi tiết địa chỉ không được để trống!")
-		.isLength({ min: 5, max: 255 })
-		.withMessage("Chi tiết địa chỉ phải từ 5 đến 255 ký tự!"),
+		.isLength({ min: 5, max: 255 }),
 
-	body("is_default")
-		.optional()
-		.isInt({ min: 0, max: 1 })
-		.withMessage("Trạng thái không hợp lệ!"),
+	body("is_default").optional().isIn([0, 1]),
 
 	validate,
 ];
 
-export const addressIdValidator = [
-	param("id").isInt({ min: 1 }).withMessage("Địa chỉ không hợp lệ!"),
-
-	validate,
-];
+export const addressIdValidator = [param("id").isInt({ min: 1 }), validate];

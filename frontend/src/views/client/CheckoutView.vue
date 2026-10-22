@@ -1,3 +1,288 @@
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useForm, useField } from "vee-validate";
+import * as yup from "yup";
+import { useToastStore } from "../../stores/toast.js";
+import { useAuthStore } from "../../stores/auth.js";
+import api from "../../services/api.js";
+import {
+	ArrowLeft,
+	MapPin,
+	CreditCard,
+	Ticket,
+	CheckCircle,
+	ShieldCheck,
+	X,
+	PlusCircle,
+	Banknote,
+	QrCode,
+	Wallet,
+	ExternalLink,
+	Loader2,
+} from "@lucide/vue";
+
+const router = useRouter();
+const toast = useToastStore();
+
+const checkoutItems = ref([
+	{
+		id: 1,
+		product_id: 1,
+		name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D",
+		brand_name: "ASUS ROG",
+		price: 89990000,
+		quantity: 1,
+		image_url:
+			"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=200&auto=format&fit=crop",
+	},
+	{
+		id: 2,
+		product_id: 2,
+		name: 'Màn hình Gaming ASUS ROG Swift PG27AQDM 27" OLED 2K',
+		brand_name: "ASUS ROG",
+		price: 8990000,
+		quantity: 2,
+		image_url:
+			"https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?q=80&w=200&auto=format&fit=crop",
+	},
+]);
+
+const authStore = useAuthStore();
+const savedAddresses = ref([]);
+const isAddressLoading = ref(false);
+const saveNewAddressToBook = ref(true);
+
+// ====================================================
+
+const addressSchema = yup.object({
+	recipient_name: yup
+		.string()
+		.trim()
+		.required("Họ và tên người nhận không được để trống!")
+		.test(
+			"not-empty",
+			"Họ và tên người nhận không được để trống!",
+			(val) => !val || val.trim().length > 0,
+		)
+		.min(2, "Họ và tên phải từ 2 đến 100 ký tự!")
+		.max(100, "Họ và tên phải từ 2 đến 100 ký tự!"),
+
+	phone: yup
+		.string()
+		.trim()
+		.required("Số điện thoại không được để trống!")
+		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/, "Số điện thoại không hợp lệ!"),
+
+	address_detail: yup
+		.string()
+		.trim()
+		.required("Chi tiết địa chỉ không được để trống!")
+		.test(
+			"not-empty",
+			"Chi tiết địa chỉ không được để trống!",
+			(val) => !val || val.trim().length > 0,
+		)
+		.min(5, "Chi tiết địa chỉ phải từ 5 đến 255 ký tự!")
+		.max(255, "Chi tiết địa chỉ phải từ 5 đến 255 ký tự!"),
+});
+
+const { validate: validateNewAddress, setValues: setNewAddressValues } =
+	useForm({
+		validationSchema: addressSchema,
+		initialValues: {
+			recipient_name: "",
+			phone: "",
+			address_detail: "",
+		},
+	});
+
+const { value: recipient_name, errorMessage: recipientNameError } =
+	useField("recipient_name");
+const { value: phone, errorMessage: phoneError } = useField("phone");
+const { value: address_detail, errorMessage: addressDetailError } =
+	useField("address_detail");
+
+const fetchAddresses = async () => {
+	if (!authStore.isAuthenticated) {
+		isNewAddress.value = true;
+		if (authStore.user) {
+			setNewAddressValues({
+				recipient_name: authStore.user.name || "",
+				phone: authStore.user.phone || "",
+				address_detail: "",
+			});
+		}
+		return;
+	}
+	isAddressLoading.value = true;
+	try {
+		const res = await api.get("/addresses");
+		savedAddresses.value = res.data?.addresses || [];
+		if (savedAddresses.value.length > 0) {
+			const def = savedAddresses.value.find((a) => a.is_default);
+			selectedAddressId.value = def ? def.id : savedAddresses.value[0].id;
+			isNewAddress.value = false;
+		} else {
+			isNewAddress.value = true;
+			if (authStore.user) {
+				setNewAddressValues({
+					recipient_name: authStore.user.name || "",
+					phone: authStore.user.phone || "",
+					address_detail: "",
+				});
+			}
+		}
+	} catch (error) {
+		isNewAddress.value = true;
+	} finally {
+		isAddressLoading.value = false;
+	}
+};
+
+onMounted(() => {
+	fetchAddresses();
+});
+
+const paymentMethods = ref([
+	{
+		id: 1,
+		name: "Thanh toán khi nhận hàng (COD)",
+		description:
+			"Kiểm tra linh kiện và thanh toán tiền mặt cho nhân viên giao hàng",
+		badge: "Tiền mặt",
+		icon: Banknote,
+		iconColor: "text-emerald-400",
+	},
+	{
+		id: 2,
+		name: "Chuyển khoản Ngân hàng (Quét mã VietQR 24/7)",
+		description: "Tự động xác nhận giao dịch không cần gửi ủy nhiệm chi",
+		badge: "VietQR",
+		icon: QrCode,
+		iconColor: "text-brand-cyan",
+	},
+	{
+		id: 3,
+		name: "Ví điện tử VNPAY (Thẻ ATM nội địa, Visa, Mastercard)",
+		description: "Cổng thanh toán điện tử bảo mật chuẩn quốc tế",
+		badge: "VNPAY",
+		icon: Wallet,
+		iconColor: "text-brand-amber",
+	},
+]);
+
+const selectedAddressId = ref(1);
+const isNewAddress = ref(false);
+
+const selectedPaymentMethodId = ref(1);
+
+const appliedCoupon = ref({
+	code: "GEARZONE500K",
+	discount_amount: 500000,
+});
+
+const totalItemsCount = computed(() => {
+	return checkoutItems.value.reduce((total, item) => total + item.quantity, 0);
+});
+
+const subtotal = computed(() => {
+	return checkoutItems.value.reduce(
+		(total, item) => total + item.price * item.quantity,
+		0,
+	);
+});
+
+const discountAmount = computed(() => {
+	return appliedCoupon.value ? appliedCoupon.value.discount_amount : 0;
+});
+
+const shippingFee = computed(() => {
+	return subtotal.value >= 5000000 ? 0 : 40000;
+});
+
+const grandTotal = computed(() => {
+	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
+});
+
+const formatPrice = (value) => {
+	if (!value && value !== 0) return "0đ";
+	return Number(value).toLocaleString("vi-VN") + "đ";
+};
+
+const toggleNewAddressForm = () => {
+	isNewAddress.value = !isNewAddress.value;
+	if (
+		isNewAddress.value &&
+		(!recipient_name.value || !phone.value) &&
+		authStore.user
+	) {
+		setNewAddressValues({
+			recipient_name: authStore.user.name || "",
+			phone: authStore.user.phone || "",
+			address_detail: address_detail.value || "",
+		});
+	}
+};
+
+const handlePlaceOrder = async () => {
+	let finalShippingAddress = "";
+
+	if (isNewAddress.value) {
+		const { valid } = await validateNewAddress();
+		if (!valid) {
+			return;
+		}
+
+		finalShippingAddress = `${recipient_name.value.trim()} - ${phone.value.trim()} - ${address_detail.value.trim()}`;
+	} else {
+		const currentAddr = savedAddresses.value.find(
+			(a) => a.id === selectedAddressId.value,
+		);
+
+		if (!currentAddr) {
+			toast.error("Vui lòng chọn hoặc nhập địa chỉ nhận hàng!");
+			return;
+		}
+
+		finalShippingAddress = `${currentAddr.recipient_name} - ${currentAddr.phone} - ${currentAddr.address_detail}`;
+	}
+
+	if (
+		isNewAddress.value &&
+		saveNewAddressToBook.value &&
+		authStore.isAuthenticated
+	) {
+		api
+			.post("/addresses", {
+				recipient_name: recipient_name.value.trim(),
+				phone: phone.value.trim(),
+				address_detail: address_detail.value.trim(),
+				is_default: savedAddresses.value.length === 0 ? 1 : 0,
+			})
+			.catch(() => {});
+	}
+
+	const orderPayload = {
+		payment_method_id: selectedPaymentMethodId.value,
+		shipping_address: finalShippingAddress,
+		items: checkoutItems.value.map((i) => ({
+			product_id: i.product_id,
+			quantity: i.quantity,
+		})),
+		coupon_code: appliedCoupon.value ? appliedCoupon.value.code : null,
+	};
+
+	console.log("Dữ liệu gửi lên Backend (POST /api/orders):", orderPayload);
+
+	toast.success("Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
+
+	setTimeout(() => {
+		router.push("/orders");
+	}, 1500);
+};
+</script>
+
 <template>
 	<div class="space-y-6">
 		<div
@@ -35,13 +320,28 @@
 							<MapPin :size="20" class="text-brand-red" />
 							<span>1. ĐỊA CHỈ NHẬN HÀNG</span>
 						</h2>
-						<span class="text-[11px] text-brand-cyan font-semibold">
-							Giao tận nơi
-						</span>
+						<router-link
+							to="/profile/addresses"
+							class="text-xs text-brand-cyan hover:underline font-semibold flex items-center gap-1 transition-colors"
+						>
+							<span>Sổ địa chỉ</span>
+							<ExternalLink :size="13" />
+						</router-link>
 					</div>
 
 					<div
-						v-if="!isNewAddress"
+						v-if="isAddressLoading"
+						class="py-6 text-center text-xs text-brand-muted"
+					>
+						<Loader2
+							class="animate-spin text-brand-red mx-auto mb-2"
+							:size="20"
+						/>
+						<span>Đang tải sổ địa chỉ...</span>
+					</div>
+
+					<div
+						v-else-if="!isNewAddress && savedAddresses.length > 0"
 						class="grid grid-cols-1 sm:grid-cols-2 gap-3"
 					>
 						<label
@@ -109,39 +409,88 @@
 							Thông tin người nhận mới
 						</h4>
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-							<div>
-								<label class="block text-xs font-bold text-brand-text mb-1"
-									>Họ và tên người nhận *</label
-								>
+							<div class="space-y-1">
+								<label class="block text-xs font-bold text-brand-text">
+									Họ và tên người nhận <span class="text-brand-red">*</span>
+								</label>
 								<input
 									type="text"
-									v-model.trim="newAddress.recipient_name"
+									v-model="recipient_name"
 									placeholder="Ví dụ: Nguyễn Văn A"
-									class="w-full px-3 py-2.5 rounded-xl bg-brand-card border border-brand-border text-xs text-brand-text focus:outline-none focus:border-brand-red transition-colors"
+									class="w-full px-3 py-2.5 rounded-xl bg-brand-card border text-xs text-brand-text focus:outline-none transition-colors"
+									:class="
+										recipientNameError
+											? 'border-brand-red focus:border-brand-red'
+											: 'border-brand-border focus:border-brand-red'
+									"
 								/>
-							</div>
-							<div>
-								<label class="block text-xs font-bold text-brand-text mb-1"
-									>Số điện thoại *</label
+								<p
+									v-if="recipientNameError"
+									class="text-brand-red text-[11px] font-medium"
 								>
+									{{ recipientNameError }}
+								</p>
+							</div>
+
+							<div class="space-y-1">
+								<label class="block text-xs font-bold text-brand-text">
+									Số điện thoại <span class="text-brand-red">*</span>
+								</label>
 								<input
 									type="text"
-									v-model.trim="newAddress.phone"
-									placeholder="Ví dụ: 0987654321"
-									class="w-full px-3 py-2.5 rounded-xl bg-brand-card border border-brand-border text-xs text-brand-text font-mono focus:outline-none focus:border-brand-red transition-colors"
+									v-model="phone"
+									placeholder="Ví dụ: 0912345678"
+									class="w-full px-3 py-2.5 rounded-xl bg-brand-card border text-xs text-brand-text font-mono focus:outline-none transition-colors"
+									:class="
+										phoneError
+											? 'border-brand-red focus:border-brand-red'
+											: 'border-brand-border focus:border-brand-red'
+									"
 								/>
+								<p
+									v-if="phoneError"
+									class="text-brand-red text-[11px] font-medium"
+								>
+									{{ phoneError }}
+								</p>
 							</div>
 						</div>
-						<div>
-							<label class="block text-xs font-bold text-brand-text mb-1">
-								Địa chỉ chi tiết (Số nhà, tên đường, phường/xã, tỉnh/TP) *
+
+						<div class="space-y-1">
+							<label class="block text-xs font-bold text-brand-text">
+								Địa chỉ chi tiết (Số nhà, tên đường, phường/xã, tỉnh/TP)
+								<span class="text-brand-red">*</span>
 							</label>
 							<textarea
 								rows="2"
-								v-model.trim="newAddress.address_detail"
+								v-model="address_detail"
 								placeholder="Ví dụ: Số 123 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
-								class="w-full p-3 rounded-xl bg-brand-card border border-brand-border text-xs text-brand-text focus:outline-none focus:border-brand-red transition-colors"
+								class="w-full p-3 rounded-xl bg-brand-card border text-xs text-brand-text focus:outline-none transition-colors resize-none"
+								:class="
+									addressDetailError
+										? 'border-brand-red focus:border-brand-red'
+										: 'border-brand-border focus:border-brand-red'
+								"
 							></textarea>
+							<p
+								v-if="addressDetailError"
+								class="text-brand-red text-[11px] font-medium"
+							>
+								{{ addressDetailError }}
+							</p>
+						</div>
+
+						<div v-if="authStore.isAuthenticated" class="pt-1">
+							<label class="flex items-center gap-2 cursor-pointer">
+								<input
+									type="checkbox"
+									v-model="saveNewAddressToBook"
+									class="w-4 h-4 rounded border-brand-border text-brand-red focus:ring-0 cursor-pointer bg-[#0b0f19]"
+								/>
+								<span class="text-xs text-brand-text font-medium select-none">
+									Lưu địa chỉ này vào sổ địa chỉ để sử dụng cho lần sau
+								</span>
+							</label>
 						</div>
 					</div>
 				</div>
@@ -343,191 +692,3 @@
 		</div>
 	</div>
 </template>
-
-<script setup>
-import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
-import { useToastStore } from "../../stores/toast.js";
-import {
-	ArrowLeft,
-	MapPin,
-	CreditCard,
-	Ticket,
-	CheckCircle,
-	ShieldCheck,
-	X,
-	PlusCircle,
-	Banknote,
-	QrCode,
-	Wallet,
-} from "@lucide/vue";
-
-const router = useRouter();
-const toast = useToastStore();
-
-const checkoutItems = ref([
-	{
-		id: 1,
-		product_id: 1,
-		name: "PC GEARZONE Apex Valkyrie Core i9-14900KS / RTX 4090 D",
-		brand_name: "ASUS ROG",
-		price: 89990000,
-		quantity: 1,
-		image_url:
-			"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=200&auto=format&fit=crop",
-	},
-	{
-		id: 2,
-		product_id: 2,
-		name: 'Màn hình Gaming ASUS ROG Swift PG27AQDM 27" OLED 2K',
-		brand_name: "ASUS ROG",
-		price: 8990000,
-		quantity: 2,
-		image_url:
-			"https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?q=80&w=200&auto=format&fit=crop",
-	},
-]);
-
-const savedAddresses = ref([
-	{
-		id: 1,
-		recipient_name: "Trần Minh Quân",
-		phone: "0912345678",
-		address_detail:
-			"Số 45 Đường số 7, KDC Him Lam, Phường Tân Hưng, Quận 7, TP. Hồ Chí Minh",
-		is_default: 1,
-	},
-	{
-		id: 2,
-		recipient_name: "Trần Minh Quân (Công ty)",
-		phone: "0912345678",
-		address_detail:
-			"Tòa nhà Bitexco, Tầng 18, Số 2 Hải Triều, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
-		is_default: 0,
-	},
-]);
-
-const paymentMethods = ref([
-	{
-		id: 1,
-		name: "Thanh toán khi nhận hàng (COD)",
-		description:
-			"Kiểm tra linh kiện và thanh toán tiền mặt cho nhân viên giao hàng",
-		badge: "Tiền mặt",
-		icon: Banknote,
-		iconColor: "text-emerald-400",
-	},
-	{
-		id: 2,
-		name: "Chuyển khoản Ngân hàng (Quét mã VietQR 24/7)",
-		description: "Tự động xác nhận giao dịch không cần gửi ủy nhiệm chi",
-		badge: "VietQR",
-		icon: QrCode,
-		iconColor: "text-brand-cyan",
-	},
-	{
-		id: 3,
-		name: "Ví điện tử VNPAY (Thẻ ATM nội địa, Visa, Mastercard)",
-		description: "Cổng thanh toán điện tử bảo mật chuẩn quốc tế",
-		badge: "VNPAY",
-		icon: Wallet,
-		iconColor: "text-brand-amber",
-	},
-]);
-
-const selectedAddressId = ref(1);
-const isNewAddress = ref(false);
-const newAddress = ref({
-	recipient_name: "",
-	phone: "",
-	address_detail: "",
-});
-
-const selectedPaymentMethodId = ref(1);
-
-const appliedCoupon = ref({
-	code: "GEARZONE500K",
-	discount_amount: 500000,
-});
-
-const totalItemsCount = computed(() => {
-	return checkoutItems.value.reduce((total, item) => total + item.quantity, 0);
-});
-
-const subtotal = computed(() => {
-	return checkoutItems.value.reduce(
-		(total, item) => total + item.price * item.quantity,
-		0,
-	);
-});
-
-const discountAmount = computed(() => {
-	return appliedCoupon.value ? appliedCoupon.value.discount_amount : 0;
-});
-
-const shippingFee = computed(() => {
-	return subtotal.value >= 5000000 ? 0 : 40000;
-});
-
-const grandTotal = computed(() => {
-	return Math.max(0, subtotal.value - discountAmount.value + shippingFee.value);
-});
-
-const formatPrice = (value) => {
-	if (!value && value !== 0) return "0đ";
-	return Number(value).toLocaleString("vi-VN") + "đ";
-};
-
-const toggleNewAddressForm = () => {
-	isNewAddress.value = !isNewAddress.value;
-};
-
-const handlePlaceOrder = () => {
-	let finalShippingAddress = "";
-
-	if (isNewAddress.value) {
-		if (
-			!newAddress.value.recipient_name ||
-			!newAddress.value.phone ||
-			!newAddress.value.address_detail
-		) {
-			toast.error(
-				"Vui lòng điền đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!",
-			);
-			return;
-		}
-
-		const phoneRegex = /^(?:0(?:3|5|7|8|9))\d{8}$/;
-		if (!phoneRegex.test(newAddress.value.phone)) {
-			toast.error("Số điện thoại không hợp lệ!");
-			return;
-		}
-
-		finalShippingAddress = `${newAddress.value.recipient_name} - ${newAddress.value.phone} - ${newAddress.value.address_detail}`;
-	} else {
-		const currentAddr = savedAddresses.value.find(
-			(a) => a.id === selectedAddressId.value,
-		);
-
-		finalShippingAddress = `${currentAddr.recipient_name} - ${currentAddr.phone} - ${currentAddr.address_detail}`;
-	}
-
-	const orderPayload = {
-		payment_method_id: selectedPaymentMethodId.value,
-		shipping_address: finalShippingAddress,
-		items: checkoutItems.value.map((i) => ({
-			product_id: i.product_id,
-			quantity: i.quantity,
-		})),
-		coupon_code: appliedCoupon.value ? appliedCoupon.value.code : null,
-	};
-
-	console.log("Dữ liệu gửi lên Backend (POST /api/orders):", orderPayload);
-
-	toast.success("Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
-
-	setTimeout(() => {
-		router.push("/orders");
-	}, 1500);
-};
-</script>

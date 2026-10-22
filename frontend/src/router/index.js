@@ -7,6 +7,7 @@ import ProductDetailView from "../views/client/ProductDetailView.vue";
 import CartView from "../views/client/CartView.vue";
 import CheckoutView from "../views/client/CheckoutView.vue";
 import OrderHistoryView from "../views/client/OrderHistoryView.vue";
+import AddressView from "../views/client/AddressView.vue";
 import ClientLoginView from "../views/client/LoginView.vue";
 import ClientRegisterView from "../views/client/RegisterView.vue";
 
@@ -57,6 +58,15 @@ const routes = [
 				path: "orders",
 				name: "orders",
 				component: OrderHistoryView,
+			},
+			{
+				path: "profile/addresses",
+				name: "profile-addresses",
+				component: AddressView,
+			},
+			{
+				path: "addresses",
+				redirect: "/profile/addresses",
 			},
 		],
 	},
