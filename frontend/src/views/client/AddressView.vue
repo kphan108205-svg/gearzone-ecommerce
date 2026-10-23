@@ -33,8 +33,6 @@ const deletingAddress = ref(null);
 const isDeletingLoading = ref(false);
 const isSubmitting = ref(false);
 
-// ====================================================
-
 const addressSchema = yup.object({
 	recipient_name: yup
 		.string()
@@ -86,8 +84,6 @@ const { value: address_detail, errorMessage: addressDetailError } =
 	useField("address_detail");
 const { value: is_default } = useField("is_default");
 
-// ====================================================
-
 const fetchAddresses = async () => {
 	isLoading.value = true;
 
@@ -109,8 +105,6 @@ onMounted(() => {
 	}
 	fetchAddresses();
 });
-
-// ====================================================
 
 const openAddModal = () => {
 	editingAddress.value = null;
@@ -156,7 +150,7 @@ const onSubmit = handleSubmit(async (values) => {
 				`/addresses/${editingAddress.value.id}`,
 				payload,
 			);
-			toast.success(res.message || "Cập nhật địa chỉ thành công!");
+			toast.success(res.message);
 
 			if (values.is_default && !editingAddress.value.is_default) {
 				await api.patch(`/addresses/${editingAddress.value.id}/default`);
@@ -164,28 +158,26 @@ const onSubmit = handleSubmit(async (values) => {
 		} else {
 			payload.is_default = values.is_default ? 1 : 0;
 			const res = await api.post("/addresses", payload);
-			toast.success(res.message || "Thêm địa chỉ mới thành công!");
+			toast.success(res.message);
 		}
 
 		closeModal();
 		await fetchAddresses();
 	} catch (error) {
-		toast.error(error.message || "Thao tác không thành công!");
+		toast.error(error.message);
 	} finally {
 		isSubmitting.value = false;
 	}
 });
 
-// ====================================================
-
 const handleSetDefault = async (id) => {
 	isActionLoading.value = id;
 	try {
 		const res = await api.patch(`/addresses/${id}/default`);
-		toast.success(res.message || "Đã đặt làm địa chỉ mặc định!");
+		toast.success(res.message);
 		await fetchAddresses();
 	} catch (error) {
-		toast.error(error.message || "Không thể đặt địa chỉ mặc định!");
+		toast.error(error.message);
 	} finally {
 		isActionLoading.value = null;
 	}
@@ -200,11 +192,11 @@ const handleDelete = async () => {
 	isDeletingLoading.value = true;
 	try {
 		const res = await api.delete(`/addresses/${deletingAddress.value.id}`);
-		toast.success(res.message || "Đã xóa địa chỉ thành công!");
+		toast.success(res.message);
 		deletingAddress.value = null;
 		await fetchAddresses();
 	} catch (error) {
-		toast.error(error.message || "Không thể xóa địa chỉ!");
+		toast.error(error.message);
 	} finally {
 		isDeletingLoading.value = false;
 	}

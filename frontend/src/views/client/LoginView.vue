@@ -65,8 +65,6 @@ onMounted(() => {
 	});
 });
 
-// ====================================================
-
 const loginSchema = yup.object({
 	email: yup
 		.string()
@@ -92,8 +90,6 @@ const { handleSubmit } = useForm({
 
 const { value: email, errorMessage: emailError } = useField("email");
 const { value: password, errorMessage: passwordError } = useField("password");
-
-// ====================================================
 
 const onLogin = handleSubmit(async (values) => {
 	isSubmitting.value = true;
@@ -194,7 +190,7 @@ const onLogin = handleSubmit(async (values) => {
 							<input
 								v-model="password"
 								:type="showPassword ? 'text' : 'password'"
-								placeholder="••••••••"
+								placeholder="Nhập mật khẩu..."
 								class="w-full bg-[#0b0f19] border rounded-xl pl-10 pr-10 py-2.5 text-brand-text placeholder-brand-muted/40 focus:outline-none transition-colors"
 								:class="
 									passwordError

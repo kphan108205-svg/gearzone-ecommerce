@@ -1,16 +1,14 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
-import { Flame, Zap, ShoppingCart, Loader2 } from "@lucide/vue";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
+import { Flame, Zap, ShoppingCart, Loader2, Package } from "@lucide/vue";
 import api from "../../services/api.js";
 
 const router = useRouter();
 const cartStore = useCartStore();
 const toast = useToastStore();
-
-// ====================================================
 
 const flashSaleProducts = ref([]);
 const isLoading = ref(true);
@@ -27,12 +25,6 @@ const endTime = new Date();
 endTime.setHours(endTime.getHours() + 2);
 endTime.setMinutes(endTime.getMinutes() + 37);
 endTime.setSeconds(endTime.getSeconds() + 17);
-
-// ====================================================
-
-// ====================================================
-
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -72,16 +64,12 @@ const handleBuyNow = (product) => {
 			brand_name: product.brand_name || "",
 			price: Number(product.price),
 			stock_quantity: product.stock_quantity ?? 99,
-			image_url:
-				product.thumbnail ||
-				"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=600&auto=format&fit=crop",
+			image_url: product.thumbnail || product.images?.[0]?.image_url || "",
 		},
 		1,
 	);
 	router.push("/checkout");
 };
-
-// ====================================================
 
 const fetchFlashSaleProducts = async () => {
 	isLoading.value = true;
@@ -105,8 +93,6 @@ const fetchFlashSaleProducts = async () => {
 		isLoading.value = false;
 	}
 };
-
-// ====================================================
 
 onMounted(() => {
 	updateCountdown();
@@ -207,7 +193,6 @@ onUnmounted(() => {
 				</div>
 			</div>
 
-			<!-- Loading State -->
 			<div
 				v-if="isLoading"
 				class="flex items-center justify-center py-16 text-brand-muted gap-2 text-xs"
@@ -216,7 +201,6 @@ onUnmounted(() => {
 				<span>Đang tải danh sách Flash Sale...</span>
 			</div>
 
-			<!-- Empty State -->
 			<div
 				v-else-if="flashSaleProducts.length === 0"
 				class="py-12 text-center text-xs text-brand-muted"
@@ -224,7 +208,6 @@ onUnmounted(() => {
 				Hiện chưa có sản phẩm Flash Sale.
 			</div>
 
-			<!-- Flash Sale Items -->
 			<div
 				v-else
 				class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 pt-6"
@@ -239,14 +222,23 @@ onUnmounted(() => {
 						class="relative aspect-4/3 w-full bg-brand-border/40 overflow-hidden flex items-center justify-center shrink-0"
 					>
 						<img
-							:src="
-								item.thumbnail ||
-								'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=500&auto=format&fit=crop'
-							"
+							v-if="item.thumbnail"
+							:src="item.thumbnail"
 							:alt="item.name"
 							class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 						/>
+						<div
+							v-else
+							class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
+						>
+							<Package :size="28" />
+							<span class="text-[10px] font-medium uppercase tracking-wider">
+								Chưa có ảnh
+							</span>
+						</div>
+
 						<span
+							v-if="calcDiscountPercent(item.price, item.original_price)"
 							class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[11px] font-black bg-brand-red text-white shadow-md"
 						>
 							{{ calcDiscountPercent(item.price, item.original_price) }}
@@ -299,7 +291,7 @@ onUnmounted(() => {
 								<div
 									class="absolute left-0 top-0 bottom-0 rounded-full transition-all duration-500 bg-linear-to-r from-brand-amber to-brand-red"
 									:style="{
-										width: `${Math.min(95, Math.max(20, (item.stock_quantity ? 100 - item.stock_quantity * 10 : 80)))}%`,
+										width: `${Math.min(95, Math.max(20, item.stock_quantity ? 100 - item.stock_quantity * 10 : 80))}%`,
 									}"
 								></div>
 								<span

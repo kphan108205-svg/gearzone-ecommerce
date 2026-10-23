@@ -23,13 +23,11 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const suppliers = ref([]);
 const isLoading = ref(false);
 const isSubmitting = ref(false);
 
-// ====================================================
 
 const searchQuery = ref("");
 const statusFilter = ref("all");
@@ -80,7 +78,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -179,7 +176,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-// ====================================================
 
 const fetchSuppliers = async () => {
 	isLoading.value = true;
@@ -254,7 +250,6 @@ const confirmDeleteSupplier = async () => {
 	}
 };
 
-// ====================================================
 
 const formatDate = (dateString) => {
 	if (!dateString) return "--";

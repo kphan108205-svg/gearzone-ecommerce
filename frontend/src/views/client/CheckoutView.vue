@@ -21,14 +21,15 @@ import {
 	Wallet,
 	ExternalLink,
 	Loader2,
+	FileText,
+	Phone,
+	Package,
 } from "@lucide/vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
 const cartStore = useCartStore();
 const toast = useToastStore();
-
-// ====================================================
 
 const savedAddresses = ref([]);
 const selectedAddressId = ref(null);
@@ -41,8 +42,6 @@ const selectedPaymentMethodId = ref(1);
 const isPaymentMethodsLoading = ref(false);
 
 const isSubmitting = ref(false);
-
-// ====================================================
 
 const addressSchema = yup.object({
 	recipient_name: yup
@@ -92,8 +91,6 @@ const { value: phone, errorMessage: phoneError } = useField("phone");
 const { value: address_detail, errorMessage: addressDetailError } =
 	useField("address_detail");
 
-// ====================================================
-
 const checkoutItems = computed(() => cartStore.items);
 const appliedCoupon = computed(() => cartStore.appliedCoupon);
 const totalItemsCount = computed(() => cartStore.totalItemsCount);
@@ -101,8 +98,6 @@ const subtotal = computed(() => cartStore.subtotal);
 const discountAmount = computed(() => cartStore.discountAmount);
 const shippingFee = computed(() => cartStore.shippingFee);
 const grandTotal = computed(() => cartStore.grandTotal);
-
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -155,8 +150,6 @@ const toggleNewAddressForm = () => {
 		});
 	}
 };
-
-// ====================================================
 
 const fetchAddresses = async () => {
 	if (!authStore.isAuthenticated) {
@@ -226,7 +219,9 @@ const handlePlaceOrder = async () => {
 	}
 
 	if (cartStore.isEmpty) {
-		toast.error("Giỏ hàng của bạn đang trống! Vui lòng chọn sản phẩm trước khi thanh toán.");
+		toast.error(
+			"Giỏ hàng của bạn đang trống! Vui lòng chọn sản phẩm trước khi thanh toán.",
+		);
 		router.push("/cart");
 		return;
 	}
@@ -281,19 +276,17 @@ const handlePlaceOrder = async () => {
 	isSubmitting.value = true;
 	try {
 		const res = await api.post("/orders", orderPayload);
-		toast.success(res.message || "Chúc mừng! Đơn hàng của bạn đã được đặt thành công.");
+		toast.success(res.message);
 		cartStore.clearCart();
 		setTimeout(() => {
 			router.push("/orders");
 		}, 1200);
 	} catch (error) {
-		toast.error(error.message || "Đặt hàng không thành công. Vui lòng thử lại!");
+		toast.error(error.message);
 	} finally {
 		isSubmitting.value = false;
 	}
 };
-
-// ====================================================
 
 onMounted(() => {
 	if (!authStore.isAuthenticated) {
@@ -616,13 +609,15 @@ onMounted(() => {
 							class="flex items-center gap-3 text-xs"
 						>
 							<div
-								class="relative w-14 h-14 rounded-lg bg-brand-border/40 overflow-hidden shrink-0 border border-brand-border"
+								class="relative w-14 h-14 rounded-lg bg-brand-border/40 overflow-hidden shrink-0 border border-brand-border flex items-center justify-center"
 							>
 								<img
+									v-if="item.image_url"
 									:src="item.image_url"
 									:alt="item.name"
 									class="w-full h-full object-cover"
 								/>
+								<Package v-else :size="18" class="text-brand-muted/40" />
 								<span
 									class="absolute bottom-0 right-0 bg-brand-red text-white text-[9px] font-bold px-1 rounded-tl"
 								>
@@ -654,9 +649,7 @@ onMounted(() => {
 								<b class="font-mono">{{ appliedCoupon.code }}</b></span
 							>
 						</div>
-						<span class="font-bold"
-							>- {{ formatPrice(discountAmount) }}</span
-						>
+						<span class="font-bold">- {{ formatPrice(discountAmount) }}</span>
 					</div>
 
 					<div class="space-y-2.5 text-xs border-t border-brand-border/60 pt-4">
@@ -719,11 +712,26 @@ onMounted(() => {
 						<ShieldCheck :size="16" class="text-emerald-400" />
 						<span>Chính sách đảm bảo tại GearZone</span>
 					</div>
-					<p>• Đồng kiểm sản phẩm tận tay trước khi thanh toán.</p>
-					<p>• Xuất hóa đơn VAT điện tử đầy đủ theo yêu cầu.</p>
-					<p>
-						• Hotline hỗ trợ 24/7: <b class="text-brand-text">1900 8888</b>.
-					</p>
+					<div class="space-y-1.5 pt-1">
+						<div class="flex items-start gap-2">
+							<CheckCircle
+								:size="13"
+								class="text-emerald-400 shrink-0 mt-0.5"
+							/>
+							<span>Đồng kiểm sản phẩm tận tay trước khi thanh toán.</span>
+						</div>
+						<div class="flex items-start gap-2">
+							<FileText :size="13" class="text-brand-cyan shrink-0 mt-0.5" />
+							<span>Xuất hóa đơn VAT điện tử đầy đủ theo yêu cầu.</span>
+						</div>
+						<div class="flex items-start gap-2">
+							<Phone :size="13" class="text-brand-amber shrink-0 mt-0.5" />
+							<span
+								>Hotline hỗ trợ 24/7:
+								<b class="text-brand-text">1800 6975</b>.</span
+							>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

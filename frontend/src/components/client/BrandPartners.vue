@@ -3,18 +3,8 @@ import { ref, onMounted } from "vue";
 import { ShieldCheck, Loader2 } from "@lucide/vue";
 import api from "../../services/api.js";
 
-// ====================================================
-
 const brands = ref([]);
 const isLoading = ref(true);
-
-// ====================================================
-
-// ====================================================
-
-// ====================================================
-
-// ====================================================
 
 const fetchBrands = async () => {
 	isLoading.value = true;
@@ -28,8 +18,6 @@ const fetchBrands = async () => {
 		isLoading.value = false;
 	}
 };
-
-// ====================================================
 
 onMounted(() => {
 	fetchBrands();
@@ -54,7 +42,6 @@ onMounted(() => {
 			</div>
 		</div>
 
-		<!-- Loading State -->
 		<div
 			v-if="isLoading"
 			class="flex items-center justify-center py-8 text-brand-muted gap-2 text-xs"
@@ -63,7 +50,6 @@ onMounted(() => {
 			<span>Đang tải danh sách thương hiệu...</span>
 		</div>
 
-		<!-- Brands Grid -->
 		<div
 			v-else-if="brands.length > 0"
 			class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3"

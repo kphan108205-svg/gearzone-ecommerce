@@ -1,26 +1,25 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { Star, Heart, ShoppingCart, ChevronRight, Loader2 } from "@lucide/vue";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
+import {
+	Star,
+	Heart,
+	ShoppingCart,
+	ChevronRight,
+	Loader2,
+	Package,
+} from "@lucide/vue";
 
 const router = useRouter();
 const cartStore = useCartStore();
 const toast = useToastStore();
 
-// ====================================================
-
 const products = ref([]);
 const isLoading = ref(true);
 const wishlistedIds = ref([]);
-
-// ====================================================
-
-// ====================================================
-
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -54,16 +53,12 @@ const handleAddToCart = (product) => {
 			brand_name: product.brand_name || "",
 			price: Number(product.price),
 			stock_quantity: product.stock_quantity ?? 99,
-			image_url:
-				product.thumbnail ||
-				"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=600&auto=format&fit=crop",
+			image_url: product.thumbnail || product.images?.[0]?.image_url || "",
 		},
 		1,
 	);
 	toast.success(`Đã thêm "${product.name}" vào giỏ hàng!`);
 };
-
-// ====================================================
 
 const fetchFeaturedProducts = async () => {
 	isLoading.value = true;
@@ -89,8 +84,6 @@ const fetchFeaturedProducts = async () => {
 	}
 };
 
-// ====================================================
-
 onMounted(() => {
 	fetchFeaturedProducts();
 });
@@ -112,7 +105,6 @@ onMounted(() => {
 			</div>
 		</div>
 
-		<!-- Loading State -->
 		<div
 			v-if="isLoading"
 			class="flex items-center justify-center py-16 text-brand-muted gap-2 text-xs"
@@ -121,7 +113,6 @@ onMounted(() => {
 			<span>Đang tải danh sách sản phẩm nổi bật...</span>
 		</div>
 
-		<!-- Empty State -->
 		<div
 			v-else-if="products.length === 0"
 			class="py-12 text-center text-xs text-brand-muted bg-brand-card/50 rounded-2xl border border-brand-border"
@@ -129,7 +120,6 @@ onMounted(() => {
 			Chưa có sản phẩm nào được hiển thị.
 		</div>
 
-		<!-- Products Grid -->
 		<div
 			v-else
 			class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
@@ -144,13 +134,20 @@ onMounted(() => {
 					class="relative aspect-4/3 w-full bg-brand-border/40 overflow-hidden flex items-center justify-center shrink-0"
 				>
 					<img
-						:src="
-							item.thumbnail ||
-							'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=500&auto=format&fit=crop'
-						"
+						v-if="item.thumbnail"
+						:src="item.thumbnail"
 						:alt="item.name"
 						class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 					/>
+					<div
+						v-else
+						class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
+					>
+						<Package :size="28" />
+						<span class="text-[10px] font-medium uppercase tracking-wider">
+							Chưa có ảnh
+						</span>
+					</div>
 
 					<div
 						class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start"
@@ -189,15 +186,18 @@ onMounted(() => {
 				<div class="p-4 flex flex-col justify-between flex-1">
 					<div>
 						<div
-							class="flex items-center gap-1.5 text-xs text-brand-muted/80 mb-1.5"
+							class="flex items-center gap-2 text-xs text-brand-muted/80 mb-1.5"
 						>
-							<Star :size="13" class="text-brand-amber fill-brand-amber" />
-							<span class="font-bold text-brand-text">5.0</span>
+							<div class="flex items-center gap-1">
+								<Star :size="13" class="text-brand-amber fill-brand-amber" />
+								<span class="font-bold text-brand-text">5.0</span>
+							</div>
 							<span
 								v-if="item.category_name"
-								class="text-brand-muted/60 text-[11px]"
+								class="text-brand-muted/60 text-[11px] flex items-center gap-1.5"
 							>
-								• {{ item.category_name }}
+								<span class="w-1 h-1 rounded-full bg-brand-muted/40"></span>
+								<span>{{ item.category_name }}</span>
 							</span>
 						</div>
 

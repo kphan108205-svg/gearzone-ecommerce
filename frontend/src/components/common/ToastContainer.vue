@@ -4,8 +4,6 @@ import { CheckCircle, AlertCircle, AlertTriangle, Info, X } from "@lucide/vue";
 
 const toastStore = useToastStore();
 
-// ====================================================
-
 const getToastIcon = (type) => {
 	switch (type) {
 		case "success":

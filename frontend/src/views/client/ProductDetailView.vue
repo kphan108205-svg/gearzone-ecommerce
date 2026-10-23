@@ -23,6 +23,7 @@ import {
 	BadgeCheck,
 	Loader2,
 	PackageX,
+	Package,
 	Sparkles,
 } from "@lucide/vue";
 
@@ -31,8 +32,6 @@ const router = useRouter();
 const authStore = useAuthStore();
 const cartStore = useCartStore();
 const toast = useToastStore();
-
-// ====================================================
 
 const product = ref(null);
 const reviews = ref([]);
@@ -53,8 +52,6 @@ const newReview = ref({
 	content: "",
 });
 
-// ====================================================
-
 const currentImage = computed(() => {
 	if (!product.value) return "";
 	if (product.value.images && product.value.images.length > 0) {
@@ -63,10 +60,7 @@ const currentImage = computed(() => {
 			product.value.images[0].image_url
 		);
 	}
-	return (
-		product.value.thumbnail ||
-		"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=1000&auto=format&fit=crop"
-	);
+	return product.value.thumbnail || "";
 });
 
 const formattedPrice = computed(() => {
@@ -112,8 +106,6 @@ const ratingLabel = computed(() => {
 	return labels[newReview.value.rating - 1] || "";
 });
 
-// ====================================================
-
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
 	return Number(value).toLocaleString("vi-VN") + "đ";
@@ -152,8 +144,6 @@ const toggleReviewForm = () => {
 const setRating = (stars) => {
 	newReview.value.rating = stars;
 };
-
-// ====================================================
 
 const fetchProduct = async () => {
 	const slug = route.params.slug;
@@ -239,8 +229,6 @@ const buyNow = () => {
 	router.push("/checkout");
 };
 
-// ====================================================
-
 watch(
 	() => route.params.slug,
 	(newSlug) => {
@@ -315,10 +303,20 @@ onMounted(() => {
 					class="relative aspect-4/3 sm:aspect-square rounded-2xl bg-brand-card border border-brand-border overflow-hidden group flex items-center justify-center p-3 shadow-xl"
 				>
 					<img
+						v-if="currentImage"
 						:src="currentImage"
 						:alt="product.name"
 						class="w-full h-full object-cover rounded-xl transition-all duration-500 group-hover:scale-105"
 					/>
+					<div
+						v-else
+						class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-2"
+					>
+						<Package :size="48" />
+						<span class="text-xs font-semibold uppercase tracking-wider"
+							>Chưa có ảnh sản phẩm</span
+						>
+					</div>
 
 					<div
 						class="absolute top-4 left-4 flex flex-col gap-1.5 items-start pointer-events-none"

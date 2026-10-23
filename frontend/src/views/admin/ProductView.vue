@@ -26,7 +26,6 @@ import RichTextEditor from "../../components/common/RichTextEditor.vue";
 
 const toast = useToastStore();
 
-// ====================================================
 
 const products = ref([]);
 const categories = ref([]);
@@ -40,7 +39,6 @@ const totalPages = ref(1);
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
 
-// ====================================================
 
 const searchQuery = ref("");
 const categoryFilter = ref("all");
@@ -69,7 +67,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -353,7 +350,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-// ====================================================
 
 const fetchCategories = async () => {
 	try {
@@ -506,7 +502,6 @@ const confirmDeleteProduct = async () => {
 	}
 };
 
-// ====================================================
 
 const formatPrice = (val) => {
 	if (!val && val !== 0) return "--";

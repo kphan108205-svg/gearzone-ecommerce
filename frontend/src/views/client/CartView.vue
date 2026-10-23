@@ -16,6 +16,9 @@ import {
 	ShieldAlert,
 	ShoppingCart,
 	Loader2,
+	RotateCcw,
+	Phone,
+	Package,
 } from "@lucide/vue";
 
 const router = useRouter();
@@ -23,13 +26,9 @@ const authStore = useAuthStore();
 const cartStore = useCartStore();
 const toast = useToastStore();
 
-// ====================================================
-
 const couponInput = ref("");
 const isApplyingCoupon = ref(false);
 const couponError = ref("");
-
-// ====================================================
 
 const cartItems = computed(() => cartStore.items);
 const totalItemsCount = computed(() => cartStore.totalItemsCount);
@@ -39,14 +38,10 @@ const discountAmount = computed(() => cartStore.discountAmount);
 const shippingFee = computed(() => cartStore.shippingFee);
 const grandTotal = computed(() => cartStore.grandTotal);
 
-// ====================================================
-
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
 	return Number(value).toLocaleString("vi-VN") + "đ";
 };
-
-// ====================================================
 
 const updateQuantity = (item, delta) => {
 	const newQty = item.quantity + delta;
@@ -168,13 +163,15 @@ const proceedToCheckout = () => {
 					>
 						<div class="col-span-6 flex items-center gap-3 w-full">
 							<div
-								class="relative w-20 h-20 sm:w-22 sm:h-22 rounded-xl overflow-hidden bg-brand-border/40 shrink-0 border border-brand-border"
+								class="relative w-20 h-20 sm:w-22 sm:h-22 rounded-xl overflow-hidden bg-brand-border/40 shrink-0 border border-brand-border flex items-center justify-center"
 							>
 								<img
+									v-if="item.image_url"
 									:src="item.image_url"
 									:alt="item.name"
 									class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 								/>
+								<Package v-else :size="24" class="text-brand-muted/40" />
 							</div>
 							<div class="space-y-1 overflow-hidden flex-1">
 								<span
@@ -405,12 +402,28 @@ const proceedToCheckout = () => {
 						<ShieldAlert :size="16" class="text-brand-cyan" />
 						<span>Quyền lợi mua hàng tại GearZone</span>
 					</div>
-					<p>• Kiểm tra hàng trước khi thanh toán (Đồng kiểm tận nơi).</p>
-					<p>• 1 Đổi 1 trong 30 ngày nếu phát sinh lỗi phần cứng.</p>
-					<p>
-						• Hotline hỗ trợ kỹ thuật và bảo hành:
-						<b class="text-brand-text">1900 8888</b>.
-					</p>
+					<div class="space-y-1.5 pt-1">
+						<div class="flex items-start gap-2">
+							<CheckCircle
+								:size="13"
+								class="text-emerald-400 shrink-0 mt-0.5"
+							/>
+							<span>
+								Kiểm tra hàng trước khi thanh toán (Đồng kiểm tận nơi).
+							</span>
+						</div>
+						<div class="flex items-start gap-2">
+							<RotateCcw :size="13" class="text-brand-amber shrink-0 mt-0.5" />
+							<span>1 Đổi 1 trong 30 ngày nếu phát sinh lỗi phần cứng.</span>
+						</div>
+						<div class="flex items-start gap-2">
+							<Phone :size="13" class="text-brand-cyan shrink-0 mt-0.5" />
+							<span>
+								Hotline kỹ thuật &amp; bảo hành:
+								<b class="text-brand-text">1800 6975</b>.
+							</span>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

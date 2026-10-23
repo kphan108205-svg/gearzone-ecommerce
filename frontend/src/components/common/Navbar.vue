@@ -34,8 +34,6 @@ const authStore = useAuthStore();
 const toast = useToastStore();
 const cartStore = useCartStore();
 
-// ====================================================
-
 const isCategoryOpen = ref(false);
 const isUserMenuOpen = ref(false);
 const userMenuRef = ref(null);
@@ -43,8 +41,6 @@ const searchKeyword = ref("");
 
 const categories = ref([]);
 const isCategoriesLoading = ref(false);
-
-// ====================================================
 
 const getUserInitials = (name) => {
 	if (!name) return "GZ";
@@ -75,8 +71,6 @@ const handleLogout = () => {
 	router.push("/");
 };
 
-// ====================================================
-
 const fetchCategories = async () => {
 	isCategoriesLoading.value = true;
 	try {
@@ -89,8 +83,6 @@ const fetchCategories = async () => {
 		isCategoriesLoading.value = false;
 	}
 };
-
-// ====================================================
 
 watch(
 	() => route.path,
@@ -210,13 +202,14 @@ onUnmounted(() => {
 						<Headphones :size="20" />
 					</div>
 					<div class="flex flex-col">
-						<span class="text-[11px] text-brand-muted leading-tight"
-							>Tư vấn mua hàng</span
-						>
+						<span class="text-[11px] text-brand-muted leading-tight">
+							Tư vấn mua hàng
+						</span>
 						<span
 							class="text-sm font-bold text-brand-text leading-tight font-display"
-							>1800 6975</span
 						>
+							1800 6975
+						</span>
 					</div>
 				</div>
 
@@ -249,9 +242,9 @@ onUnmounted(() => {
 							}}
 						</span>
 					</div>
-					<span class="text-[10px] sm:text-[11px] hidden sm:inline"
-						>Giỏ hàng</span
-					>
+					<span class="text-[10px] sm:text-[11px] hidden sm:inline">
+						Giỏ hàng
+					</span>
 				</router-link>
 
 				<div class="relative" ref="userMenuRef">
@@ -371,8 +364,9 @@ onUnmounted(() => {
 												</h4>
 												<span
 													class="text-[9px] px-1.5 py-0.2 rounded bg-brand-red/15 text-brand-red border border-brand-red/30 font-bold"
-													>VIP 1</span
 												>
+													VIP 1
+												</span>
 											</div>
 											<p class="text-[11px] text-brand-muted truncate mt-0.5">
 												{{ authStore.user?.email }}
@@ -459,54 +453,40 @@ onUnmounted(() => {
 			</div>
 		</div>
 
-		<div
-			class="bg-brand-card px-3 sm:px-8 py-2 border-t border-brand-border flex items-center justify-between md:justify-start gap-3 sm:gap-4"
-		>
+		<div class="bg-brand-card px-3 sm:px-8 py-2 border-t border-brand-border">
 			<button
 				@click="isCategoryOpen = !isCategoryOpen"
-				class="w-full md:w-auto flex items-center justify-between md:justify-start gap-2 bg-brand-red px-3 sm:px-4 py-1.5 rounded-lg text-white font-bold text-xs cursor-pointer hover:bg-brand-red-dark transition-colors shrink-0"
+				class="w-full md:hidden flex items-center justify-between gap-2 bg-brand-red px-3 sm:px-4 py-2 rounded-lg text-white font-bold text-xs cursor-pointer hover:bg-brand-red-dark transition-colors"
 				type="button"
 				:aria-expanded="isCategoryOpen"
 			>
 				<div class="flex items-center gap-2">
 					<component
 						:is="isCategoryOpen ? X : Menu"
-						class="w-4.5 h-4.5 sm:w-5 sm:h-5 transition-transform"
+						class="w-4.5 h-4.5 transition-transform"
 					/>
-					<span class="uppercase tracking-wide text-[11px] sm:text-xs"
-						>DANH MỤC SẢN PHẨM</span
-					>
+					<span class="uppercase tracking-wide text-[11px] font-bold">
+						DANH MỤC SẢN PHẨM
+					</span>
 				</div>
 				<ChevronDown
-					class="w-4 h-4 transition-transform duration-200 md:hidden"
+					class="w-4 h-4 transition-transform duration-200"
 					:class="{ 'rotate-180': isCategoryOpen }"
 				/>
 			</button>
 
 			<nav
-				class="hidden md:flex items-center gap-1 text-xs shrink-0 overflow-x-auto no-scrollbar"
+				class="hidden md:flex items-center justify-center gap-1.5 lg:gap-2.5 text-xs overflow-x-auto no-scrollbar py-0.5 w-full"
 			>
-				<router-link
-					to="/products"
-					class="px-3 py-1.5 whitespace-nowrap transition-colors rounded-lg font-medium"
-					:class="
-						route.path === '/products' && !route.query.category
-							? 'bg-brand-card-hover text-brand-cyan font-bold'
-							: 'text-brand-muted hover:text-brand-text'
-					"
-				>
-					Tất cả
-				</router-link>
-
 				<router-link
 					v-for="cat in categories"
 					:key="cat.id"
 					:to="`/products?category=${cat.slug}`"
-					class="px-3 py-1.5 whitespace-nowrap transition-colors rounded-lg font-medium"
+					class="px-3.5 py-1.5 whitespace-nowrap transition-all rounded-lg font-medium text-xs tracking-wide"
 					:class="
 						route.query.category === cat.slug
-							? 'bg-brand-card-hover text-brand-cyan font-bold'
-							: 'text-brand-muted hover:text-brand-text'
+							? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/30 shadow-xs'
+							: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/40'
 					"
 				>
 					{{ cat.name }}

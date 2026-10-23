@@ -60,6 +60,10 @@ const routes = [
 				component: OrderHistoryView,
 			},
 			{
+				path: "profile",
+				redirect: "/profile/addresses",
+			},
+			{
 				path: "profile/addresses",
 				name: "profile-addresses",
 				component: AddressView,

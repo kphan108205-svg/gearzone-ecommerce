@@ -23,7 +23,6 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const orders = ref([]);
 
@@ -55,7 +54,6 @@ const selectedOrder = ref(null);
 const isCancelModalOpen = ref(false);
 const orderToCancel = ref(null);
 
-// ====================================================
 
 const searchQuery = ref("");
 const activeStatusTab = ref("all");
@@ -128,7 +126,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const getStatusLabel = (status) => {
 	switch (status) {
@@ -200,7 +197,6 @@ const formatDateTime = (dateString) => {
 	});
 };
 
-// ====================================================
 
 const fetchOrders = async () => {
 	isLoading.value = true;

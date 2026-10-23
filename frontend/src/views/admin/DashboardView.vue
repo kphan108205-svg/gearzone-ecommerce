@@ -27,7 +27,6 @@ import {
 const router = useRouter();
 const toast = useToastStore();
 
-// ====================================================
 
 const isLoading = ref(true);
 const selectedPeriod = ref("7days");
@@ -65,7 +64,6 @@ const periods = [
 	{ label: "Tất cả", value: "all" },
 ];
 
-// ====================================================
 
 const fetchDashboardStats = async () => {
 	isLoading.value = true;
@@ -86,7 +84,6 @@ const setPeriod = (period) => {
 	fetchDashboardStats();
 };
 
-// ====================================================
 
 const maxRevenue = computed(() => {
 	if (!stats.value.chart || stats.value.chart.length === 0) return 1;
@@ -147,7 +144,6 @@ const orderStatusDistribution = computed(() => {
 	];
 });
 
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0 ₫";
@@ -235,7 +231,6 @@ onMounted(() => {
 				</p>
 			</div>
 
-			<!-- Time Range Filter & Refresh Button -->
 			<div class="flex flex-wrap items-center gap-2">
 				<div
 					class="flex items-center bg-[#0b0f19] p-1 rounded-xl border border-brand-border text-xs"
@@ -667,7 +662,9 @@ onMounted(() => {
 										class="flex items-center gap-2 text-[10px] text-brand-muted mt-0.5"
 									>
 										<span>{{ prod.category_name || "Linh kiện" }}</span>
-										<span>•</span>
+										<span
+											class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
+										></span>
 										<span class="text-amber-400 font-mono font-medium">
 											{{ formatPrice(prod.price) }}
 										</span>
@@ -751,7 +748,9 @@ onMounted(() => {
 										class="flex items-center gap-2 text-[10px] text-brand-muted mt-0.5"
 									>
 										<span>{{ prod.category_name || "Linh kiện" }}</span>
-										<span>•</span>
+										<span
+											class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
+										></span>
 										<span class="font-mono">{{ formatPrice(prod.price) }}</span>
 									</div>
 								</div>

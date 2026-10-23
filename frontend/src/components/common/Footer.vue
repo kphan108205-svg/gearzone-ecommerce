@@ -1,8 +1,6 @@
 <script setup>
 import { ShieldCheck, MessageSquare, Tv, Globe, Users } from "@lucide/vue";
 
-// ====================================================
-
 const policies = [
 	"Chính sách bảo hành 1 đổi 1",
 	"Đổi trả miễn phí 30 ngày",
@@ -87,12 +85,12 @@ const paymentMethods = ["COD", "VNPAY-QR", "MOMO", "VISA/MASTER"];
 					>
 						<ShieldCheck :size="24" class="text-brand-cyan shrink-0" />
 						<div class="text-[10px] leading-tight">
-							<span class="text-brand-muted/70 block uppercase font-medium"
-								>ĐÃ THÔNG BÁO</span
-							>
-							<span class="font-bold text-brand-text"
-								>Bộ Công Thương Việt Nam</span
-							>
+							<span class="text-brand-muted/70 block uppercase font-medium">
+								ĐÃ THÔNG BÁO
+							</span>
+							<span class="font-bold text-brand-text">
+								Bộ Công Thương Việt Nam
+							</span>
 						</div>
 					</div>
 				</div>
@@ -161,17 +159,17 @@ const paymentMethods = ["COD", "VNPAY-QR", "MOMO", "VISA/MASTER"];
 					Gaming Hardware.
 				</p>
 				<div class="flex items-center gap-4">
-					<a href="#" class="hover:text-brand-cyan transition-colors"
-						>Điều khoản dịch vụ</a
-					>
+					<a href="#" class="hover:text-brand-cyan transition-colors">
+						Điều khoản dịch vụ
+					</a>
 					<span>|</span>
-					<a href="#" class="hover:text-brand-cyan transition-colors"
-						>Bảo mật thông tin</a
-					>
+					<a href="#" class="hover:text-brand-cyan transition-colors">
+						Bảo mật thông tin
+					</a>
 					<span>|</span>
-					<a href="#" class="hover:text-brand-cyan transition-colors"
-						>Sơ đồ trang</a
-					>
+					<a href="#" class="hover:text-brand-cyan transition-colors">
+						Sơ đồ trang
+					</a>
 				</div>
 			</div>
 		</div>

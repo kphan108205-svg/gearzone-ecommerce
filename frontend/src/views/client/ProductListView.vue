@@ -15,6 +15,7 @@ import {
 	Loader2,
 	PackageX,
 	Sparkles,
+	Package,
 	ChevronLeft,
 	ChevronRight,
 } from "@lucide/vue";
@@ -23,8 +24,6 @@ const route = useRoute();
 const router = useRouter();
 const cartStore = useCartStore();
 const toast = useToastStore();
-
-// ====================================================
 
 const products = ref([]);
 const categories = ref([]);
@@ -35,6 +34,7 @@ const isMobileFilterOpen = ref(false);
 const selectedCategory = ref("all");
 const selectedBrands = ref([]);
 const selectedPrice = ref("all");
+const selectedSpecs = ref({});
 const sortBy = ref("newest");
 const searchQuery = ref("");
 
@@ -59,7 +59,110 @@ const sortOptions = [
 	{ id: "price-desc", label: "Giá cao → thấp", value: "price_desc" },
 ];
 
-// ====================================================
+const categorySpecsConfig = {
+	"laptop-gaming": [
+		{
+			key: "gpu",
+			title: "CARD ĐỒ HỌA (GPU)",
+			options: ["RTX 4090", "RTX 4080", "RTX 4070"],
+		},
+		{
+			key: "cpu",
+			title: "VI XỬ LÝ (CPU)",
+			options: ["Core i9", "Core i7", "Core Ultra 9"],
+		},
+		{
+			key: "ram",
+			title: "DUNG LƯỢNG RAM",
+			options: ["64GB", "32GB", "16GB"],
+		},
+	],
+	"ban-phim-co": [
+		{
+			key: "switch",
+			title: "LOẠI SWITCH",
+			options: ["Magnetic", "Linear", "Mechanical"],
+		},
+		{
+			key: "layout",
+			title: "LAYOUT PHÍM",
+			options: ["60%", "75%", "Full-size"],
+		},
+		{
+			key: "connection",
+			title: "KẾT NỐI",
+			options: ["Wireless", "Bluetooth", "Type-C"],
+		},
+	],
+	"chuot-gaming": [
+		{
+			key: "weight",
+			title: "TRỌNG LƯỢNG",
+			options: ["54g", "60g"],
+		},
+		{
+			key: "polling",
+			title: "TẦN SỐ QUÉT",
+			options: ["8000Hz", "1000Hz"],
+		},
+		{
+			key: "sensor",
+			title: "CẢM BIẾN",
+			options: ["HERO 2", "Focus Pro", "AimPoint"],
+		},
+	],
+	"man-hinh-gaming": [
+		{
+			key: "panel",
+			title: "TẤM NỀN",
+			options: ["QD-OLED", "OLED", "Mini LED", "IPS"],
+		},
+		{
+			key: "refresh_rate",
+			title: "TẦN SỐ QUÉT",
+			options: ["360Hz", "240Hz", "165Hz"],
+		},
+		{
+			key: "resolution",
+			title: "ĐỘ PHÂN GIẢI",
+			options: ["Dual QHD", "2K QHD", "4K UHD"],
+		},
+	],
+	"tai-nghe-gaming": [
+		{
+			key: "features",
+			title: "TÍNH NĂNG NỔI BẬT",
+			options: ["Chống ồn ANC", "Hi-Res Audio", "Pin kép Hot-swap"],
+		},
+		{
+			key: "connection",
+			title: "KẾT NỐI",
+			options: ["Wireless 2.4GHz", "Bluetooth", "Type-C"],
+		},
+	],
+	"linh-kien-vga": [
+		{
+			key: "chip",
+			title: "DÒNG CHIP GPU",
+			options: ["RTX 4080 SUPER", "RTX 4070 Ti SUPER"],
+		},
+		{
+			key: "vram",
+			title: "BỘ NHỚ VRAM",
+			options: ["16GB GDDR6X", "12GB", "8GB"],
+		},
+	],
+};
+
+const currentCategorySlug = computed(() => {
+	if (selectedCategory.value === "all") return "all";
+	const cat = categories.value.find(
+		(c) =>
+			String(c.id) === String(selectedCategory.value) ||
+			c.slug === selectedCategory.value,
+	);
+	return cat ? cat.slug : selectedCategory.value;
+});
 
 const currentCategoryName = computed(() => {
 	if (searchQuery.value) return `Tìm kiếm: "${searchQuery.value}"`;
@@ -72,11 +175,13 @@ const currentCategoryName = computed(() => {
 	return cat ? cat.name.toUpperCase() : "DANH MỤC SẢN PHẨM";
 });
 
+const dynamicSpecsFilters = computed(() => {
+	return categorySpecsConfig[currentCategorySlug.value] || [];
+});
+
 const totalProductsCount = computed(
 	() => pagination.value.total || products.value.length,
 );
-
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -102,10 +207,42 @@ const toggleBrand = (brandId) => {
 	fetchProducts();
 };
 
-const selectCategoryFilter = (catIdOrSlug) => {
-	selectedCategory.value = catIdOrSlug;
+const toggleSpec = (key, opt) => {
+	if (!selectedSpecs.value[key]) {
+		selectedSpecs.value[key] = [];
+	}
+	const index = selectedSpecs.value[key].indexOf(opt);
+	if (index === -1) {
+		selectedSpecs.value[key].push(opt);
+	} else {
+		selectedSpecs.value[key].splice(index, 1);
+		if (selectedSpecs.value[key].length === 0) {
+			delete selectedSpecs.value[key];
+		}
+	}
 	pagination.value.page = 1;
 	fetchProducts();
+};
+
+const isSpecSelected = (key, opt) => {
+	return selectedSpecs.value[key]?.includes(opt) || false;
+};
+
+const selectCategoryFilter = async (catIdOrSlug) => {
+	selectedCategory.value = catIdOrSlug;
+	selectedBrands.value = [];
+	selectedSpecs.value = {};
+	pagination.value.page = 1;
+
+	// Push route query
+	if (catIdOrSlug === "all") {
+		router.push({ path: "/products", query: searchQuery.value ? { search: searchQuery.value } : {} });
+	} else {
+		router.push({ path: "/products", query: { category: catIdOrSlug, ...(searchQuery.value ? { search: searchQuery.value } : {}) } });
+	}
+
+	await fetchBrands();
+	await fetchProducts();
 };
 
 const selectPriceRange = (rangeId) => {
@@ -114,14 +251,17 @@ const selectPriceRange = (rangeId) => {
 	fetchProducts();
 };
 
-const resetFilters = () => {
+const resetFilters = async () => {
 	selectedCategory.value = "all";
 	selectedPrice.value = "all";
 	selectedBrands.value = [];
+	selectedSpecs.value = {};
 	searchQuery.value = "";
 	sortBy.value = "newest";
 	pagination.value.page = 1;
-	fetchProducts();
+	router.push({ path: "/products" });
+	await fetchBrands();
+	await fetchProducts();
 };
 
 const goToPage = (page) => {
@@ -132,7 +272,23 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
+const handleAddToCart = (product) => {
+	cartStore.addItem(
+		{
+			id: product.id,
+			product_id: product.id,
+			name: product.name,
+			slug: product.slug,
+			brand_name: product.brand_name || "",
+			price: Number(product.price),
+			stock_quantity: product.stock_quantity ?? 99,
+			image_url: product.thumbnail || product.images?.[0]?.image_url || "",
+		},
+		1,
+	);
+
+	toast.success(`Đã thêm "${product.name}" vào giỏ hàng!`);
+};
 
 const fetchCategories = async () => {
 	try {
@@ -147,10 +303,22 @@ const fetchCategories = async () => {
 
 const fetchBrands = async () => {
 	try {
-		const res = await api.get("/brands");
+		let url = "/brands";
+		if (selectedCategory.value && selectedCategory.value !== "all") {
+			const activeCat = categories.value.find(
+				(c) =>
+					String(c.id) === String(selectedCategory.value) ||
+					c.slug === selectedCategory.value,
+			);
+			if (activeCat) {
+				url = `/brands/category/${activeCat.id}`;
+			}
+		}
+
+		const res = await api.get(url);
 		brands.value = (res.data?.brands || []).filter((b) => b.status === 1);
 	} catch (error) {
-		console.error("Không thể tải thương hiệu:", error);
+		console.error("Không thể tải thương hiệu theo danh mục:", error);
 	}
 };
 
@@ -205,9 +373,29 @@ const fetchProducts = async () => {
 			? prodContainer
 			: prodContainer?.products || [];
 
-		// Client-side multi-brand filter if multiple brands selected
+		// Multi-brand filter
 		if (selectedBrands.value.length > 1) {
 			list = list.filter((p) => selectedBrands.value.includes(p.brand_id));
+		}
+
+		// Technical specifications filter
+		const activeSpecKeys = Object.keys(selectedSpecs.value);
+		if (activeSpecKeys.length > 0) {
+			list = list.filter((p) => {
+				const specJson = p.specifications ? JSON.stringify(p.specifications) : "";
+				const fullText = (specJson + " " + (p.description || "") + " " + (p.name || "")).toLowerCase();
+				return activeSpecKeys.every((key) => {
+					const opts = selectedSpecs.value[key] || [];
+					if (opts.length === 0) return true;
+					return opts.some((opt) => {
+						const cleanOpt = opt
+							.toLowerCase()
+							.replace(/\(.*?\)/g, "")
+							.trim();
+						return fullText.includes(cleanOpt);
+					});
+				});
+			});
 		}
 
 		products.value = list;
@@ -229,56 +417,49 @@ const fetchProducts = async () => {
 	}
 };
 
-const handleAddToCart = (product) => {
-	cartStore.addItem(
-		{
-			id: product.id,
-			product_id: product.id,
-			name: product.name,
-			slug: product.slug,
-			brand_name: product.brand_name || "",
-			price: Number(product.price),
-			stock_quantity: product.stock_quantity ?? 99,
-			image_url:
-				product.thumbnail ||
-				"https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=600&auto=format&fit=crop",
-		},
-		1,
-	);
-
-	toast.success(`Đã thêm "${product.name}" vào giỏ hàng!`);
-};
-
-// ====================================================
-
 watch(
 	() => route.query,
-	(newQuery) => {
+	async (newQuery) => {
 		if (newQuery.category) {
 			selectedCategory.value = newQuery.category;
+			selectedBrands.value = [];
+			selectedSpecs.value = {};
+			await fetchBrands();
+		} else if (!newQuery.category && selectedCategory.value !== "all") {
+			selectedCategory.value = "all";
+			selectedBrands.value = [];
+			selectedSpecs.value = {};
+			await fetchBrands();
 		}
+
 		if (newQuery.brand) {
 			const matchedBrand = brands.value.find(
 				(b) =>
-					String(b.id) === String(newQuery.brand) || b.slug === newQuery.brand,
+					String(b.id) === String(newQuery.brand) ||
+					b.slug === newQuery.brand,
 			);
 			if (matchedBrand) {
 				selectedBrands.value = [matchedBrand.id];
 			}
 		}
-		if (newQuery.search) {
-			searchQuery.value = newQuery.search;
+
+		if (newQuery.search !== undefined) {
+			searchQuery.value = newQuery.search || "";
 		}
+
 		fetchProducts();
 	},
 );
 
 onMounted(async () => {
-	await Promise.all([fetchCategories(), fetchBrands()]);
+	await fetchCategories();
 
 	if (route.query.category) {
 		selectedCategory.value = route.query.category;
 	}
+
+	await fetchBrands();
+
 	if (route.query.brand) {
 		const matchedBrand = brands.value.find(
 			(b) =>
@@ -289,6 +470,7 @@ onMounted(async () => {
 			selectedBrands.value = [matchedBrand.id];
 		}
 	}
+
 	if (route.query.search) {
 		searchQuery.value = route.query.search;
 	}
@@ -338,39 +520,6 @@ onMounted(async () => {
 						</span>
 					</h1>
 				</div>
-
-				<div
-					class="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar"
-				>
-					<button
-						type="button"
-						@click="selectCategoryFilter('all')"
-						class="px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer shadow-sm"
-						:class="
-							selectedCategory === 'all'
-								? 'bg-brand-red text-white'
-								: 'bg-brand-card hover:bg-brand-card-hover border border-brand-border text-brand-muted hover:text-brand-text'
-						"
-					>
-						Tất cả
-					</button>
-
-					<button
-						v-for="cat in categories"
-						:key="cat.id"
-						type="button"
-						@click="selectCategoryFilter(cat.id)"
-						class="px-3.5 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap transition-all cursor-pointer"
-						:class="
-							String(selectedCategory) === String(cat.id) ||
-							selectedCategory === cat.slug
-								? 'bg-brand-red border-brand-red text-white shadow-sm'
-								: 'bg-brand-card hover:bg-brand-card-hover border-brand-border text-brand-muted hover:text-brand-text'
-						"
-					>
-						{{ cat.name }}
-					</button>
-				</div>
 			</div>
 		</div>
 
@@ -399,6 +548,42 @@ onMounted(async () => {
 				</div>
 
 				<div class="space-y-3">
+					<h4
+						class="text-xs font-bold text-brand-text uppercase tracking-wider"
+					>
+						DANH MỤC
+					</h4>
+					<div class="space-y-1 text-xs">
+						<button
+							type="button"
+							@click="selectCategoryFilter('all')"
+							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
+							:class="
+								selectedCategory === 'all'
+									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
+									: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/30'
+							"
+						>
+							<span>Tất cả sản phẩm</span>
+						</button>
+						<button
+							v-for="cat in categories"
+							:key="cat.id"
+							type="button"
+							@click="selectCategoryFilter(cat.slug)"
+							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
+							:class="
+								selectedCategory === cat.slug || String(selectedCategory) === String(cat.id)
+									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
+									: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/30'
+							"
+						>
+							<span>{{ cat.name }}</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="space-y-3 pt-3 border-t border-brand-border/60">
 					<h4
 						class="text-xs font-bold text-brand-text uppercase tracking-wider"
 					>
@@ -455,6 +640,48 @@ onMounted(async () => {
 									<Check v-if="selectedBrands.includes(b.id)" :size="12" />
 								</span>
 								<span>{{ b.name }}</span>
+							</span>
+						</label>
+					</div>
+				</div>
+
+				<div
+					v-for="specGroup in dynamicSpecsFilters"
+					:key="specGroup.key"
+					class="space-y-3 pt-3 border-t border-brand-border/60"
+				>
+					<h4
+						class="text-xs font-bold text-brand-text uppercase tracking-wider"
+					>
+						{{ specGroup.title }}
+					</h4>
+					<div class="space-y-2 text-xs">
+						<label
+							v-for="opt in specGroup.options"
+							:key="opt"
+							@click.prevent="toggleSpec(specGroup.key, opt)"
+							class="flex items-center justify-between cursor-pointer hover:text-brand-cyan transition-colors"
+							:class="
+								isSpecSelected(specGroup.key, opt)
+									? 'text-brand-text font-semibold'
+									: 'text-brand-muted'
+							"
+						>
+							<span class="flex items-center gap-2">
+								<span
+									class="w-4 h-4 rounded border flex items-center justify-center transition-colors"
+									:class="
+										isSpecSelected(specGroup.key, opt)
+											? 'bg-brand-red border-brand-red text-white'
+											: 'border-brand-border bg-brand-card'
+									"
+								>
+									<Check
+										v-if="isSpecSelected(specGroup.key, opt)"
+										:size="12"
+									/>
+								</span>
+								<span>{{ opt }}</span>
 							</span>
 						</label>
 					</div>
@@ -530,13 +757,18 @@ onMounted(async () => {
 							class="relative aspect-4/3 w-full bg-brand-border/40 overflow-hidden flex items-center justify-center shrink-0"
 						>
 							<img
-								:src="
-									item.thumbnail ||
-									'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=600&auto=format&fit=crop'
-								"
+								v-if="item.thumbnail"
+								:src="item.thumbnail"
 								:alt="item.name"
 								class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 							/>
+							<div
+								v-else
+								class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
+							>
+								<Package :size="28" />
+								<span class="text-[10px] font-medium uppercase tracking-wider">Chưa có ảnh</span>
+							</div>
 							<div
 								class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start"
 							>
@@ -563,7 +795,7 @@ onMounted(async () => {
 									<span class="text-[10px] uppercase font-bold text-brand-cyan">
 										{{ item.category_name }}
 									</span>
-									<span class="text-brand-muted/40">•</span>
+									<span class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"></span>
 									<span class="text-[11px] text-emerald-400 font-medium">
 										Còn {{ item.stock_quantity }}
 									</span>
@@ -578,26 +810,30 @@ onMounted(async () => {
 							</div>
 
 							<div
-								class="flex items-end justify-between gap-2 pt-3 mt-3 border-t border-brand-border/50"
+								class="flex items-end justify-between gap-2 pt-3 mt-3 border-t border-brand-border/60"
 							>
 								<div>
 									<span
-										v-if="Number(item.original_price) > Number(item.price)"
+										v-if="
+											item.original_price &&
+											Number(item.original_price) > Number(item.price)
+										"
 										class="text-xs text-brand-muted/40 line-through block"
 									>
 										{{ formatPrice(item.original_price) }}
 									</span>
 									<span
-										class="text-xl font-black font-display text-brand-red tracking-tight"
+										class="text-lg font-black font-display text-brand-red tracking-tight"
 									>
 										{{ formatPrice(item.price) }}
 									</span>
 								</div>
+
 								<button
 									type="button"
-									@click.stop.prevent="handleAddToCart(item)"
-									class="w-9 h-9 rounded-xl bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white border border-brand-border flex items-center justify-center transition-colors shadow cursor-pointer"
-									title="Thêm vào giỏ"
+									@click="handleAddToCart(item)"
+									class="w-9 h-9 rounded-xl bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white border border-brand-border flex items-center justify-center transition-colors cursor-pointer shadow shrink-0"
+									title="Thêm vào giỏ hàng"
 								>
 									<ShoppingCart :size="16" />
 								</button>
@@ -608,30 +844,28 @@ onMounted(async () => {
 
 				<div
 					v-else
-					class="py-20 text-center space-y-4 max-w-sm mx-auto bg-brand-card rounded-2xl border border-brand-border p-8"
+					class="py-20 text-center space-y-4 bg-brand-card rounded-2xl border border-brand-border p-6 shadow-lg"
 				>
 					<div
-						class="w-20 h-20 mx-auto rounded-3xl bg-brand-border/40 flex items-center justify-center text-brand-muted/40 shadow-inner"
+						class="w-16 h-16 mx-auto rounded-2xl bg-brand-border/40 flex items-center justify-center text-brand-muted/40 shadow-inner"
 					>
-						<PackageX :size="40" class="text-brand-muted/40" />
+						<PackageX :size="32" />
 					</div>
-					<div>
-						<h3
-							class="text-base font-bold font-display uppercase tracking-wider text-brand-text"
-						>
-							Không tìm thấy sản phẩm
+					<div class="space-y-1">
+						<h3 class="font-bold text-base text-brand-text">
+							Không tìm thấy sản phẩm phù hợp
 						</h3>
-						<p class="text-xs text-brand-muted mt-1">
-							Không có sản phẩm nào phù hợp với bộ lọc hiện tại của bạn.
+						<p class="text-xs text-brand-muted max-w-sm mx-auto">
+							Vui lòng thử điều chỉnh lại bộ lọc thương hiệu, thông số hoặc mức giá tìm kiếm của bạn.
 						</p>
 					</div>
 					<button
 						type="button"
 						@click="resetFilters"
-						class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
+						class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white text-xs font-bold transition-all shadow-md cursor-pointer"
 					>
 						<Sparkles :size="14" />
-						<span>Xóa bộ lọc</span>
+						<span>Xóa bộ lọc &amp; Xem tất cả</span>
 					</button>
 				</div>
 
@@ -653,7 +887,7 @@ onMounted(async () => {
 						:key="p"
 						type="button"
 						@click="goToPage(p)"
-						class="w-9 h-9 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+						class="w-9 h-9 rounded-xl text-xs font-bold transition-colors cursor-pointer"
 						:class="
 							pagination.page === p
 								? 'bg-brand-red text-white shadow-md'
@@ -712,6 +946,40 @@ onMounted(async () => {
 
 				<div class="space-y-3">
 					<h4 class="text-xs font-bold text-brand-text uppercase">
+						DANH MỤC
+					</h4>
+					<div class="space-y-1 text-xs">
+						<button
+							type="button"
+							@click="selectCategoryFilter('all')"
+							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
+							:class="
+								selectedCategory === 'all'
+									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
+									: 'text-brand-muted hover:text-brand-text'
+							"
+						>
+							<span>Tất cả sản phẩm</span>
+						</button>
+						<button
+							v-for="cat in categories"
+							:key="cat.id"
+							type="button"
+							@click="selectCategoryFilter(cat.slug)"
+							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
+							:class="
+								selectedCategory === cat.slug || String(selectedCategory) === String(cat.id)
+									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
+									: 'text-brand-muted hover:text-brand-text'
+							"
+						>
+							<span>{{ cat.name }}</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="space-y-3 pt-3 border-t border-brand-border/60">
+					<h4 class="text-xs font-bold text-brand-text uppercase">
 						KHOẢNG GIÁ
 					</h4>
 					<div class="grid grid-cols-1 gap-2 text-xs">
@@ -768,10 +1036,50 @@ onMounted(async () => {
 					</div>
 				</div>
 
+				<div
+					v-for="specGroup in dynamicSpecsFilters"
+					:key="specGroup.key"
+					class="space-y-3 pt-3 border-t border-brand-border/60"
+				>
+					<h4 class="text-xs font-bold text-brand-text uppercase">
+						{{ specGroup.title }}
+					</h4>
+					<div class="space-y-2 text-xs">
+						<label
+							v-for="opt in specGroup.options"
+							:key="opt"
+							@click.prevent="toggleSpec(specGroup.key, opt)"
+							class="flex items-center justify-between cursor-pointer"
+							:class="
+								isSpecSelected(specGroup.key, opt)
+									? 'text-brand-text font-bold'
+									: 'text-brand-muted'
+							"
+						>
+							<span class="flex items-center gap-2">
+								<span
+									class="w-4 h-4 rounded border flex items-center justify-center"
+									:class="
+										isSpecSelected(specGroup.key, opt)
+											? 'bg-brand-red border-brand-red text-white'
+											: 'border-brand-border'
+									"
+								>
+									<Check
+										v-if="isSpecSelected(specGroup.key, opt)"
+										:size="12"
+									/>
+								</span>
+								<span>{{ opt }}</span>
+							</span>
+						</label>
+					</div>
+				</div>
+
 				<button
 					type="button"
 					@click="isMobileFilterOpen = false"
-					class="w-full py-2.5 rounded-xl bg-brand-red text-white font-bold text-xs uppercase tracking-wider shadow-md cursor-pointer"
+					class="w-full py-2.5 rounded-xl bg-brand-red text-white font-bold text-xs uppercase tracking-wider shadow-md cursor-pointer mt-4"
 				>
 					Áp dụng bộ lọc
 				</button>

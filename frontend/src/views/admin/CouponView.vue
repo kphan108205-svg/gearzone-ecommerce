@@ -23,7 +23,6 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const coupons = ref([]);
 const isLoading = ref(false);
@@ -46,7 +45,6 @@ const isDeleting = ref(false);
 
 const copiedCode = ref(null);
 
-// ====================================================
 
 const couponSchema = yup.object({
 	code: yup
@@ -158,7 +156,6 @@ const { value: start_date, errorMessage: startDateError } =
 const { value: end_date, errorMessage: endDateError } = useField("end_date");
 const { value: status } = useField("status");
 
-// ====================================================
 
 const fetchCoupons = async () => {
 	isLoading.value = true;
@@ -255,7 +252,6 @@ const confirmDeleteCoupon = async () => {
 	}
 };
 
-// ====================================================
 
 const toDatetimeLocal = (dateStr) => {
 	if (!dateStr) return "";
@@ -333,7 +329,6 @@ const copyCode = (codeText) => {
 	}, 2000);
 };
 
-// ====================================================
 
 const formatPrice = (val) => {
 	if (val == null) return "0 ₫";
@@ -382,7 +377,6 @@ const getCouponStatusInfo = (coupon) => {
 	};
 };
 
-// ====================================================
 
 const stats = computed(() => {
 	const now = new Date();

@@ -67,8 +67,6 @@ onMounted(() => {
 	});
 });
 
-// ====================================================
-
 const registerSchema = yup.object({
 	name: yup
 		.string()
@@ -127,8 +125,6 @@ const { value: phone, errorMessage: phoneError } = useField("phone");
 const { value: password, errorMessage: passwordError } = useField("password");
 const { value: confirmPassword, errorMessage: confirmPasswordError } =
 	useField("confirmPassword");
-
-// ====================================================
 
 const onRegister = handleSubmit(async (values) => {
 	isSubmitting.value = true;

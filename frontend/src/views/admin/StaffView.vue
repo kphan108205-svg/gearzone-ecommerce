@@ -29,7 +29,6 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const staffs = ref([]);
 const roles = ref([]);
@@ -39,7 +38,6 @@ const showPassword = ref(false);
 
 const currentStaff = ref(JSON.parse(localStorage.getItem("gz_staff") || "{}"));
 
-// ====================================================
 
 const searchQuery = ref("");
 const roleFilter = ref("all");
@@ -172,7 +170,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -438,7 +435,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-// ====================================================
 
 const isLockModalOpen = ref(false);
 const staffToLock = ref(null);
@@ -484,7 +480,6 @@ const confirmToggleLock = async () => {
 	}
 };
 
-// ====================================================
 
 const fetchRoles = async () => {
 	try {
@@ -561,7 +556,6 @@ const onSubmit = handleSubmit(async (values) => {
 	}
 });
 
-// ====================================================
 
 const maxBirthDate = computed(() => new Date().toISOString().split("T")[0]);
 
@@ -877,7 +871,9 @@ onMounted(() => {
 											}}
 										</b>
 									</span>
-									<span class="text-brand-border">•</span>
+									<span
+										class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
+									></span>
 									<span>
 										NS:
 										<b class="text-brand-text">

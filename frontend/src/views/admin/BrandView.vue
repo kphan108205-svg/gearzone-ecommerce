@@ -22,13 +22,11 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const brands = ref([]);
 const isLoading = ref(false);
 const isSubmitting = ref(false);
 
-// ====================================================
 
 const searchQuery = ref("");
 const statusFilter = ref("all");
@@ -77,7 +75,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -174,7 +171,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-// ====================================================
 
 const isDeleteModalOpen = ref(false);
 const brandToDelete = ref(null);
@@ -206,7 +202,6 @@ const confirmDeleteBrand = async () => {
 	}
 };
 
-// ====================================================
 
 const fetchBrands = async () => {
 	isLoading.value = true;
@@ -264,7 +259,6 @@ const onSubmit = handleSubmit(async (values) => {
 	}
 });
 
-// ====================================================
 
 const formatDate = (dateString) => {
 	if (!dateString) return "--";

@@ -22,7 +22,6 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const customers = ref([]);
 const isLoading = ref(false);
@@ -34,7 +33,6 @@ const providerFilter = ref("all");
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
 
-// ====================================================
 
 const filteredCustomers = computed(() => {
 	const query = searchQuery.value.trim().toLowerCase();
@@ -93,7 +91,6 @@ const goToPage = (page) => {
 	}
 };
 
-// ====================================================
 
 const fetchCustomers = async () => {
 	isLoading.value = true;
@@ -108,7 +105,6 @@ const fetchCustomers = async () => {
 	}
 };
 
-// ====================================================
 
 const isDetailModalOpen = ref(false);
 const selectedCustomer = ref(null);
@@ -135,7 +131,6 @@ const closeDetailModal = () => {
 	selectedCustomer.value = null;
 };
 
-// ====================================================
 
 const isLockModalOpen = ref(false);
 const customerToToggle = ref(null);
@@ -178,7 +173,6 @@ const confirmToggleLock = async () => {
 	}
 };
 
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0 ₫";

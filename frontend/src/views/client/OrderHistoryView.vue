@@ -24,8 +24,6 @@ const authStore = useAuthStore();
 const cartStore = useCartStore();
 const toast = useToastStore();
 
-// ====================================================
-
 const orders = ref([]);
 const isLoading = ref(true);
 const activeStatus = ref("all");
@@ -43,14 +41,10 @@ const statusTabs = [
 	{ key: "cancelled", label: "Đã hủy" },
 ];
 
-// ====================================================
-
 const filteredOrders = computed(() => {
 	if (activeStatus.value === "all") return orders.value;
 	return orders.value.filter((o) => o.status === activeStatus.value);
 });
-
-// ====================================================
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -125,8 +119,6 @@ const getStatusBadgeClass = (status) => {
 	}
 };
 
-// ====================================================
-
 const fetchOrders = async () => {
 	isLoading.value = true;
 	try {
@@ -134,7 +126,7 @@ const fetchOrders = async () => {
 		orders.value = res.data?.orders || [];
 	} catch (error) {
 		console.error("Không thể tải danh sách đơn hàng:", error);
-		toast.error(error.message || "Không thể tải danh sách đơn hàng!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
@@ -160,7 +152,7 @@ const confirmCancelOrder = async () => {
 		closeCancelModal();
 		await fetchOrders();
 	} catch (error) {
-		toast.error(error.message || "Không thể hủy đơn hàng!");
+		toast.error(error.message);
 	} finally {
 		isCancelling.value = false;
 	}
@@ -186,8 +178,6 @@ const repurchaseOrder = (order) => {
 	toast.success("Đã thêm các sản phẩm trong đơn vào giỏ hàng!");
 	router.push("/cart");
 };
-
-// ====================================================
 
 onMounted(() => {
 	if (!authStore.isAuthenticated) {
@@ -293,13 +283,17 @@ onMounted(() => {
 							class="w-16 h-16 rounded-xl bg-brand-border/40 overflow-hidden shrink-0 border border-brand-border"
 						>
 							<img
-								:src="
-									item.image_url ||
-									'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=200&auto=format&fit=crop'
-								"
+								v-if="item.image_url"
+								:src="item.image_url"
 								:alt="item.name"
 								class="w-full h-full object-cover"
 							/>
+							<div
+								v-else
+								class="w-full h-full flex items-center justify-center bg-brand-border/20 text-brand-muted/40"
+							>
+								<Package :size="20" />
+							</div>
 						</div>
 						<div class="flex-1 overflow-hidden space-y-1">
 							<span
@@ -311,9 +305,15 @@ onMounted(() => {
 							<h4 class="font-bold text-brand-text truncate">
 								{{ item.name }}
 							</h4>
-							<p class="text-[11px] text-brand-muted">
-								Số lượng: <b class="text-brand-text">{{ item.quantity }}</b> •
-								Đơn giá: {{ formatPrice(item.price) }}
+							<p
+								class="text-[11px] text-brand-muted flex items-center gap-1.5 flex-wrap"
+							>
+								<span>
+									Số lượng:
+									<b class="text-brand-text">{{ item.quantity }}</b>
+								</span>
+								<span class="text-brand-border">|</span>
+								<span>Đơn giá: {{ formatPrice(item.price) }}</span>
 							</p>
 						</div>
 						<div class="text-right shrink-0">
@@ -348,8 +348,9 @@ onMounted(() => {
 									-{{ formatPrice(order.discount_amount) }}
 								</b>
 							</span>
+							<span class="text-brand-border">|</span>
 							<span>
-								• Phí ship:
+								Phí ship:
 								<b
 									:class="
 										Number(order.shipping_fee) === 0

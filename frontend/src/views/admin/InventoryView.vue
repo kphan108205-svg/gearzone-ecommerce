@@ -24,7 +24,6 @@ import {
 
 const toast = useToastStore();
 
-// ====================================================
 
 const receipts = ref([]);
 const suppliers = ref([]);
@@ -35,7 +34,6 @@ const isSubmitting = ref(false);
 const isCancelling = ref(false);
 const isLoadingDetail = ref(false);
 
-// ====================================================
 
 const searchQuery = ref("");
 const supplierFilter = ref("all");
@@ -115,7 +113,6 @@ const activeSuppliers = computed(() =>
 	suppliers.value.filter((s) => s.status === 1),
 );
 
-// ====================================================
 
 const isCreateModalOpen = ref(false);
 
@@ -268,7 +265,6 @@ const handleCreateSubmit = handleSubmit(async (formValues) => {
 	}
 });
 
-// ====================================================
 
 const isDetailModalOpen = ref(false);
 const selectedReceipt = ref(null);
@@ -294,7 +290,6 @@ const closeDetailModal = () => {
 	selectedReceipt.value = null;
 };
 
-// ====================================================
 
 const isCancelModalOpen = ref(false);
 const receiptToCancel = ref(null);
@@ -336,7 +331,6 @@ const handleCancelReceipt = async () => {
 	}
 };
 
-// ====================================================
 
 const fetchReceipts = async () => {
 	isLoading.value = true;
@@ -991,7 +985,9 @@ onMounted(async () => {
 								Mặt hàng:
 								<b class="text-brand-text">{{ fields.length }}</b>
 							</span>
-							<span>•</span>
+							<span
+								class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
+							></span>
 							<span>
 								Tổng số lượng:
 								<b class="text-brand-text">{{ totalReceiptQuantity }}</b>
