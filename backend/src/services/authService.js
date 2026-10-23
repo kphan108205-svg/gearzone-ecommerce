@@ -138,6 +138,117 @@ class AuthService {
 			user,
 		};
 	}
+
+	async getProfile(userId) {
+		const [[user]] = await pool.execute(
+			`
+				SELECT id, name, email, phone, gender, birthday, provider, status, created_at
+				FROM users
+				WHERE id = ?
+			`,
+			[userId],
+		);
+
+		if (!user) {
+			throw new AppError("Không tìm thấy thông tin người dùng!", 404);
+		}
+
+		const [[orderStats]] = await pool.execute(
+			`
+				SELECT 
+					COUNT(id) AS total_orders,
+					COUNT(CASE WHEN status = 'delivered' THEN 1 END) AS delivered_orders,
+					COALESCE(SUM(CASE WHEN status = 'delivered' THEN total_amount ELSE 0 END), 0) AS total_spent
+				FROM orders
+				WHERE user_id = ?
+			`,
+			[userId],
+		);
+
+		const [[wishlistStats]] = await pool.execute(
+			"SELECT COUNT(id) AS wishlist_count FROM wishlists WHERE user_id = ?",
+			[userId],
+		);
+
+		const [[addressStats]] = await pool.execute(
+			"SELECT COUNT(id) AS address_count FROM user_addresses WHERE user_id = ?",
+			[userId],
+		);
+
+		const totalSpent = Number(orderStats?.total_spent || 0);
+
+		return {
+			...user,
+			stats: {
+				total_orders: Number(orderStats?.total_orders || 0),
+				delivered_orders: Number(orderStats?.delivered_orders || 0),
+				total_spent: totalSpent,
+				wishlist_count: Number(wishlistStats?.wishlist_count || 0),
+				address_count: Number(addressStats?.address_count || 0),
+			},
+		};
+	}
+
+	async updateProfile(userId, { name, phone, gender, birthday }) {
+		const [[user]] = await pool.execute("SELECT id FROM users WHERE id = ?", [
+			userId,
+		]);
+
+		if (!user) {
+			throw new AppError("Không tìm thấy thông tin người dùng!", 404);
+		}
+
+		await pool.execute(
+			`
+				UPDATE users
+				SET name = COALESCE(?, name),
+					phone = ?,
+					gender = ?,
+					birthday = ?
+				WHERE id = ?
+			`,
+			[
+				name ? name.trim() : null,
+				phone ? phone.trim() : null,
+				gender || null,
+				birthday || null,
+				userId,
+			],
+		);
+
+		return this.getProfile(userId);
+	}
+
+	async changePassword(userId, { current_password, new_password }) {
+		const [[user]] = await pool.execute(
+			"SELECT id, password, provider FROM users WHERE id = ?",
+			[userId],
+		);
+
+		if (!user) {
+			throw new AppError("Không tìm thấy thông tin người dùng!", 404);
+		}
+
+		if (user.provider === "google" && !user.password) {
+			throw new AppError(
+				"Tài khoản của bạn đăng ký qua Google, không thể đổi mật khẩu cục bộ!",
+				400,
+			);
+		}
+
+		const isMatch = await bcrypt.compare(current_password, user.password);
+		if (!isMatch) {
+			throw new AppError("Mật khẩu hiện tại không chính xác!", 400);
+		}
+
+		const hashedPassword = await bcrypt.hash(new_password, 10);
+		await pool.execute("UPDATE users SET password = ? WHERE id = ?", [
+			hashedPassword,
+			userId,
+		]);
+
+		return true;
+	}
 }
 
 export default new AuthService();

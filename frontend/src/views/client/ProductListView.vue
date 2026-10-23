@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useCartStore } from "../../stores/cart.js";
+import { useWishlistStore } from "../../stores/wishlist.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
@@ -23,6 +24,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const cartStore = useCartStore();
+const wishlistStore = useWishlistStore();
 const toast = useToastStore();
 
 const products = ref([]);
@@ -785,6 +787,22 @@ onMounted(async () => {
 									{{ item.brand_name }}
 								</span>
 							</div>
+
+							<button
+								type="button"
+								@click.prevent.stop="wishlistStore.toggleWishlist(item)"
+								class="w-8 h-8 rounded-full bg-black/50 hover:bg-brand-red backdrop-blur-xs text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer absolute top-2.5 right-2.5"
+								title="Yêu thích"
+							>
+								<Heart
+									:size="15"
+									:class="
+										wishlistStore.isInWishlist(item.id)
+											? 'fill-brand-red text-brand-red'
+											: ''
+									"
+								/>
+							</button>
 						</router-link>
 
 						<div class="p-4 flex flex-col justify-between flex-1">

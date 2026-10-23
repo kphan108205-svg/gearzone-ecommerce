@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
+import { useWishlistStore } from "../../stores/wishlist.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
@@ -31,6 +32,7 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const cartStore = useCartStore();
+const wishlistStore = useWishlistStore();
 const toast = useToastStore();
 
 const product = ref(null);
@@ -44,8 +46,12 @@ const isSubmittingReview = ref(false);
 const activeTab = ref("desc"); // 'desc' | 'specs' | 'reviews'
 const currentImageIndex = ref(0);
 const quantity = ref(1);
-const isWishlisted = ref(false);
 const isReviewFormOpen = ref(false);
+
+const isWishlisted = computed(() => {
+	if (!product.value) return false;
+	return wishlistStore.isInWishlist(product.value.id);
+});
 
 const newReview = ref({
 	rating: 5,
@@ -134,7 +140,9 @@ const changeQty = (diff) => {
 };
 
 const toggleWishlist = () => {
-	isWishlisted.value = !isWishlisted.value;
+	if (product.value) {
+		wishlistStore.toggleWishlist(product.value);
+	}
 };
 
 const toggleReviewForm = () => {

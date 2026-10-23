@@ -2,6 +2,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCartStore } from "../../stores/cart.js";
+import { useWishlistStore } from "../../stores/wishlist.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
@@ -15,11 +16,11 @@ import {
 
 const router = useRouter();
 const cartStore = useCartStore();
+const wishlistStore = useWishlistStore();
 const toast = useToastStore();
 
 const products = ref([]);
 const isLoading = ref(true);
-const wishlistedIds = ref([]);
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
@@ -32,15 +33,6 @@ const calcDiscountPercent = (price, originalPrice) => {
 	const op = Number(originalPrice);
 	const percent = Math.round(((op - p) / op) * 100);
 	return percent > 0 ? `-${percent}%` : null;
-};
-
-const toggleWishlist = (id) => {
-	const idx = wishlistedIds.value.indexOf(id);
-	if (idx === -1) {
-		wishlistedIds.value.push(id);
-	} else {
-		wishlistedIds.value.splice(idx, 1);
-	}
 };
 
 const handleAddToCart = (product) => {
@@ -168,14 +160,14 @@ onMounted(() => {
 
 					<button
 						type="button"
-						@click.prevent.stop="toggleWishlist(item.id)"
+						@click.prevent.stop="wishlistStore.toggleWishlist(item)"
 						class="w-8 h-8 rounded-full bg-black/50 hover:bg-brand-red backdrop-blur-xs text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer absolute top-2.5 right-2.5"
 						title="Yêu thích"
 					>
 						<Heart
 							:size="15"
 							:class="
-								wishlistedIds.includes(item.id)
+								wishlistStore.isInWishlist(item.id)
 									? 'fill-brand-red text-brand-red'
 									: ''
 							"

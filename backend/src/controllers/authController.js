@@ -32,3 +32,32 @@ export const getMe = async (req, res) => {
 		user: req.user,
 	});
 };
+
+export const getProfile = async (req, res) => {
+	const result = await AuthService.getProfile(req.user.id);
+	return ApiResponse.send(res, "Lấy hồ sơ cá nhân thành công!", 200, {
+		profile: result,
+	});
+};
+
+export const updateProfile = async (req, res) => {
+	const { name, phone, gender, birthday } = req.body;
+	const result = await AuthService.updateProfile(req.user.id, {
+		name,
+		phone,
+		gender,
+		birthday,
+	});
+	return ApiResponse.send(res, "Cập nhật hồ sơ cá nhân thành công!", 200, {
+		profile: result,
+	});
+};
+
+export const changePassword = async (req, res) => {
+	const { current_password, new_password } = req.body;
+	await AuthService.changePassword(req.user.id, {
+		current_password,
+		new_password,
+	});
+	return ApiResponse.send(res, "Đổi mật khẩu thành công!", 200);
+};

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useToastStore } from "../../stores/toast.js";
 import { useCartStore } from "../../stores/cart.js";
+import { useWishlistStore } from "../../stores/wishlist.js";
 import api from "../../services/api.js";
 import {
 	Flame,
@@ -33,6 +34,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 const toast = useToastStore();
 const cartStore = useCartStore();
+const wishlistStore = useWishlistStore();
 
 const isCategoryOpen = ref(false);
 const isUserMenuOpen = ref(false);
@@ -105,6 +107,7 @@ watch(
 onMounted(() => {
 	document.addEventListener("click", handleClickOutside);
 	fetchCategories();
+	wishlistStore.fetchWishlist();
 });
 
 onUnmounted(() => {
@@ -214,14 +217,22 @@ onUnmounted(() => {
 				</div>
 
 				<router-link
-					to="/"
-					class="hidden sm:flex relative flex-col items-center gap-0.5 text-brand-muted hover:text-brand-text transition-colors"
-					title="Yêu thích"
+					to="/wishlist"
+					class="hidden sm:flex relative flex-col items-center gap-0.5 text-brand-muted hover:text-brand-text transition-colors p-1"
+					title="Sản phẩm yêu thích"
 				>
 					<div class="relative flex items-center justify-center">
 						<Heart :size="22" />
+						<span
+							v-if="wishlistStore.count > 0"
+							class="absolute -top-1.5 -right-2 bg-pink-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
+						>
+							{{ wishlistStore.count > 99 ? "99+" : wishlistStore.count }}
+						</span>
 					</div>
-					<span class="text-[11px]">Yêu thích</span>
+					<span class="text-[10px] sm:text-[11px] hidden sm:inline">
+						Yêu thích
+					</span>
 				</router-link>
 
 				<router-link
@@ -358,16 +369,9 @@ onUnmounted(() => {
 											{{ getUserInitials(authStore.user?.name) }}
 										</div>
 										<div class="flex-1 overflow-hidden">
-											<div class="flex items-center justify-between">
-												<h4 class="font-bold text-brand-text truncate text-xs">
-													{{ authStore.user?.name }}
-												</h4>
-												<span
-													class="text-[9px] px-1.5 py-0.2 rounded bg-brand-red/15 text-brand-red border border-brand-red/30 font-bold"
-												>
-													VIP 1
-												</span>
-											</div>
+											<h4 class="font-bold text-brand-text truncate text-xs">
+												{{ authStore.user?.name }}
+											</h4>
 											<p class="text-[11px] text-brand-muted truncate mt-0.5">
 												{{ authStore.user?.email }}
 											</p>
@@ -411,6 +415,32 @@ onUnmounted(() => {
 									<ChevronRight
 										:size="14"
 										class="text-brand-muted group-hover:text-brand-cyan transition-colors"
+									/>
+								</router-link>
+
+								<router-link
+									to="/wishlist"
+									@click="isUserMenuOpen = false"
+									class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-brand-border/60 text-brand-text transition-colors group"
+								>
+									<div class="flex items-center gap-2.5">
+										<div
+											class="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center group-hover:bg-pink-500/20 transition-colors"
+										>
+											<Heart :size="15" />
+										</div>
+										<span class="font-medium">Sản phẩm yêu thích</span>
+									</div>
+									<span
+										v-if="wishlistStore.count > 0"
+										class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400 border border-pink-500/30"
+									>
+										{{ wishlistStore.count }}
+									</span>
+									<ChevronRight
+										v-else
+										:size="14"
+										class="text-brand-muted group-hover:text-pink-400 transition-colors"
 									/>
 								</router-link>
 
