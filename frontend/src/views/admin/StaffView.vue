@@ -2,8 +2,8 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	UserCog,
 	UserPlus,
@@ -29,7 +29,6 @@ import {
 
 const toast = useToastStore();
 
-
 const staffs = ref([]);
 const roles = ref([]);
 const isLoading = ref(false);
@@ -37,7 +36,6 @@ const isSubmitting = ref(false);
 const showPassword = ref(false);
 
 const currentStaff = ref(JSON.parse(localStorage.getItem("gz_staff") || "{}"));
-
 
 const searchQuery = ref("");
 const roleFilter = ref("all");
@@ -169,7 +167,6 @@ const goToPage = (page) => {
 		currentPage.value = page;
 	}
 };
-
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -435,7 +432,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-
 const isLockModalOpen = ref(false);
 const staffToLock = ref(null);
 const isLocking = ref(false);
@@ -480,13 +476,12 @@ const confirmToggleLock = async () => {
 	}
 };
 
-
 const fetchRoles = async () => {
 	try {
 		const res = await api.get("/staffs/roles");
 		roles.value = res.data?.roles || [];
 	} catch (error) {
-		console.error("Không thể tải danh sách vai trò:", error.message);
+		console.error("Không thể tải danh sách vai trò:", error);
 	}
 };
 
@@ -555,7 +550,6 @@ const onSubmit = handleSubmit(async (values) => {
 		isSubmitting.value = false;
 	}
 });
-
 
 const maxBirthDate = computed(() => new Date().toISOString().split("T")[0]);
 

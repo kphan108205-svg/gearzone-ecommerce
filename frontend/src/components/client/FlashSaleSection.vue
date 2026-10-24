@@ -32,11 +32,11 @@ const formatPrice = (value) => {
 };
 
 const calcDiscountPercent = (price, originalPrice) => {
-	if (!originalPrice || Number(originalPrice) <= Number(price)) return "-10%";
+	if (!originalPrice || Number(originalPrice) <= Number(price)) return null;
 	const p = Number(price);
 	const op = Number(originalPrice);
 	const percent = Math.round(((op - p) / op) * 100);
-	return percent > 0 ? `-${percent}%` : "-10%";
+	return percent > 0 ? `-${percent}%` : null;
 };
 
 const updateCountdown = () => {
@@ -298,7 +298,7 @@ onUnmounted(() => {
 									class="relative z-10 text-[10px] font-bold text-white flex items-center gap-1 drop-shadow-sm uppercase"
 								>
 									<Zap :size="12" class="shrink-0" />
-									Còn {{ item.stock_quantity || 1 }} suất
+									Còn {{ item.stock_quantity ?? 0 }} suất
 								</span>
 							</div>
 

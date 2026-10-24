@@ -108,6 +108,13 @@ onMounted(() => {
 							{{ mainProduct.name }}
 						</h1>
 						<p
+							v-if="mainProduct.description"
+							class="text-xs sm:text-sm text-brand-muted/80 leading-relaxed mt-3 line-clamp-2"
+						>
+							{{ mainProduct.description.replace(/<[^>]*>/g, "") }}
+						</p>
+						<p
+							v-else
 							class="text-xs sm:text-sm text-brand-muted/80 leading-relaxed mt-3 line-clamp-2"
 						>
 							Sản phẩm phần cứng công nghệ chính hãng với hiệu năng bứt phá, bảo

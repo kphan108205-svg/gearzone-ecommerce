@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	Users,
 	User,
@@ -22,7 +22,6 @@ import {
 
 const toast = useToastStore();
 
-
 const customers = ref([]);
 const isLoading = ref(false);
 
@@ -32,7 +31,6 @@ const providerFilter = ref("all");
 
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
-
 
 const filteredCustomers = computed(() => {
 	const query = searchQuery.value.trim().toLowerCase();
@@ -91,7 +89,6 @@ const goToPage = (page) => {
 	}
 };
 
-
 const fetchCustomers = async () => {
 	isLoading.value = true;
 
@@ -99,12 +96,11 @@ const fetchCustomers = async () => {
 		const res = await api.get("/users");
 		customers.value = res.data?.users || [];
 	} catch (error) {
-		toast.error(error.message || "Không thể tải danh sách khách hàng!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
 };
-
 
 const isDetailModalOpen = ref(false);
 const selectedCustomer = ref(null);
@@ -119,7 +115,7 @@ const openDetailModal = async (customer) => {
 		const res = await api.get(`/users/${customer.id}`);
 		selectedCustomer.value = res.data?.user || customer;
 	} catch (error) {
-		toast.error(error.message || "Không thể tải chi tiết khách hàng!");
+		toast.error(error.message);
 		selectedCustomer.value = customer;
 	} finally {
 		isLoadingDetail.value = false;
@@ -130,7 +126,6 @@ const closeDetailModal = () => {
 	isDetailModalOpen.value = false;
 	selectedCustomer.value = null;
 };
-
 
 const isLockModalOpen = ref(false);
 const customerToToggle = ref(null);
@@ -167,12 +162,11 @@ const confirmToggleLock = async () => {
 			selectedCustomer.value.status = targetStatus;
 		}
 	} catch (error) {
-		toast.error(error.message || "Thao tác không thành công!");
+		toast.error(error.message);
 	} finally {
 		isLocking.value = false;
 	}
 };
-
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0 ₫";

@@ -147,8 +147,8 @@ const confirmCancelOrder = async () => {
 
 	isCancelling.value = true;
 	try {
-		await api.patch(`/orders/${orderToCancel.value.id}/cancel`);
-		toast.success("Hủy đơn hàng thành công!");
+		const res = await api.patch(`/orders/${orderToCancel.value.id}/cancel`);
+		toast.success(res.message);
 		closeCancelModal();
 		await fetchOrders();
 	} catch (error) {

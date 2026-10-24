@@ -238,9 +238,18 @@ const selectCategoryFilter = async (catIdOrSlug) => {
 
 	// Push route query
 	if (catIdOrSlug === "all") {
-		router.push({ path: "/products", query: searchQuery.value ? { search: searchQuery.value } : {} });
+		router.push({
+			path: "/products",
+			query: searchQuery.value ? { search: searchQuery.value } : {},
+		});
 	} else {
-		router.push({ path: "/products", query: { category: catIdOrSlug, ...(searchQuery.value ? { search: searchQuery.value } : {}) } });
+		router.push({
+			path: "/products",
+			query: {
+				category: catIdOrSlug,
+				...(searchQuery.value ? { search: searchQuery.value } : {}),
+			},
+		});
 	}
 
 	await fetchBrands();
@@ -384,8 +393,16 @@ const fetchProducts = async () => {
 		const activeSpecKeys = Object.keys(selectedSpecs.value);
 		if (activeSpecKeys.length > 0) {
 			list = list.filter((p) => {
-				const specJson = p.specifications ? JSON.stringify(p.specifications) : "";
-				const fullText = (specJson + " " + (p.description || "") + " " + (p.name || "")).toLowerCase();
+				const specJson = p.specifications
+					? JSON.stringify(p.specifications)
+					: "";
+				const fullText = (
+					specJson +
+					" " +
+					(p.description || "") +
+					" " +
+					(p.name || "")
+				).toLowerCase();
 				return activeSpecKeys.every((key) => {
 					const opts = selectedSpecs.value[key] || [];
 					if (opts.length === 0) return true;
@@ -413,7 +430,7 @@ const fetchProducts = async () => {
 		}
 	} catch (error) {
 		console.error("Không thể tải danh sách sản phẩm:", error);
-		toast.error(error.message || "Không thể tải danh sách sản phẩm!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
@@ -437,8 +454,7 @@ watch(
 		if (newQuery.brand) {
 			const matchedBrand = brands.value.find(
 				(b) =>
-					String(b.id) === String(newQuery.brand) ||
-					b.slug === newQuery.brand,
+					String(b.id) === String(newQuery.brand) || b.slug === newQuery.brand,
 			);
 			if (matchedBrand) {
 				selectedBrands.value = [matchedBrand.id];
@@ -575,7 +591,8 @@ onMounted(async () => {
 							@click="selectCategoryFilter(cat.slug)"
 							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
 							:class="
-								selectedCategory === cat.slug || String(selectedCategory) === String(cat.id)
+								selectedCategory === cat.slug ||
+								String(selectedCategory) === String(cat.id)
 									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
 									: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/30'
 							"
@@ -678,10 +695,7 @@ onMounted(async () => {
 											: 'border-brand-border bg-brand-card'
 									"
 								>
-									<Check
-										v-if="isSpecSelected(specGroup.key, opt)"
-										:size="12"
-									/>
+									<Check v-if="isSpecSelected(specGroup.key, opt)" :size="12" />
 								</span>
 								<span>{{ opt }}</span>
 							</span>
@@ -769,7 +783,9 @@ onMounted(async () => {
 								class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
 							>
 								<Package :size="28" />
-								<span class="text-[10px] font-medium uppercase tracking-wider">Chưa có ảnh</span>
+								<span class="text-[10px] font-medium uppercase tracking-wider"
+									>Chưa có ảnh</span
+								>
 							</div>
 							<div
 								class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start"
@@ -813,7 +829,9 @@ onMounted(async () => {
 									<span class="text-[10px] uppercase font-bold text-brand-cyan">
 										{{ item.category_name }}
 									</span>
-									<span class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"></span>
+									<span
+										class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
+									></span>
 									<span class="text-[11px] text-emerald-400 font-medium">
 										Còn {{ item.stock_quantity }}
 									</span>
@@ -874,7 +892,8 @@ onMounted(async () => {
 							Không tìm thấy sản phẩm phù hợp
 						</h3>
 						<p class="text-xs text-brand-muted max-w-sm mx-auto">
-							Vui lòng thử điều chỉnh lại bộ lọc thương hiệu, thông số hoặc mức giá tìm kiếm của bạn.
+							Vui lòng thử điều chỉnh lại bộ lọc thương hiệu, thông số hoặc mức
+							giá tìm kiếm của bạn.
 						</p>
 					</div>
 					<button
@@ -963,9 +982,7 @@ onMounted(async () => {
 				</div>
 
 				<div class="space-y-3">
-					<h4 class="text-xs font-bold text-brand-text uppercase">
-						DANH MỤC
-					</h4>
+					<h4 class="text-xs font-bold text-brand-text uppercase">DANH MỤC</h4>
 					<div class="space-y-1 text-xs">
 						<button
 							type="button"
@@ -986,7 +1003,8 @@ onMounted(async () => {
 							@click="selectCategoryFilter(cat.slug)"
 							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
 							:class="
-								selectedCategory === cat.slug || String(selectedCategory) === String(cat.id)
+								selectedCategory === cat.slug ||
+								String(selectedCategory) === String(cat.id)
 									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
 									: 'text-brand-muted hover:text-brand-text'
 							"
@@ -1083,10 +1101,7 @@ onMounted(async () => {
 											: 'border-brand-border'
 									"
 								>
-									<Check
-										v-if="isSpecSelected(specGroup.key, opt)"
-										:size="12"
-									/>
+									<Check v-if="isSpecSelected(specGroup.key, opt)" :size="12" />
 								</span>
 								<span>{{ opt }}</span>
 							</span>

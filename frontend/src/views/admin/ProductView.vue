@@ -2,8 +2,8 @@
 import { ref, onMounted } from "vue";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	Cpu,
 	Plus,
@@ -26,7 +26,6 @@ import RichTextEditor from "../../components/common/RichTextEditor.vue";
 
 const toast = useToastStore();
 
-
 const products = ref([]);
 const categories = ref([]);
 const brands = ref([]);
@@ -38,7 +37,6 @@ const totalItems = ref(0);
 const totalPages = ref(1);
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
-
 
 const searchQuery = ref("");
 const categoryFilter = ref("all");
@@ -66,7 +64,6 @@ const goToPage = (page) => {
 		fetchProducts();
 	}
 };
-
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -350,7 +347,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-
 const fetchCategories = async () => {
 	try {
 		const res = await api.get("/categories");
@@ -501,7 +497,6 @@ const confirmDeleteProduct = async () => {
 		isDeleting.value = false;
 	}
 };
-
 
 const formatPrice = (val) => {
 	if (!val && val !== 0) return "--";

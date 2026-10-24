@@ -48,10 +48,7 @@ const handleGoogleCallback = async (response) => {
 		const redirectPath = route.query.redirect || "/";
 		router.push(redirectPath);
 	} catch (error) {
-		toast.error(
-			error.message ||
-				"Đăng nhập bằng Google không thành công. Vui lòng thử lại!",
-		);
+		toast.error(error.message);
 	} finally {
 		isGoogleLoading.value = false;
 	}

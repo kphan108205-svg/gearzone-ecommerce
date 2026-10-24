@@ -159,7 +159,7 @@ const fetchProfile = async () => {
 		}
 	} catch (error) {
 		console.error("Không thể tải hồ sơ cá nhân:", error);
-		toast.error(error.message || "Không thể tải hồ sơ cá nhân!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
@@ -175,10 +175,10 @@ const onUpdateProfile = handleProfileSubmit(async (values) => {
 			birthday: values.birthday || null,
 		});
 
-		toast.success(res.message || "Cập nhật thông tin thành công!");
+		toast.success(res.message);
 		await fetchProfile();
 	} catch (error) {
-		toast.error(error.message || "Cập nhật thất bại!");
+		toast.error(error.message);
 	} finally {
 		isUpdatingProfile.value = false;
 	}
@@ -192,10 +192,10 @@ const onChangePassword = handlePasswordSubmit(async (values) => {
 			new_password: values.new_password,
 		});
 
-		toast.success(res.message || "Đổi mật khẩu thành công!");
+		toast.success(res.message);
 		resetPasswordForm();
 	} catch (error) {
-		toast.error(error.message || "Đổi mật khẩu thất bại!");
+		toast.error(error.message);
 	} finally {
 		isChangingPassword.value = false;
 	}

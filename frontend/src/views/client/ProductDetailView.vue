@@ -169,7 +169,7 @@ const fetchProduct = async () => {
 		}
 	} catch (error) {
 		console.error("Không thể tải thông tin sản phẩm:", error);
-		toast.error(error.message || "Không tìm thấy sản phẩm!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
@@ -212,14 +212,12 @@ const submitReview = async () => {
 		};
 
 		const res = await api.post("/reviews", payload);
-		toast.success(
-			res.message || "Cảm ơn bạn! Đánh giá đã được đăng thành công.",
-		);
+		toast.success(res.message);
 		newReview.value = { rating: 5, content: "" };
 		isReviewFormOpen.value = false;
 		await fetchReviews(product.value.id);
 	} catch (error) {
-		toast.error(error.message || "Không thể gửi đánh giá. Vui lòng thử lại!");
+		toast.error(error.message);
 	} finally {
 		isSubmittingReview.value = false;
 	}

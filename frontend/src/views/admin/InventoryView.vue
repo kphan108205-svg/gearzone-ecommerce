@@ -2,8 +2,8 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useForm, useField, useFieldArray, Field } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	ClipboardList,
 	Plus,
@@ -24,7 +24,6 @@ import {
 
 const toast = useToastStore();
 
-
 const receipts = ref([]);
 const suppliers = ref([]);
 const products = ref([]);
@@ -33,7 +32,6 @@ const isLoading = ref(false);
 const isSubmitting = ref(false);
 const isCancelling = ref(false);
 const isLoadingDetail = ref(false);
-
 
 const searchQuery = ref("");
 const supplierFilter = ref("all");
@@ -112,7 +110,6 @@ const cancelledReceiptsCount = computed(
 const activeSuppliers = computed(() =>
 	suppliers.value.filter((s) => s.status === 1),
 );
-
 
 const isCreateModalOpen = ref(false);
 
@@ -255,7 +252,7 @@ const handleCreateSubmit = handleSubmit(async (formValues) => {
 		};
 
 		const res = await api.post("/inventory-receipts", payload);
-		toast.success(res.message || "Tạo phiếu nhập kho thành công!");
+		toast.success(res.message);
 		closeCreateModal();
 		await Promise.all([fetchReceipts(), fetchProducts()]);
 	} catch (error) {
@@ -264,7 +261,6 @@ const handleCreateSubmit = handleSubmit(async (formValues) => {
 		isSubmitting.value = false;
 	}
 });
-
 
 const isDetailModalOpen = ref(false);
 const selectedReceipt = ref(null);
@@ -290,7 +286,6 @@ const closeDetailModal = () => {
 	selectedReceipt.value = null;
 };
 
-
 const isCancelModalOpen = ref(false);
 const receiptToCancel = ref(null);
 
@@ -313,7 +308,7 @@ const handleCancelReceipt = async () => {
 		const res = await api.patch(
 			`/inventory-receipts/${receiptToCancel.value.id}/cancel`,
 		);
-		toast.success(res.message || "Hủy phiếu nhập kho thành công!");
+		toast.success(res.message);
 		closeCancelModal();
 
 		if (
@@ -330,7 +325,6 @@ const handleCancelReceipt = async () => {
 		isCancelling.value = false;
 	}
 };
-
 
 const fetchReceipts = async () => {
 	isLoading.value = true;

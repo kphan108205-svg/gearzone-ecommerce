@@ -2,8 +2,8 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	Boxes,
 	Plus,
@@ -22,11 +22,9 @@ import {
 
 const toast = useToastStore();
 
-
 const brands = ref([]);
 const isLoading = ref(false);
 const isSubmitting = ref(false);
-
 
 const searchQuery = ref("");
 const statusFilter = ref("all");
@@ -74,7 +72,6 @@ const goToPage = (page) => {
 		currentPage.value = page;
 	}
 };
-
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -171,7 +168,6 @@ const closeModal = () => {
 	resetForm();
 };
 
-
 const isDeleteModalOpen = ref(false);
 const brandToDelete = ref(null);
 const isDeleting = ref(false);
@@ -201,7 +197,6 @@ const confirmDeleteBrand = async () => {
 		isDeleting.value = false;
 	}
 };
-
 
 const fetchBrands = async () => {
 	isLoading.value = true;
@@ -258,7 +253,6 @@ const onSubmit = handleSubmit(async (values) => {
 		isSubmitting.value = false;
 	}
 });
-
 
 const formatDate = (dateString) => {
 	if (!dateString) return "--";

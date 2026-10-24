@@ -38,7 +38,7 @@ const isAddressLoading = ref(false);
 const saveNewAddressToBook = ref(true);
 
 const paymentMethods = ref([]);
-const selectedPaymentMethodId = ref(1);
+const selectedPaymentMethodId = ref(null);
 const isPaymentMethodsLoading = ref(false);
 
 const isSubmitting = ref(false);

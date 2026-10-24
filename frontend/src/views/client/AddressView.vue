@@ -91,7 +91,7 @@ const fetchAddresses = async () => {
 		const res = await api.get("/addresses");
 		addresses.value = res.data?.addresses || [];
 	} catch (error) {
-		toast.error(error.message || "Không thể tải danh sách địa chỉ!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}

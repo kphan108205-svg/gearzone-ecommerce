@@ -4,37 +4,17 @@ import { ref, computed } from "vue";
 const STORAGE_KEY = "gearzone_cart";
 const COUPON_KEY = "gearzone_coupon";
 
-const defaultInitialItems = [
-	{
-		id: 1,
-		product_id: 1,
-		name: "Laptop Gaming Asus ROG Strix G16 2026 Edition",
-		slug: "laptop-gaming-asus-rog-strix-g16",
-		brand_name: "ASUS ROG",
-		price: 32990000,
-		stock_quantity: 8,
-		quantity: 1,
-		image_url: "https://picsum.photos/800/600",
-	},
-	{
-		id: 2,
-		product_id: 2,
-		name: 'Màn hình Gaming ASUS ROG Swift PG27AQDM 27" OLED 2K',
-		slug: "man-hinh-gaming-asus-rog-swift",
-		brand_name: "ASUS ROG",
-		price: 8990000,
-		stock_quantity: 8,
-		quantity: 2,
-		image_url:
-			"https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?q=80&w=300&auto=format&fit=crop",
-	},
-];
-
 export const useCartStore = defineStore("cart", () => {
 	const storedItems = localStorage.getItem(STORAGE_KEY);
-	const items = ref(
-		storedItems !== null ? JSON.parse(storedItems) : defaultInitialItems,
-	);
+
+	let initialItems = [];
+	try {
+		initialItems = storedItems ? JSON.parse(storedItems) : [];
+	} catch {
+		initialItems = [];
+	}
+
+	const items = ref(initialItems);
 
 	const storedCoupon = localStorage.getItem(COUPON_KEY);
 	const appliedCoupon = ref(storedCoupon ? JSON.parse(storedCoupon) : null);
@@ -123,7 +103,7 @@ export const useCartStore = defineStore("cart", () => {
 					(product.images && product.images.length > 0
 						? product.images.find((img) => img.is_primary)?.image_url ||
 							product.images[0].image_url
-						: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?q=80&w=300&auto=format&fit=crop"),
+						: ""),
 			});
 		}
 

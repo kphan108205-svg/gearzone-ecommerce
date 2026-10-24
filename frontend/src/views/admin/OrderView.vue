@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	ShoppingBag,
 	Search,
@@ -22,7 +22,6 @@ import {
 } from "@lucide/vue";
 
 const toast = useToastStore();
-
 
 const orders = ref([]);
 
@@ -53,7 +52,6 @@ const selectedOrder = ref(null);
 
 const isCancelModalOpen = ref(false);
 const orderToCancel = ref(null);
-
 
 const searchQuery = ref("");
 const activeStatusTab = ref("all");
@@ -126,7 +124,6 @@ const goToPage = (page) => {
 	}
 };
 
-
 const getStatusLabel = (status) => {
 	switch (status) {
 		case "pending":
@@ -196,7 +193,6 @@ const formatDateTime = (dateString) => {
 		year: "numeric",
 	});
 };
-
 
 const fetchOrders = async () => {
 	isLoading.value = true;

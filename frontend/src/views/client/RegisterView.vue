@@ -50,10 +50,7 @@ const handleGoogleCallback = async (response) => {
 
 		router.push("/");
 	} catch (error) {
-		toast.error(
-			error.message ||
-				"Đăng ký bằng Google không thành công. Vui lòng thử lại!",
-		);
+		toast.error(error.message);
 	} finally {
 		isGoogleLoading.value = false;
 	}

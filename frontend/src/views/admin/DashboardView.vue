@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	LayoutDashboard,
 	DollarSign,
@@ -26,7 +26,6 @@ import {
 
 const router = useRouter();
 const toast = useToastStore();
-
 
 const isLoading = ref(true);
 const selectedPeriod = ref("7days");
@@ -64,7 +63,6 @@ const periods = [
 	{ label: "Tất cả", value: "all" },
 ];
 
-
 const fetchDashboardStats = async () => {
 	isLoading.value = true;
 	try {
@@ -73,7 +71,7 @@ const fetchDashboardStats = async () => {
 		});
 		stats.value = res.data || stats.value;
 	} catch (error) {
-		toast.error(error.message || "Không thể tải số liệu bảng điều khiển!");
+		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
 	}
@@ -83,7 +81,6 @@ const setPeriod = (period) => {
 	selectedPeriod.value = period;
 	fetchDashboardStats();
 };
-
 
 const maxRevenue = computed(() => {
 	if (!stats.value.chart || stats.value.chart.length === 0) return 1;
@@ -143,7 +140,6 @@ const orderStatusDistribution = computed(() => {
 		},
 	];
 });
-
 
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0 ₫";

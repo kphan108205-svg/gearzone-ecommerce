@@ -2,8 +2,8 @@
 import { ref, computed, onMounted } from "vue";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
-import { useToastStore } from "../../stores/toast";
-import api from "../../services/api";
+import { useToastStore } from "../../stores/toast.js";
+import api from "../../services/api.js";
 import {
 	Ticket,
 	Plus,
@@ -22,7 +22,6 @@ import {
 } from "@lucide/vue";
 
 const toast = useToastStore();
-
 
 const coupons = ref([]);
 const isLoading = ref(false);
@@ -44,7 +43,6 @@ const couponToDelete = ref(null);
 const isDeleting = ref(false);
 
 const copiedCode = ref(null);
-
 
 const couponSchema = yup.object({
 	code: yup
@@ -156,7 +154,6 @@ const { value: start_date, errorMessage: startDateError } =
 const { value: end_date, errorMessage: endDateError } = useField("end_date");
 const { value: status } = useField("status");
 
-
 const fetchCoupons = async () => {
 	isLoading.value = true;
 
@@ -252,7 +249,6 @@ const confirmDeleteCoupon = async () => {
 	}
 };
 
-
 const toDatetimeLocal = (dateStr) => {
 	if (!dateStr) return "";
 	const d = new Date(dateStr);
@@ -329,7 +325,6 @@ const copyCode = (codeText) => {
 	}, 2000);
 };
 
-
 const formatPrice = (val) => {
 	if (val == null) return "0 ₫";
 	return Number(val).toLocaleString("vi-VN") + " ₫";
@@ -376,7 +371,6 @@ const getCouponStatusInfo = (coupon) => {
 		class: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
 	};
 };
-
 
 const stats = computed(() => {
 	const now = new Date();
