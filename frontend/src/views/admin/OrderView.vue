@@ -15,10 +15,10 @@ import {
 	AlertTriangle,
 	ChevronLeft,
 	ChevronRight,
-	CreditCard,
 	Tag,
 	Loader2,
 	X,
+	ShieldCheck,
 } from "@lucide/vue";
 
 const toast = useToastStore();
@@ -501,17 +501,31 @@ onMounted(() => {
 							</td>
 
 							<td class="py-3.5 px-4 text-center">
-								<span
-									class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-mono text-[10px] font-bold border"
-									:class="
-										order.payment_method_name === 'COD'
-											? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-											: 'bg-brand-cyan/10 text-brand-cyan border-brand-cyan/20'
-									"
-								>
-									<CreditCard :size="11" />
-									{{ order.payment_method_name || "COD" }}
-								</span>
+								<div class="inline-flex flex-col items-center gap-1">
+									<span
+										class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-mono text-[10px] font-bold border"
+										:class="
+											order.payment_method_name === 'COD'
+												? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+												: 'bg-brand-cyan/10 text-brand-cyan border-brand-cyan/20'
+										"
+									>
+										{{ order.payment_method_name || "COD" }}
+									</span>
+									<span
+										v-if="order.payment_status === 'paid'"
+										class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+									>
+										<ShieldCheck :size="10" />
+										Đã thanh toán
+									</span>
+									<span
+										v-else
+										class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-brand-muted/15 text-brand-muted border border-brand-border"
+									>
+										Chưa thanh toán
+									</span>
+								</div>
 							</td>
 
 							<td class="py-3.5 px-4 text-right">
@@ -754,15 +768,36 @@ onMounted(() => {
 							</div>
 
 							<div
-								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2.5"
+								class="bg-[#0b0f19] border border-brand-border/70 rounded-xl p-4 space-y-2"
 							>
 								<span
 									class="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
 								>
 									Thanh toán
 								</span>
-								<p class="text-sm font-bold text-brand-text">
-									{{ selectedOrder.payment_method_name || "COD" }}
+								<div class="flex items-center gap-2 flex-wrap">
+									<span class="text-sm font-bold text-brand-text">
+										{{ selectedOrder.payment_method_name || "COD" }}
+									</span>
+									<span
+										v-if="selectedOrder.payment_status === 'paid'"
+										class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+									>
+										<ShieldCheck :size="11" />
+										Đã thanh toán
+									</span>
+									<span
+										v-else
+										class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-brand-amber/15 text-brand-amber border border-brand-amber/30"
+									>
+										Chưa thanh toán
+									</span>
+								</div>
+								<p
+									v-if="selectedOrder.payos_order_code"
+									class="text-[11px] font-mono text-brand-cyan"
+								>
+									Mã GD: #{{ selectedOrder.payos_order_code }}
 								</p>
 								<p
 									class="text-xs text-brand-muted leading-relaxed line-clamp-2"

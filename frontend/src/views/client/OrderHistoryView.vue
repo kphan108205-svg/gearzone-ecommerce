@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
@@ -17,9 +17,12 @@ import {
 	Loader2,
 	AlertTriangle,
 	X,
+	ShieldCheck,
+	QrCode,
 } from "@lucide/vue";
 
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
 const cartStore = useCartStore();
 const toast = useToastStore();
@@ -158,6 +161,26 @@ const confirmCancelOrder = async () => {
 	}
 };
 
+const isPayingOrderId = ref(null);
+
+const handlePayOrder = async (order) => {
+	isPayingOrderId.value = order.id;
+	try {
+		const res = await api.get(`/payment/order/${order.id}/status`);
+		const checkoutUrl = res.data?.payos?.checkoutUrl;
+		if (checkoutUrl) {
+			window.location.href = checkoutUrl;
+		} else {
+			toast.error("Không thể mở liên kết thanh toán!");
+		}
+	} catch (error) {
+		console.error("Lỗi khi mở thanh toán:", error);
+		toast.error(error.message || "Không thể thực hiện thanh toán!");
+	} finally {
+		isPayingOrderId.value = null;
+	}
+};
+
 const repurchaseOrder = (order) => {
 	if (!order.items || order.items.length === 0) return;
 
@@ -179,13 +202,34 @@ const repurchaseOrder = (order) => {
 	router.push("/cart");
 };
 
-onMounted(() => {
+onMounted(async () => {
 	if (!authStore.isAuthenticated) {
 		toast.error("Vui lòng đăng nhập để xem lịch sử đơn hàng!");
 		router.push({ path: "/login", query: { redirect: "/orders" } });
 		return;
 	}
-	fetchOrders();
+
+	const queryOrderId = route.query.orderId;
+	const isCancel = route.query.cancel === "true";
+
+	if (queryOrderId) {
+		try {
+			const res = await api.get(`/payment/order/${queryOrderId}/status`);
+			if (res.data?.order?.payment_status === "paid") {
+				toast.success(`Đơn hàng #${queryOrderId} đã thanh toán thành công!`);
+			}
+		} catch (err) {
+			console.warn("Không thể đồng bộ trạng thái đơn hàng:", err);
+		}
+		router.replace({ path: "/orders" });
+	} else if (isCancel) {
+		toast.info(
+			"Giao dịch thanh toán chưa hoàn tất. Bạn có thể thanh toán lại bất kỳ lúc nào!",
+		);
+		router.replace({ path: "/orders" });
+	}
+
+	await fetchOrders();
 });
 </script>
 
@@ -325,16 +369,41 @@ onMounted(() => {
 				</div>
 
 				<div
-					class="p-3.5 rounded-xl bg-brand-bg/60 border border-brand-border/60 text-xs space-y-1 text-brand-muted"
+					class="p-3.5 rounded-xl bg-brand-bg/60 border border-brand-border/60 text-xs space-y-1.5 text-brand-muted"
 				>
 					<p>
 						<b class="text-brand-text">Địa chỉ giao:</b>
 						{{ order.shipping_address }}
 					</p>
-					<p>
+					<div class="flex items-center gap-2 flex-wrap">
 						<b class="text-brand-text">Hình thức thanh toán:</b>
-						{{ order.payment_method_name || "Thanh toán khi nhận hàng (COD)" }}
-					</p>
+						<span>
+							{{
+								order.payment_method_name || "Thanh toán khi nhận hàng (COD)"
+							}}
+						</span>
+
+						<span
+							v-if="order.payment_status === 'paid'"
+							class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+						>
+							<ShieldCheck :size="12" />
+							Đã thanh toán
+						</span>
+						<span
+							v-else-if="order.payos_order_code"
+							class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-brand-amber/15 text-brand-amber border border-brand-amber/30"
+						>
+							<Clock :size="12" />
+							Chưa thanh toán (VietQR)
+						</span>
+						<span
+							v-else
+							class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-brand-border/60 text-brand-muted border border-brand-border"
+						>
+							Chưa thanh toán (COD)
+						</span>
+					</div>
 				</div>
 
 				<div
@@ -374,7 +443,28 @@ onMounted(() => {
 						</div>
 					</div>
 
-					<div class="flex items-center gap-2">
+					<div class="flex items-center gap-2 flex-wrap">
+						<button
+							v-if="
+								order.payos_order_code &&
+								order.payment_status === 'unpaid' &&
+								order.status === 'pending'
+							"
+							type="button"
+							:disabled="isPayingOrderId === order.id"
+							@click="handlePayOrder(order)"
+							class="px-3.5 py-2 rounded-xl bg-brand-amber hover:bg-amber-500 text-black text-xs font-bold transition-all shadow-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+						>
+							<Loader2
+								v-if="isPayingOrderId === order.id"
+								:size="14"
+								class="animate-spin"
+							/>
+							<QrCode v-else :size="14" />
+							<span>{{
+								isPayingOrderId === order.id ? "Đang chuyển..." : "Thanh toán"
+							}}</span>
+						</button>
 						<button
 							v-if="order.status === 'pending'"
 							type="button"

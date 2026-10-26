@@ -40,4 +40,10 @@ export const env = {
 	},
 
 	corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+
+	payos: {
+		clientId: process.env.PAYOS_CLIENT_ID ?? "",
+		apiKey: process.env.PAYOS_API_KEY ?? "",
+		checksumKey: process.env.PAYOS_CHECKSUM_KEY ?? "",
+	},
 };

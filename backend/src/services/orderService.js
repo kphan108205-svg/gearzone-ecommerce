@@ -1,6 +1,7 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import CouponService from "./couponService.js";
+import PayosService from "./payosService.js";
 
 class OrderService {
 	async createOrder(
@@ -9,7 +10,7 @@ class OrderService {
 	) {
 		//* Kiểm tra phương thức thanh toán hợp lệ và còn active
 		const [[paymentMethod]] = await pool.execute(
-			"SELECT id FROM payment_methods WHERE id = ? AND status = 1",
+			"SELECT id, name FROM payment_methods WHERE id = ? AND status = 1",
 			[payment_method_id],
 		);
 
@@ -120,6 +121,44 @@ class OrderService {
 				);
 			}
 
+			//* Nếu phương thức thanh toán là chuyển khoản
+			let payosData = null;
+
+			if (Number(payment_method_id) === 2) {
+				const orderCode = Number(
+					String(Date.now()).slice(-6) + String(orderId),
+				);
+
+				const payosRes = await PayosService.createPaymentLink({
+					orderId,
+					orderCode,
+					amount: totalAmount,
+					items: orderItems,
+				});
+
+				await connection.execute(
+					"UPDATE orders SET payos_order_code = ?, payos_payment_link_id = ?, payos_qr_code = ?, payos_account_number = ? WHERE id = ?",
+					[
+						orderCode,
+						payosRes.paymentLinkId,
+						payosRes.qrCode,
+						payosRes.accountNumber,
+						orderId,
+					],
+				);
+
+				payosData = {
+					checkoutUrl: payosRes.checkoutUrl,
+					qrCode: payosRes.qrCode,
+					accountNumber: payosRes.accountNumber,
+					accountName: payosRes.accountName,
+					bin: payosRes.bin,
+					amount: payosRes.amount,
+					description: payosRes.description,
+					orderCode: payosRes.orderCode,
+				};
+			}
+
 			await connection.commit();
 
 			return {
@@ -129,6 +168,10 @@ class OrderService {
 				total_amount: totalAmount,
 				shipping_address,
 				status: "pending",
+				payment_status: "unpaid",
+				payment_method_id,
+				payment_method_name: paymentMethod.name,
+				payos: payosData,
 				items: orderItems,
 			};
 		} catch (error) {
@@ -305,6 +348,9 @@ class OrderService {
 					o.shipping_fee,
 					o.shipping_address,
 					o.status,
+					o.payment_status,
+					o.payos_order_code,
+					o.payos_payment_link_id,
 					o.order_date,
 					o.created_at
 				FROM orders o
@@ -372,6 +418,9 @@ class OrderService {
 					o.shipping_fee,
 					o.shipping_address,
 					o.status,
+					o.payment_status,
+					o.payos_order_code,
+					o.payos_payment_link_id,
 					o.order_date,
 					o.created_at
 				FROM orders o
@@ -474,7 +523,6 @@ class OrderService {
 		else if (sort === "total_desc") orderSql = "ORDER BY o.total_amount DESC";
 		else if (sort === "total_asc") orderSql = "ORDER BY o.total_amount ASC";
 
-		// 1. Get total count for pagination
 		const [[countResult]] = await pool.execute(
 			`
 				SELECT COUNT(*) AS total
@@ -509,6 +557,9 @@ class OrderService {
 				o.delivery_date,
 				o.processed_at,
 				o.status,
+				o.payment_status,
+				o.payos_order_code,
+				o.payos_payment_link_id,
 				o.created_at,
 				o.updated_at,
 				(SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS total_items
@@ -528,7 +579,6 @@ class OrderService {
 			String(offset),
 		]);
 
-		// 3. Status summary counts
 		const [statusRows] = await pool.execute(`
 			SELECT status, COUNT(*) AS count
 			FROM orders
@@ -551,7 +601,6 @@ class OrderService {
 			statusCounts.all += Number(row.count);
 		});
 
-		// 4. Payment methods list for filter
 		const [paymentMethods] = await pool.execute(
 			"SELECT id, name FROM payment_methods WHERE status = 1",
 		);
@@ -595,6 +644,9 @@ class OrderService {
 					o.delivery_date,
 					o.processed_at,
 					o.status,
+					o.payment_status,
+					o.payos_order_code,
+					o.payos_payment_link_id,
 					o.created_at,
 					o.updated_at
 				FROM orders o

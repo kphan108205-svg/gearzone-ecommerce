@@ -278,9 +278,15 @@ const handlePlaceOrder = async () => {
 		const res = await api.post("/orders", orderPayload);
 		toast.success(res.message);
 		cartStore.clearCart();
-		setTimeout(() => {
-			router.push("/orders");
-		}, 1200);
+
+		const createdOrder = res.data?.order;
+
+		if (createdOrder?.payos?.checkoutUrl) {
+			window.location.href = createdOrder.payos.checkoutUrl;
+			return;
+		}
+
+		router.push("/orders");
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
