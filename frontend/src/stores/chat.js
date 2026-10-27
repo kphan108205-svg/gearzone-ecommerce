@@ -16,17 +16,32 @@ export const useChatStore = defineStore("chat", () => {
 	const unreadCount = ref(0);
 	const isAgentTyping = ref(false);
 
+	let activeToken = null;
 	let typingTimer = null;
 
 	const initSocket = () => {
 		const token = localStorage.getItem("gz_token");
-		if (!token) return;
+		if (!token) {
+			disconnectSocket();
+			return;
+		}
 
-		if (socket.value && socket.value.connected) return;
+		// If socket is connected and token has NOT changed, keep it
+		if (socket.value && socket.value.connected && activeToken === token) {
+			return;
+		}
 
+		// Disconnect previous socket if any (e.g. user switch)
 		if (socket.value) {
 			socket.value.disconnect();
+			socket.value = null;
 		}
+
+		activeToken = token;
+		conversation.value = null;
+		messages.value = [];
+		unreadCount.value = 0;
+		isAgentTyping.value = false;
 
 		const s = io(SOCKET_URL, {
 			auth: { token },
@@ -45,11 +60,13 @@ export const useChatStore = defineStore("chat", () => {
 		});
 
 		s.on("receive_message", (msg) => {
+			// Dedup
 			const exists = messages.value.some((m) => m.id === msg.id);
 			if (!exists) {
 				messages.value.push(msg);
 			}
 
+			// If chatbox is closed and message is from staff/system, increase unread
 			if (!isOpen.value && msg.sender_type !== "user") {
 				unreadCount.value++;
 			}
@@ -90,22 +107,28 @@ export const useChatStore = defineStore("chat", () => {
 			socket.value.disconnect();
 			socket.value = null;
 		}
+		activeToken = null;
 		isConnected.value = false;
 		conversation.value = null;
 		messages.value = [];
 		unreadCount.value = 0;
 		isAgentTyping.value = false;
+		isOpen.value = false;
 	};
 
 	const fetchMyMessages = async () => {
 		const token = localStorage.getItem("gz_token");
-		if (!token) return;
+		if (!token) {
+			conversation.value = null;
+			messages.value = [];
+			return;
+		}
 
 		isLoading.value = true;
 		try {
 			const res = await api.get("/chat/my-messages");
 			if (res.data) {
-				conversation.value = res.data.conversation;
+				conversation.value = res.data.conversation || null;
 				messages.value = res.data.messages || [];
 
 				if (conversation.value?.id && socket.value?.connected) {
@@ -131,11 +154,10 @@ export const useChatStore = defineStore("chat", () => {
 					message: trimmed,
 				});
 			} else {
+				// Fallback to REST API
 				const res = await api.post("/chat/send", { message: trimmed });
 				if (res.data?.message) {
-					const exists = messages.value.some(
-						(m) => m.id === res.data.message.id,
-					);
+					const exists = messages.value.some((m) => m.id === res.data.message.id);
 					if (!exists) {
 						messages.value.push(res.data.message);
 					}

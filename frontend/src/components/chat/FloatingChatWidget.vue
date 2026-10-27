@@ -61,11 +61,18 @@ watch(
 	},
 );
 
-onMounted(() => {
-	if (isAuthenticated.value) {
-		chatStore.initSocket();
-	}
-});
+watch(
+	() => authStore.token,
+	(newToken) => {
+		if (newToken) {
+			chatStore.initSocket();
+			chatStore.fetchMyMessages();
+		} else {
+			chatStore.disconnectSocket();
+		}
+	},
+	{ immediate: true },
+);
 
 onUnmounted(() => {
 	if (typingDebounce) clearTimeout(typingDebounce);

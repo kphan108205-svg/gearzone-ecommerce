@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
+import { useChatStore } from "./chat";
 
 export const useAuthStore = defineStore("auth", () => {
 	const token = ref(localStorage.getItem("gz_token") || null);
@@ -15,6 +16,13 @@ export const useAuthStore = defineStore("auth", () => {
 
 		localStorage.setItem("gz_token", userToken);
 		localStorage.setItem("gz_user", JSON.stringify(userData));
+
+		try {
+			const chatStore = useChatStore();
+			chatStore.disconnectSocket();
+			chatStore.initSocket();
+			chatStore.fetchMyMessages();
+		} catch (error) {}
 	};
 
 	const logout = () => {
@@ -23,6 +31,11 @@ export const useAuthStore = defineStore("auth", () => {
 
 		localStorage.removeItem("gz_token");
 		localStorage.removeItem("gz_user");
+
+		try {
+			const chatStore = useChatStore();
+			chatStore.disconnectSocket();
+		} catch (error) {}
 	};
 
 	return {
