@@ -1,16 +1,15 @@
 import { Router } from "express";
 
-import paymentController from "../controllers/paymentController.js";
+import {
+	handlePayosWebhook,
+	getPaymentStatus,
+} from "../controllers/paymentController.js";
 import { authenticateUser } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.post("/payos-webhook", paymentController.handlePayosWebhook);
+router.post("/payos-webhook", handlePayosWebhook);
 
-router.get(
-	"/order/:orderId/status",
-	authenticateUser,
-	paymentController.getPaymentStatus,
-);
+router.get("/order/:orderId/status", authenticateUser, getPaymentStatus);
 
 export default router;
