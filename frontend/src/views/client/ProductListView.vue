@@ -236,7 +236,6 @@ const selectCategoryFilter = async (catIdOrSlug) => {
 	selectedSpecs.value = {};
 	pagination.value.page = 1;
 
-	// Push route query
 	if (catIdOrSlug === "all") {
 		router.push({
 			path: "/products",
@@ -342,13 +341,11 @@ const fetchProducts = async () => {
 			status: 1,
 		};
 
-		// Sort
 		const sortOpt = sortOptions.find((s) => s.id === sortBy.value);
 		if (sortOpt) {
 			params.sort = sortOpt.value;
 		}
 
-		// Category
 		if (selectedCategory.value && selectedCategory.value !== "all") {
 			const cat = categories.value.find(
 				(c) =>
@@ -360,19 +357,16 @@ const fetchProducts = async () => {
 			}
 		}
 
-		// Brand
 		if (selectedBrands.value.length === 1) {
 			params.brand_id = selectedBrands.value[0];
 		}
 
-		// Price Range
 		const range = priceRanges.find((r) => r.id === selectedPrice.value);
 		if (range) {
 			if (range.min !== undefined) params.minPrice = range.min;
 			if (range.max !== undefined) params.maxPrice = range.max;
 		}
 
-		// Search
 		if (searchQuery.value && searchQuery.value.trim()) {
 			params.search = searchQuery.value.trim();
 		}
@@ -384,12 +378,10 @@ const fetchProducts = async () => {
 			? prodContainer
 			: prodContainer?.products || [];
 
-		// Multi-brand filter
 		if (selectedBrands.value.length > 1) {
 			list = list.filter((p) => selectedBrands.value.includes(p.brand_id));
 		}
 
-		// Technical specifications filter
 		const activeSpecKeys = Object.keys(selectedSpecs.value);
 		if (activeSpecKeys.length > 0) {
 			list = list.filter((p) => {

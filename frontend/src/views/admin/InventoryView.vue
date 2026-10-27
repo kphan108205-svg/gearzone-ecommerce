@@ -89,7 +89,6 @@ const goToPage = (page) => {
 	}
 };
 
-// Summary metrics
 const totalReceiptsCount = computed(() => receipts.value.length);
 
 const totalImportValue = computed(() =>
@@ -106,7 +105,6 @@ const cancelledReceiptsCount = computed(
 	() => receipts.value.filter((r) => r.status === 0).length,
 );
 
-// Active suppliers for dropdown
 const activeSuppliers = computed(() =>
 	suppliers.value.filter((s) => s.status === 1),
 );

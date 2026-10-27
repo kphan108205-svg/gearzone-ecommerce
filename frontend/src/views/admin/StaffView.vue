@@ -90,7 +90,6 @@ const activeCount = computed(
 	() => staffs.value.filter((s) => Number(s.status) === 1).length,
 );
 
-// Quyền hạn thao tác
 const canEditStaff = (targetStaff) => {
 	if (!currentStaff.value) return false;
 	if (Number(currentStaff.value.id) === Number(targetStaff.id)) return true;

@@ -176,7 +176,6 @@ class PayosService {
 					(payosRes.status === "CANCELLED" || payosRes.status === "EXPIRED") &&
 					order.status === "pending"
 				) {
-					// Link cũ đã bị hủy hoặc hết hạn -> Tự động sinh link PayOS mới
 					const newOrderCode = Number(
 						String(Date.now()).slice(-6) + String(order.id),
 					);
@@ -203,7 +202,6 @@ class PayosService {
 					order.payos_account_number = newPayosRes.accountNumber;
 					payosInfo = newPayosRes;
 				} else {
-					// Link đang PENDING -> Tự gắn checkoutUrl nếu SDK get() không trả về
 					if (!payosInfo.checkoutUrl && payosRes.id) {
 						payosInfo.checkoutUrl = `https://pay.payos.vn/web/${payosRes.id}`;
 					}
@@ -216,7 +214,6 @@ class PayosService {
 			}
 		}
 
-		// Đính kèm thông tin VietQR chính xác của đơn hàng để hiển thị trực tiếp
 		if (
 			order.payos_order_code &&
 			order.payment_status !== "paid" &&

@@ -226,7 +226,6 @@ class OrderService {
 		await connection.beginTransaction();
 
 		try {
-			// If transitioning to cancelled, restore stock & coupon
 			if (newStatus === "cancelled") {
 				const [items] = await connection.execute(
 					"SELECT product_id, quantity FROM order_items WHERE order_id = ?",
@@ -248,7 +247,6 @@ class OrderService {
 				}
 			}
 
-			// Delivery date update
 			const deliveryDateSql =
 				newStatus === "delivered" ? ", delivery_date = NOW()" : "";
 
@@ -256,9 +254,9 @@ class OrderService {
 				`
 					UPDATE orders 
 					SET status = ?, 
-					    processed_by = ?, 
-					    processed_at = NOW()
-					    ${deliveryDateSql}
+						processed_by = ?, 
+						processed_at = NOW()
+						${deliveryDateSql}
 					WHERE id = ?
 				`,
 				[newStatus, staffId, id],

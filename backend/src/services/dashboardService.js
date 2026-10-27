@@ -22,7 +22,6 @@ class DashboardService {
 			startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
 		}
 
-		// 1. KPI SUMMARY
 		let orderWhere = "";
 		const orderParams = [];
 		if (startDate) {
@@ -70,7 +69,6 @@ class DashboardService {
 			`,
 		);
 
-		// 2. REVENUE & ORDER COUNT OVER TIME (Last 7 or 14 days chart data)
 		const chartDays = period === "30days" || period === "this_month" ? 30 : 7;
 		const chartStartDate = new Date(
 			now.getTime() - chartDays * 24 * 60 * 60 * 1000,
@@ -90,7 +88,6 @@ class DashboardService {
 			[chartStartDate],
 		);
 
-		// 3. TOP 5 BEST-SELLING PRODUCTS
 		const [topProducts] = await pool.execute(
 			`
 				SELECT 
@@ -120,7 +117,6 @@ class DashboardService {
 			`,
 		);
 
-		// 4. LOW STOCK ALERTS (Products with stock <= 10)
 		const [lowStockProducts] = await pool.execute(
 			`
 				SELECT 
@@ -145,7 +141,6 @@ class DashboardService {
 			`,
 		);
 
-		// 5. RECENT ORDERS (5 latest orders)
 		const [recentOrders] = await pool.execute(
 			`
 				SELECT 

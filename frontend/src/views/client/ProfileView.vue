@@ -58,7 +58,6 @@ const getUserInitials = (name) => {
 	return parts[0][0] + parts[parts.length - 1][0].toUpperCase();
 };
 
-// Form Profile
 const profileSchema = yup.object({
 	name: yup
 		.string()
@@ -98,7 +97,6 @@ const { value: phone, errorMessage: phoneError } = useField("phone");
 const { value: gender } = useField("gender");
 const { value: birthday } = useField("birthday");
 
-// Form Password
 const passwordSchema = yup.object({
 	current_password: yup.string().required("Vui lòng nhập mật khẩu hiện tại!"),
 
@@ -148,7 +146,6 @@ const fetchProfile = async () => {
 				},
 			});
 
-			// Cập nhật authStore user
 			authStore.user = {
 				...authStore.user,
 				name: profileData.value.name,
