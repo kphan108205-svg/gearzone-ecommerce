@@ -24,6 +24,7 @@ import OrderView from "../views/admin/OrderView.vue";
 import CouponView from "../views/admin/CouponView.vue";
 import CustomerView from "../views/admin/CustomerView.vue";
 import StaffView from "../views/admin/StaffView.vue";
+import ChatView from "../views/admin/ChatView.vue";
 import AdminLoginView from "../views/admin/LoginView.vue";
 
 const routes = [
@@ -150,6 +151,11 @@ const routes = [
 				path: "staffs",
 				name: "admin-staffs",
 				component: StaffView,
+			},
+			{
+				path: "chat",
+				name: "admin-chat",
+				component: ChatView,
 			},
 		],
 	},

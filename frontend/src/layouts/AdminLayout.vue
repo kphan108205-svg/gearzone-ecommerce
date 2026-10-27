@@ -17,6 +17,7 @@ import {
 	ChevronLeft,
 	ExternalLink,
 	User,
+	MessageSquareText,
 	LogOut,
 } from "@lucide/vue";
 
@@ -38,6 +39,11 @@ const allMenuItems = [
 		icon: ClipboardList,
 	},
 	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
+	{
+		label: "Hỗ trợ trực tuyến",
+		path: "/admin/chat",
+		icon: MessageSquareText,
+	},
 	{ label: "Mã giảm giá", path: "/admin/coupons", icon: Ticket },
 	{ label: "Khách hàng", path: "/admin/customers", icon: Users },
 	{

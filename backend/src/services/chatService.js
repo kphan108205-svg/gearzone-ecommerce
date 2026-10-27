@@ -32,9 +32,11 @@ class ChatService {
 	async getUserMessages(userId) {
 		const [[conversation]] = await pool.execute(
 			`
-				SELECT id, status, agent_id FROM conversations 
-        WHERE user_id = ? AND status IN ('open', 'in_progress') 
-        ORDER BY created_at DESC LIMIT 1
+				SELECT c.id, c.status, c.agent_id, s.full_name AS agent_name
+				FROM conversations c
+				LEFT JOIN staffs s ON c.agent_id = s.id
+				WHERE c.user_id = ? AND c.status IN ('open', 'in_progress') 
+				ORDER BY c.created_at DESC LIMIT 1
 			`,
 			[userId],
 		);
@@ -84,6 +86,7 @@ class ChatService {
 			sender_type: "user",
 			sender_id: userId,
 			message,
+			created_at: new Date().toISOString(),
 		};
 	}
 
@@ -91,12 +94,14 @@ class ChatService {
 	async getAllConversations(status = null) {
 		let query = `
 			SELECT 
-           c.id, c.user_id, u.name AS user_name, u.email AS user_email,
-           c.agent_id, s.full_name AS agent_name,
-           c.status, c.created_at, c.updated_at
-       FROM conversations c
-       JOIN users u ON c.user_id = u.id
-       LEFT JOIN staffs s ON c.agent_id = s.id
+				c.id, c.user_id, u.name AS user_name, u.email AS user_email,
+				c.agent_id, s.full_name AS agent_name,
+				c.status, c.created_at, c.updated_at,
+				(SELECT message FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+				(SELECT created_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_time
+			FROM conversations c
+			JOIN users u ON c.user_id = u.id
+			LEFT JOIN staffs s ON c.agent_id = s.id
 		`;
 
 		const params = [];
@@ -115,7 +120,14 @@ class ChatService {
 
 	async getConversationMessagesForStaff(conversationId) {
 		const [[conversation]] = await pool.execute(
-			"SELECT * FROM conversations WHERE id = ?",
+			`
+				SELECT c.id, c.user_id, u.name AS user_name, u.email AS user_email,
+					c.agent_id, s.full_name AS agent_name, c.status, c.created_at, c.updated_at
+				FROM conversations c
+				JOIN users u ON c.user_id = u.id
+				LEFT JOIN staffs s ON c.agent_id = s.id
+				WHERE c.id = ?
+			`,
 			[conversationId],
 		);
 
@@ -206,6 +218,7 @@ class ChatService {
 			sender_type: "staff",
 			sender_id: staffId,
 			message,
+			created_at: new Date().toISOString(),
 		};
 	}
 

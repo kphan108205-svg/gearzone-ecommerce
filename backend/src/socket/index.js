@@ -46,6 +46,10 @@ export const initSocket = (httpServer) => {
 			`[Socket.io] ${userType} ID đã kết nối (Socket ID: ${socket.id})`,
 		);
 
+		if (user.staffId) {
+			socket.join("staff_room");
+		}
+
 		socket.on("join_conversation", (conversationId) => {
 			const room = `conversation_${conversationId}`;
 			socket.join(room);
@@ -90,8 +94,13 @@ export const initSocket = (httpServer) => {
 				}
 
 				const targetRoom = `conversation_${savedMessage.conversation_id}`;
+				socket.join(targetRoom);
 
 				io.to(targetRoom).emit("receive_message", savedMessage);
+				io.to("staff_room").emit("staff_conversation_updated", {
+					conversationId: savedMessage.conversation_id,
+					message: savedMessage,
+				});
 			} catch (error) {
 				console.error("Lỗi gửi tin nhắn qua socket:", error.message);
 				socket.emit("chat_error", { message: error.message });
