@@ -4,6 +4,7 @@ import { OAuth2Client } from "google-auth-library";
 
 import pool from "../config/database.js";
 import { env } from "../config/env.js";
+import emailService from "./emailService.js";
 import AppError from "../utils/AppError.js";
 
 class AuthService {
@@ -246,6 +247,91 @@ class AuthService {
 			hashedPassword,
 			userId,
 		]);
+
+		return true;
+	}
+
+	async forgotPassword(email) {
+		const [[user]] = await pool.execute(
+			"SELECT id, name, email, password, provider, status FROM users WHERE email = ?",
+			[email],
+		);
+
+		if (!user) {
+			throw new AppError("Không tìm thấy tài khoản với email này!", 404);
+		}
+
+		if (user.status === 0) {
+			throw new AppError(
+				"Tài khoản của bạn đã bị khóa! Vui lòng liên hệ CSKH.",
+				403,
+			);
+		}
+
+		if (user.provider === "google" && !user.password) {
+			throw new AppError(
+				"Tài khoản này được đăng ký qua Google. Vui lòng đăng nhập bằng Google!",
+				400,
+			);
+		}
+
+		const otp = Math.floor(100000 + Math.random() * 900000).toString();
+		const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+		await pool.execute(
+			"UPDATE users SET reset_token = ?, reset_token_expires = ? WHERE id = ?",
+			[otp, expiresAt, user.id],
+		);
+
+		await emailService.sendResetPasswordOtp(user.email, user.name, otp);
+
+		return {
+			email: user.email,
+			expiresInMinutes: 15,
+		};
+	}
+
+	async resetPassword({ email, otp, password }) {
+		const [[user]] = await pool.execute(
+			"SELECT id, email, reset_token, reset_token_expires, status FROM users WHERE email = ?",
+			[email],
+		);
+
+		if (!user) {
+			throw new AppError("Không tìm thấy tài khoản hợp lệ!", 404);
+		}
+
+		if (user.status === 0) {
+			throw new AppError("Tài khoản của bạn đã bị khóa!", 403);
+		}
+
+		if (!user.reset_token || !user.reset_token_expires) {
+			throw new AppError(
+				"Yêu cầu đặt lại mật khẩu không hợp lệ hoặc đã hết hạn!",
+				400,
+			);
+		}
+
+		const now = new Date();
+		const expires = new Date(user.reset_token_expires);
+
+		if (now > expires) {
+			throw new AppError(
+				"Mã OTP đã hết hạn! Vui lòng gửi lại yêu cầu mới.",
+				400,
+			);
+		}
+
+		if (user.reset_token !== otp.trim()) {
+			throw new AppError("Mã xác thực OTP không chính xác!", 400);
+		}
+
+		const hashedPassword = await bcrypt.hash(password, 10);
+
+		await pool.execute(
+			"UPDATE users SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?",
+			[hashedPassword, user.id],
+		);
 
 		return true;
 	}

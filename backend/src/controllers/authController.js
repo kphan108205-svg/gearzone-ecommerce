@@ -3,9 +3,7 @@ import ApiResponse from "../utils/ApiResponse.js";
 
 export const register = async (req, res) => {
 	const { name, email, password, phone } = req.body;
-
 	const result = await AuthService.register({ name, email, password, phone });
-
 	return ApiResponse.send(res, "Đăng ký tài khoản thành công!", 201, {
 		user: result,
 	});
@@ -13,17 +11,13 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
 	const { email, password } = req.body;
-
 	const result = await AuthService.login({ email, password });
-
 	return ApiResponse.send(res, "Đăng nhập tài khoản thành công!", 200, result);
 };
 
 export const googleAuth = async (req, res) => {
 	const { idToken } = req.body;
-
 	const result = await AuthService.googleAuth(idToken);
-
 	return ApiResponse.send(res, "Đăng nhập tài khoản thành công!", 200, result);
 };
 
@@ -60,4 +54,25 @@ export const changePassword = async (req, res) => {
 		new_password,
 	});
 	return ApiResponse.send(res, "Đổi mật khẩu thành công!", 200);
+};
+
+export const forgotPassword = async (req, res) => {
+	const { email } = req.body;
+	const result = await AuthService.forgotPassword(email);
+	return ApiResponse.send(
+		res,
+		"Mã xác thực OTP đã được gửi đến email của bạn!",
+		200,
+		result,
+	);
+};
+
+export const resetPassword = async (req, res) => {
+	const { email, otp, password } = req.body;
+	await AuthService.resetPassword({ email, otp, password });
+	return ApiResponse.send(
+		res,
+		"Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay bây giờ.",
+		200,
+	);
 };

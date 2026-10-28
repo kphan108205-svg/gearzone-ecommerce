@@ -12,6 +12,7 @@ import ProfileView from "../views/client/ProfileView.vue";
 import WishlistView from "../views/client/WishlistView.vue";
 import ClientLoginView from "../views/client/LoginView.vue";
 import ClientRegisterView from "../views/client/RegisterView.vue";
+import ForgotPasswordView from "../views/client/ForgotPasswordView.vue";
 
 import AdminLayout from "../layouts/AdminLayout.vue";
 import DashboardView from "../views/admin/DashboardView.vue";
@@ -92,6 +93,11 @@ const routes = [
 		path: "/register",
 		name: "register",
 		component: ClientRegisterView,
+	},
+	{
+		path: "/forgot-password",
+		name: "forgot-password",
+		component: ForgotPasswordView,
 	},
 	{
 		path: "/admin/login",

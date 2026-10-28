@@ -36,43 +36,59 @@ export const loginValidator = [
 export const googleValidator = [body("idToken").trim().notEmpty(), validate];
 
 export const updateProfileValidator = [
-	body("name")
-		.optional()
-		.trim()
-		.notEmpty()
-		.withMessage("Họ và tên không được để trống!")
-		.isLength({ min: 2, max: 100 })
-		.withMessage("Họ và tên phải từ 2 đến 100 ký tự!"),
+	body("name").optional().trim().notEmpty().isLength({ min: 2, max: 100 }),
 
 	body("phone")
-		.optional({ checkFalsy: true })
+		.optional({ values: "falsy" })
 		.trim()
-		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/)
-		.withMessage("Số điện thoại không hợp lệ!"),
+		.matches(/^(?:0(?:3|5|7|8|9))\d{8}$/),
 
-	body("gender")
-		.optional({ checkFalsy: true })
-		.isIn(["male", "female"])
-		.withMessage("Giới tính phải là Nam hoặc Nữ!"),
+	body("gender").optional({ values: "falsy" }).isIn(["male", "female"]),
 
 	body("birthday")
-		.optional({ checkFalsy: true })
-		.isISO8601()
-		.withMessage("Ngày sinh không đúng định dạng YYYY-MM-DD!"),
+		.optional({ values: "falsy" })
+		.isDate({ format: "YYYY-MM-DD" })
+		.custom((val) => {
+			const dob = new Date(val);
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			if (dob >= today) {
+				return false;
+			}
+			return true;
+		}),
 
 	validate,
 ];
 
 export const changePasswordValidator = [
-	body("current_password")
-		.notEmpty()
-		.withMessage("Mật khẩu hiện tại không được để trống!"),
+	body("current_password").notEmpty(),
 
-	body("new_password")
+	body("new_password").notEmpty().isLength({ min: 6 }),
+
+	validate,
+];
+
+export const forgotPasswordValidator = [
+	body("email")
+		.trim()
 		.notEmpty()
-		.withMessage("Mật khẩu mới không được để trống!")
-		.isLength({ min: 6 })
-		.withMessage("Mật khẩu mới phải chứa ít nhất 6 ký tự!"),
+		.isEmail()
+		.normalizeEmail({ gmail_remove_dots: false }),
+
+	validate,
+];
+
+export const resetPasswordValidator = [
+	body("email")
+		.trim()
+		.notEmpty()
+		.isEmail()
+		.normalizeEmail({ gmail_remove_dots: false }),
+
+	body("otp").trim().notEmpty().isLength({ min: 6, max: 6 }),
+
+	body("password").notEmpty().isLength({ min: 6 }),
 
 	validate,
 ];

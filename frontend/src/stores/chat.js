@@ -26,12 +26,10 @@ export const useChatStore = defineStore("chat", () => {
 			return;
 		}
 
-		// If socket is connected and token has NOT changed, keep it
 		if (socket.value && socket.value.connected && activeToken === token) {
 			return;
 		}
 
-		// Disconnect previous socket if any (e.g. user switch)
 		if (socket.value) {
 			socket.value.disconnect();
 			socket.value = null;
@@ -60,13 +58,11 @@ export const useChatStore = defineStore("chat", () => {
 		});
 
 		s.on("receive_message", (msg) => {
-			// Dedup
 			const exists = messages.value.some((m) => m.id === msg.id);
 			if (!exists) {
 				messages.value.push(msg);
 			}
 
-			// If chatbox is closed and message is from staff/system, increase unread
 			if (!isOpen.value && msg.sender_type !== "user") {
 				unreadCount.value++;
 			}
@@ -154,7 +150,6 @@ export const useChatStore = defineStore("chat", () => {
 					message: trimmed,
 				});
 			} else {
-				// Fallback to REST API
 				const res = await api.post("/chat/send", { message: trimmed });
 				if (res.data?.message) {
 					const exists = messages.value.some((m) => m.id === res.data.message.id);

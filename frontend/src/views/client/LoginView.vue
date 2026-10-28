@@ -178,6 +178,12 @@ const onLogin = handleSubmit(async (values) => {
 							<label class="block text-brand-muted font-medium">
 								Mật khẩu <span class="text-brand-red">*</span>
 							</label>
+							<router-link
+								to="/forgot-password"
+								class="text-[11px] text-brand-red hover:underline transition-colors"
+							>
+								Quên mật khẩu?
+							</router-link>
 						</div>
 						<div class="relative">
 							<Lock
