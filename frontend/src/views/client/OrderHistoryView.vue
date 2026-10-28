@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { initSocket, getSocket } from "../../services/socket.js";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
@@ -29,6 +30,31 @@ const toast = useToastStore();
 
 const orders = ref([]);
 const isLoading = ref(true);
+const highlightedOrderId = ref(null);
+
+const handleOrderStatusUpdated = (data) => {
+	if (!data || !data.orderId) return;
+
+	const target = orders.value.find(
+		(o) => Number(o.id) === Number(data.orderId),
+	);
+	if (target) {
+		target.status = data.status;
+		if (data.paymentStatus) {
+			target.payment_status = data.paymentStatus;
+		}
+
+		// Kích hoạt hiệu ứng nổi bật đơn hàng vừa cập nhật trong 4.5 giây
+		highlightedOrderId.value = Number(data.orderId);
+		setTimeout(() => {
+			if (highlightedOrderId.value === Number(data.orderId)) {
+				highlightedOrderId.value = null;
+			}
+		}, 4500);
+	} else {
+		fetchOrders();
+	}
+};
 const activeStatus = ref("all");
 
 const isCancelModalOpen = ref(false);
@@ -230,6 +256,18 @@ onMounted(async () => {
 	}
 
 	await fetchOrders();
+
+	const s = initSocket();
+	if (s) {
+		s.on("order_status_updated", handleOrderStatusUpdated);
+	}
+});
+
+onUnmounted(() => {
+	const s = getSocket();
+	if (s) {
+		s.off("order_status_updated", handleOrderStatusUpdated);
+	}
 });
 </script>
 
@@ -292,7 +330,12 @@ onMounted(async () => {
 			<div
 				v-for="order in filteredOrders"
 				:key="order.id"
-				class="p-5 rounded-2xl bg-brand-card border border-brand-border space-y-4 shadow-lg transition-all"
+				class="p-5 rounded-2xl bg-brand-card border space-y-4 shadow-lg transition-all duration-500"
+				:class="
+					highlightedOrderId === Number(order.id)
+						? 'border-brand-cyan ring-2 ring-brand-cyan/80 shadow-2xl shadow-brand-cyan/20'
+						: 'border-brand-border'
+				"
 			>
 				<div
 					class="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-brand-border/60 text-xs"
@@ -308,12 +351,22 @@ onMounted(async () => {
 						</span>
 					</div>
 
-					<div
-						class="flex items-center gap-1.5 px-3 py-1 rounded-full border font-bold text-[11px]"
-						:class="getStatusBadgeClass(order.status)"
-					>
-						<component :is="getStatusIcon(order.status)" :size="14" />
-						<span>{{ getStatusLabel(order.status) }}</span>
+					<div class="flex items-center gap-2">
+						<span
+							v-if="highlightedOrderId === Number(order.id)"
+							class="text-[10px] bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/40 px-2.5 py-0.5 rounded-full font-bold animate-pulse flex items-center gap-1 shadow-sm shadow-brand-cyan/20"
+						>
+							<Sparkles :size="11" />
+							<span>Vừa cập nhật</span>
+						</span>
+
+						<div
+							class="flex items-center gap-1.5 px-3 py-1 rounded-full border font-bold text-[11px] transition-all"
+							:class="getStatusBadgeClass(order.status)"
+						>
+							<component :is="getStatusIcon(order.status)" :size="14" />
+							<span>{{ getStatusLabel(order.status) }}</span>
+						</div>
 					</div>
 				</div>
 

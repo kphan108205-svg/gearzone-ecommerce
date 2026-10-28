@@ -1,3 +1,4 @@
+import { getIO } from "../socket/index.js";
 import NotificationService from "./notificationService.js";
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
@@ -214,6 +215,17 @@ class OrderService {
 				console.error("[Notification Error on createOrder]:", notifErr.message);
 			}
 
+			try {
+				const io = getIO();
+				io.to("staff_room").emit("admin_order_created", {
+					orderId,
+					totalAmount,
+					createdAt: new Date(),
+				});
+			} catch (socketErr) {
+				console.warn("[Socket admin_order_created]:", socketErr.message);
+			}
+
 			return {
 				id: orderId,
 				coupon_id: couponId,
@@ -353,6 +365,22 @@ class OrderService {
 			);
 		}
 
+		try {
+			const io = getIO();
+			io.to("user_" + order.user_id).emit("order_status_updated", {
+				orderId: Number(id),
+				status: newStatus,
+				updatedAt: new Date(),
+			});
+			io.to("staff_room").emit("admin_order_updated", {
+				orderId: Number(id),
+				status: newStatus,
+				updatedAt: new Date(),
+			});
+		} catch (socketErr) {
+			console.warn("[Socket order_status_updated]:", socketErr.message);
+		}
+
 		return this.getOrderByIdForAdmin(id);
 	}
 
@@ -423,6 +451,22 @@ class OrderService {
 			});
 		} catch (notifErr) {
 			console.error("[Notification Error on cancelOrder]:", notifErr.message);
+		}
+
+		try {
+			const io = getIO();
+			io.to("user_" + userId).emit("order_status_updated", {
+				orderId: Number(id),
+				status: "cancelled",
+				updatedAt: new Date(),
+			});
+			io.to("staff_room").emit("admin_order_updated", {
+				orderId: Number(id),
+				status: "cancelled",
+				updatedAt: new Date(),
+			});
+		} catch (socketErr) {
+			console.warn("[Socket cancelOrder]:", socketErr.message);
 		}
 
 		return true;

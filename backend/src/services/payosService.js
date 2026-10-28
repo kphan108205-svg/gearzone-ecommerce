@@ -1,3 +1,4 @@
+import { getIO } from "../socket/index.js";
 import { PayOS } from "@payos/node";
 
 import pool from "../config/database.js";
@@ -140,6 +141,24 @@ class PayosService {
 					"[Notification Error on PayOS Webhook]:",
 					notifErr.message,
 				);
+			}
+
+			try {
+				const io = getIO();
+				io.to("user_" + order.user_id).emit("order_status_updated", {
+					orderId: Number(order.id),
+					status: "processing",
+					paymentStatus: "paid",
+					updatedAt: new Date(),
+				});
+				io.to("staff_room").emit("admin_order_updated", {
+					orderId: Number(order.id),
+					status: "processing",
+					paymentStatus: "paid",
+					updatedAt: new Date(),
+				});
+			} catch (socketErr) {
+				console.warn("[Socket PayOS order_status_updated]:", socketErr.message);
 			}
 		}
 		return { isTest: false, found: true, orderId: order.id };

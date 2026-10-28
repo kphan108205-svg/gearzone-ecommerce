@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
+import { initSocket, getSocket } from "../../services/socket.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
@@ -303,8 +304,25 @@ const confirmCancelOrder = async () => {
 	closeCancelModal();
 };
 
+const handleAdminOrderEvent = () => {
+	fetchOrders();
+};
+
 onMounted(() => {
 	fetchOrders();
+	const s = initSocket();
+	if (s) {
+		s.on("admin_order_created", handleAdminOrderEvent);
+		s.on("admin_order_updated", handleAdminOrderEvent);
+	}
+});
+
+onUnmounted(() => {
+	const s = getSocket();
+	if (s) {
+		s.off("admin_order_created", handleAdminOrderEvent);
+		s.off("admin_order_updated", handleAdminOrderEvent);
+	}
 });
 </script>
 
