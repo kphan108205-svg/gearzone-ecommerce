@@ -6,6 +6,7 @@ import { useToastStore } from "../../stores/toast.js";
 import { useCartStore } from "../../stores/cart.js";
 import { useWishlistStore } from "../../stores/wishlist.js";
 import api from "../../services/api.js";
+import NotificationBell from "./NotificationBell.vue";
 import {
 	Flame,
 	Phone,
@@ -257,6 +258,8 @@ onUnmounted(() => {
 						Giỏ hàng
 					</span>
 				</router-link>
+
+				<NotificationBell target="user" variant="client" />
 
 				<div class="relative" ref="userMenuRef">
 					<button

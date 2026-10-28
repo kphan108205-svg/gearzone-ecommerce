@@ -3,6 +3,7 @@ import { PayOS } from "@payos/node";
 import pool from "../config/database.js";
 import { env } from "../config/env.js";
 import AppError from "../utils/AppError.js";
+import NotificationService from "./notificationService.js";
 
 class PayosService {
 	constructor() {
@@ -13,7 +14,6 @@ class PayosService {
 		});
 	}
 
-	//* Tạo liên kết thanh toán PayOS
 	async createPaymentLink({ orderId, orderCode, amount, items = [] }) {
 		try {
 			const description = `GZ DH${orderId}`.slice(0, 25);
@@ -49,7 +49,6 @@ class PayosService {
 		}
 	}
 
-	//* Tra cứu thông tin thanh toán
 	async getPaymentLinkInfo(orderCode) {
 		try {
 			const paymentLinkInfo = await this.payOS.paymentRequests.get(
@@ -69,7 +68,6 @@ class PayosService {
 		}
 	}
 
-	//* Xác thực chữ ký số webhook chống giả mạo
 	async verifyWebhookData(webhookBody) {
 		try {
 			const verifiedData = await this.payOS.webhooks.verify(webhookBody);
@@ -80,7 +78,6 @@ class PayosService {
 		}
 	}
 
-	//* Xử lý nghiệp vụ Webhook nhận tiền (xác thực và cập nhật Database)
 	async processWebhook(webhookBody) {
 		const verifiedData = await this.verifyWebhookData(webhookBody);
 		if (
@@ -117,11 +114,37 @@ class PayosService {
 			console.log(
 				`[PayOS Webhook] Đơn hàng #${order.id} (Mã GD: ${orderCode}) đã thanh toán thành công!`,
 			);
+
+			try {
+				await NotificationService.createNotification({
+					userId: order.user_id,
+					targetType: "user",
+					title: "Thanh toán thành công #" + order.id,
+					content:
+						"Đơn hàng #" +
+						order.id +
+						" của bạn đã thanh toán thành công và đang được chuẩn bị.",
+					type: "order_status",
+					link: "/orders",
+				});
+
+				await NotificationService.createNotification({
+					targetType: "admin",
+					title: "Đơn hàng #" + order.id + " đã thanh toán",
+					content: "Đơn hàng #" + order.id + " đã được thanh toán thành công.",
+					type: "order_status",
+					link: "/admin/orders",
+				});
+			} catch (notifErr) {
+				console.error(
+					"[Notification Error on PayOS Webhook]:",
+					notifErr.message,
+				);
+			}
 		}
 		return { isTest: false, found: true, orderId: order.id };
 	}
 
-	//* Nghiệp vụ lấy trạng thái thanh toán đơn hàng
 	async getOrderPaymentStatus(orderId, userId) {
 		const [[order]] = await pool.execute(
 			`

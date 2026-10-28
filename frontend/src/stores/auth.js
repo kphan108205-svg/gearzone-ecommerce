@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import { useChatStore } from "./chat";
+import { useNotificationStore } from "./notification";
 
 export const useAuthStore = defineStore("auth", () => {
 	const token = ref(localStorage.getItem("gz_token") || null);
@@ -22,6 +23,9 @@ export const useAuthStore = defineStore("auth", () => {
 			chatStore.disconnectSocket();
 			chatStore.initSocket();
 			chatStore.fetchMyMessages();
+
+			const notifStore = useNotificationStore();
+			notifStore.fetchUserUnreadCount();
 		} catch (error) {}
 	};
 
@@ -35,6 +39,9 @@ export const useAuthStore = defineStore("auth", () => {
 		try {
 			const chatStore = useChatStore();
 			chatStore.disconnectSocket();
+
+			const notifStore = useNotificationStore();
+			notifStore.resetUser();
 		} catch (error) {}
 	};
 

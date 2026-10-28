@@ -1,7 +1,9 @@
 <script setup>
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useNotificationStore } from "../stores/notification.js";
 import ToastContainer from "../components/common/ToastContainer.vue";
+import NotificationBell from "../components/common/NotificationBell.vue";
 import {
 	LayoutDashboard,
 	FolderTree,
@@ -66,7 +68,10 @@ const currentRouteTitle = computed(() => {
 	return current ? current.label : "Bảng điều khiển";
 });
 
+const notificationStore = useNotificationStore();
+
 const handleLogout = () => {
+	notificationStore.resetAdmin();
 	localStorage.removeItem("gz_token");
 	localStorage.removeItem("gz_staff");
 	router.push("/admin/login");
@@ -172,7 +177,9 @@ const handleLogout = () => {
 					</span>
 				</div>
 
-				<div class="flex items-center gap-4">
+				<div class="flex items-center gap-3">
+					<NotificationBell target="admin" variant="admin" />
+
 					<div class="flex items-center gap-2.5 text-xs">
 						<div
 							class="w-8 h-8 rounded-xl bg-brand-border/60 flex items-center justify-center text-brand-cyan font-bold"

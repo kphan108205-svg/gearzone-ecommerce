@@ -50,6 +50,10 @@ export const initSocket = (httpServer) => {
 			socket.join("staff_room");
 		}
 
+		if (user.userId) {
+			socket.join('user_' + user.userId);
+		}
+
 		socket.on("join_conversation", (conversationId) => {
 			const room = `conversation_${conversationId}`;
 			socket.join(room);

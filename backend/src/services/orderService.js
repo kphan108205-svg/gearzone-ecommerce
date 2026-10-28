@@ -1,3 +1,4 @@
+import NotificationService from "./notificationService.js";
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import CouponService from "./couponService.js";
@@ -161,6 +162,58 @@ class OrderService {
 
 			await connection.commit();
 
+			try {
+				await NotificationService.createNotification({
+					targetType: "admin",
+					title: "Đơn hàng mới #" + orderId,
+					content:
+						"Khách hàng vừa đặt đơn hàng #" +
+						orderId +
+						" trị giá " +
+						Number(totalAmount).toLocaleString("vi-VN") +
+						"đ.",
+					type: "order_created",
+					link: "/admin/orders",
+				});
+
+				await NotificationService.createNotification({
+					userId,
+					targetType: "user",
+					title: "Đặt hàng thành công #" + orderId,
+					content:
+						"Đơn hàng #" +
+						orderId +
+						" trị giá " +
+						Number(totalAmount).toLocaleString("vi-VN") +
+						"đ đã được tiếp nhận và đang chờ xử lý.",
+					type: "order_created",
+					link: "/orders",
+				});
+
+				for (const item of orderItems) {
+					const [[prod]] = await pool.execute(
+						"SELECT name, stock_quantity FROM products WHERE id = ?",
+						[item.product_id],
+					);
+					if (prod && prod.stock_quantity <= 10) {
+						NotificationService.createNotification({
+							targetType: "admin",
+							title: "Cảnh báo tồn kho thấp",
+							content:
+								'Sản phẩm "' +
+								prod.name +
+								'" hiện chỉ còn ' +
+								prod.stock_quantity +
+								" sản phẩm trong kho!",
+							type: "low_stock",
+							link: "/admin/inventory",
+						}).catch(() => {});
+					}
+				}
+			} catch (notifErr) {
+				console.error("[Notification Error on createOrder]:", notifErr.message);
+			}
+
 			return {
 				id: orderId,
 				coupon_id: couponId,
@@ -270,6 +323,36 @@ class OrderService {
 			connection.release();
 		}
 
+		const statusMap = {
+			pending: "Chờ xử lý",
+			processing: "Đang xử lý / Đóng gói",
+			shipping: "Đang vận chuyển",
+			delivered: "Giao hàng thành công",
+			cancelled: "Đã hủy đơn hàng",
+		};
+		const statusText = statusMap[newStatus] || newStatus;
+
+		try {
+			await NotificationService.createNotification({
+				userId: order.user_id,
+				targetType: "user",
+				title: "Cập nhật đơn hàng #" + id,
+				content:
+					"Đơn hàng #" +
+					id +
+					' của bạn đã chuyển sang trạng thái: "' +
+					statusText +
+					'".',
+				type: "order_status",
+				link: "/orders",
+			});
+		} catch (notifErr) {
+			console.error(
+				"[Notification Error on updateOrderStatus]:",
+				notifErr.message,
+			);
+		}
+
 		return this.getOrderByIdForAdmin(id);
 	}
 
@@ -328,6 +411,18 @@ class OrderService {
 			throw error;
 		} finally {
 			connection.release();
+		}
+
+		try {
+			await NotificationService.createNotification({
+				targetType: "admin",
+				title: "Đơn hàng #" + id + " đã bị hủy",
+				content: "Khách hàng đã hủy đơn hàng #" + id + ".",
+				type: "order_status",
+				link: "/admin/orders",
+			});
+		} catch (notifErr) {
+			console.error("[Notification Error on cancelOrder]:", notifErr.message);
 		}
 
 		return true;
