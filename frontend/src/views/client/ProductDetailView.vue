@@ -26,6 +26,8 @@ import {
 	PackageX,
 	Package,
 	Sparkles,
+	CheckCircle2,
+	LogIn,
 } from "@lucide/vue";
 
 const route = useRoute();
@@ -47,6 +49,8 @@ const activeTab = ref("desc"); // 'desc' | 'specs' | 'reviews'
 const currentImageIndex = ref(0);
 const quantity = ref(1);
 const isReviewFormOpen = ref(false);
+const reviewEligibility = ref(null);
+const isCheckingEligibility = ref(false);
 
 const isWishlisted = computed(() => {
 	if (!product.value) return false;
@@ -165,13 +169,32 @@ const fetchProduct = async () => {
 		quantity.value = 1;
 
 		if (product.value?.id) {
-			await fetchReviews(product.value.id);
+			await Promise.all([
+				fetchReviews(product.value.id),
+				checkReviewEligibility(product.value.id),
+			]);
 		}
 	} catch (error) {
 		console.error("Không thể tải thông tin sản phẩm:", error);
 		toast.error(error.message);
 	} finally {
 		isLoading.value = false;
+	}
+};
+
+const checkReviewEligibility = async (productId) => {
+	if (!authStore.isAuthenticated || !productId) {
+		reviewEligibility.value = null;
+		return;
+	}
+	isCheckingEligibility.value = true;
+	try {
+		const res = await api.get(`/reviews/check-eligibility/${productId}`);
+		reviewEligibility.value = res.data;
+	} catch (error) {
+		reviewEligibility.value = null;
+	} finally {
+		isCheckingEligibility.value = false;
 	}
 };
 
@@ -215,7 +238,10 @@ const submitReview = async () => {
 		toast.success(res.message);
 		newReview.value = { rating: 5, content: "" };
 		isReviewFormOpen.value = false;
-		await fetchReviews(product.value.id);
+		await Promise.all([
+			fetchReviews(product.value.id),
+			checkReviewEligibility(product.value.id),
+		]);
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
@@ -240,6 +266,17 @@ watch(
 	(newSlug) => {
 		if (newSlug) {
 			fetchProduct();
+		}
+	},
+);
+
+watch(
+	() => authStore.isAuthenticated,
+	(isAuth) => {
+		if (isAuth && product.value?.id) {
+			checkReviewEligibility(product.value.id);
+		} else {
+			reviewEligibility.value = null;
 		}
 	},
 );
@@ -774,13 +811,129 @@ onMounted(() => {
 				</div>
 
 				<div
+					v-if="!authStore.isAuthenticated"
+					class="p-6 rounded-2xl bg-brand-card border border-brand-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg"
+				>
+					<div class="flex items-center gap-3">
+						<div
+							class="w-10 h-10 rounded-xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red shrink-0"
+						>
+							<MessageSquare :size="20" />
+						</div>
+						<div>
+							<h4 class="font-bold text-sm text-brand-text">
+								Bạn đã mua và sử dụng sản phẩm này?
+							</h4>
+							<p class="text-xs text-brand-muted">
+								Đăng nhập tài khoản đã mua hàng để chia sẻ trải nghiệm thực tế
+								với cộng đồng GearZone.
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						@click="
+							router.push({
+								path: '/login',
+								query: { redirect: route.fullPath },
+							})
+						"
+						class="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer shrink-0 shadow-md"
+					>
+						<LogIn :size="15" />
+						<span>Đăng nhập để đánh giá</span>
+					</button>
+				</div>
+
+				<div
+					v-else-if="isCheckingEligibility && !reviewEligibility"
+					class="p-5 rounded-2xl bg-brand-card/50 border border-brand-border flex items-center justify-center gap-2 text-xs text-brand-muted"
+				>
+					<Loader2 class="animate-spin text-brand-red" :size="16" />
+					<span>Đang kiểm tra thông tin mua hàng...</span>
+				</div>
+
+				<div
+					v-else-if="reviewEligibility && !reviewEligibility.hasPurchased"
+					class="p-5 rounded-2xl bg-brand-surface/40 border border-brand-border flex items-start sm:items-center gap-3.5 shadow-sm"
+				>
+					<div
+						class="w-9 h-9 rounded-xl bg-brand-cyan/10 border border-brand-cyan/30 flex items-center justify-center text-brand-cyan shrink-0"
+					>
+						<ShieldCheck :size="20" />
+					</div>
+					<div class="flex-1 text-xs">
+						<p class="font-bold text-brand-text text-[13px] mb-0.5">
+							Chỉ khách hàng đã mua mới có thể gửi đánh giá
+						</p>
+					</div>
+				</div>
+
+				<div
+					v-else-if="reviewEligibility?.alreadyReviewed"
+					class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+				>
+					<div class="flex items-start gap-3">
+						<div
+							class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
+						>
+							<CheckCircle2 :size="18" />
+						</div>
+						<div>
+							<div class="flex items-center gap-2 mb-1">
+								<p class="font-bold text-white text-xs">
+									Bạn đã đánh giá sản phẩm này
+								</p>
+								<div class="flex items-center text-brand-amber">
+									<Star
+										v-for="s in 5"
+										:key="s"
+										:size="13"
+										:class="
+											s <= (reviewEligibility.existingReview?.rating || 5)
+												? 'fill-brand-amber text-brand-amber'
+												: 'text-brand-muted'
+										"
+									/>
+								</div>
+							</div>
+							<p
+								v-if="reviewEligibility.existingReview?.content"
+								class="text-xs text-brand-muted italic line-clamp-2"
+							>
+								"{{ reviewEligibility.existingReview.content }}"
+							</p>
+							<p v-else class="text-[11px] text-brand-muted">
+								Cảm ơn bạn đã đóng góp đánh giá quý báu cho GearZone!
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						@click="router.push('/orders')"
+						class="px-3.5 py-1.5 rounded-xl bg-brand-border/60 hover:bg-brand-border text-brand-text hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+					>
+						Xem trong Đơn mua
+					</button>
+				</div>
+
+				<div
+					v-else-if="reviewEligibility?.canReview"
 					class="p-6 rounded-2xl bg-brand-card border border-brand-border space-y-4 shadow-lg"
 				>
 					<div class="flex items-center justify-between">
 						<div>
-							<h4 class="font-bold text-sm text-brand-text">
-								Bạn đã dùng sản phẩm này?
-							</h4>
+							<div class="flex items-center gap-2 mb-1">
+								<span
+									class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+								>
+									<CheckCircle2 :size="11" />
+									Đã mua hàng
+								</span>
+								<h4 class="font-bold text-sm text-brand-text">
+									Bạn đã dùng sản phẩm này?
+								</h4>
+							</div>
 							<p class="text-xs text-brand-muted">
 								Chia sẻ trải nghiệm thực tế để giúp cộng đồng GearZone có góc
 								nhìn tốt nhất.
@@ -789,10 +942,12 @@ onMounted(() => {
 						<button
 							type="button"
 							@click="toggleReviewForm"
-							class="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer shadow-md"
+							class="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer shadow-md shrink-0"
 						>
 							<Edit3 :size="16" />
-							<span>Viết đánh giá ngay</span>
+							<span>
+								{{ isReviewFormOpen ? "Thu gọn" : "Viết đánh giá ngay" }}
+							</span>
 						</button>
 					</div>
 

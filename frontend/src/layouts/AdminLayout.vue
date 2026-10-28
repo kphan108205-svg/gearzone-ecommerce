@@ -12,6 +12,7 @@ import {
 	Truck,
 	ClipboardList,
 	ShoppingBag,
+	Star,
 	Ticket,
 	Users,
 	UserCog,
@@ -41,6 +42,7 @@ const allMenuItems = [
 		icon: ClipboardList,
 	},
 	{ label: "Quản lý Đơn hàng", path: "/admin/orders", icon: ShoppingBag },
+	{ label: "Đánh giá của khách", path: "/admin/reviews", icon: Star },
 	{
 		label: "Hỗ trợ trực tuyến",
 		path: "/admin/chat",

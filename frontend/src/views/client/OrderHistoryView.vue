@@ -5,6 +5,7 @@ import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
+import OrderReviewModal from "../../components/client/OrderReviewModal.vue";
 import api from "../../services/api.js";
 import {
 	Clock,
@@ -56,6 +57,19 @@ const handleOrderStatusUpdated = (data) => {
 	}
 };
 const activeStatus = ref("all");
+
+const isReviewModalOpen = ref(false);
+const orderToReview = ref(null);
+
+const openReviewModal = (order) => {
+	orderToReview.value = order;
+	isReviewModalOpen.value = true;
+};
+
+const closeReviewModal = () => {
+	isReviewModalOpen.value = false;
+	orderToReview.value = null;
+};
 
 const isCancelModalOpen = ref(false);
 const orderToCancel = ref(null);
@@ -543,14 +557,14 @@ onUnmounted(() => {
 							>
 								Mua lại
 							</button>
-							<router-link
-								v-if="order.items && order.items[0]"
-								:to="`/products/${order.items[0].slug}`"
+							<button
+								type="button"
+								@click="openReviewModal(order)"
 								class="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-red-hover text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer flex items-center gap-1.5"
 							>
 								<Star :size="14" />
 								<span>Đánh giá</span>
-							</router-link>
+							</button>
 						</template>
 
 						<button
@@ -656,5 +670,12 @@ onUnmounted(() => {
 				</div>
 			</div>
 		</div>
+
+		<OrderReviewModal
+			:is-open="isReviewModalOpen"
+			:order="orderToReview"
+			@close="closeReviewModal"
+			@reviewed="fetchOrders"
+		/>
 	</div>
 </template>
