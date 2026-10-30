@@ -74,6 +74,17 @@ export const deleteCoupon = async (req, res) => {
 	return ApiResponse.send(res, "Xóa mã giảm giá thành công!", 200);
 };
 
+export const getActiveCoupons = async (req, res) => {
+	const result = await CouponService.getActiveCoupons();
+
+	return ApiResponse.send(
+		res,
+		"Lấy danh sách mã giảm giá khả dụng thành công!",
+		200,
+		{ coupons: result },
+	);
+};
+
 export const getAllCoupons = async (req, res) => {
 	const result = await CouponService.getAllCoupons();
 

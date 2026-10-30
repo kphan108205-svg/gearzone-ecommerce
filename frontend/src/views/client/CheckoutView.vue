@@ -7,6 +7,7 @@ import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
+import CouponSelectModal from "../../components/client/CouponSelectModal.vue";
 import {
 	ArrowLeft,
 	MapPin,
@@ -42,6 +43,20 @@ const selectedPaymentMethodId = ref(null);
 const isPaymentMethodsLoading = ref(false);
 
 const isSubmitting = ref(false);
+const isCouponModalOpen = ref(false);
+
+const handleSelectCouponFromModal = async (coupon) => {
+	try {
+		const res = await api.post("/coupons/apply", {
+			code: coupon.code,
+			subtotal: subtotal.value,
+		});
+		cartStore.applyCoupon(res.data?.coupon);
+		toast.success(res.message);
+	} catch (err) {
+		toast.error(err.message);
+	}
+};
 
 const addressSchema = yup.object({
 	recipient_name: yup
@@ -655,8 +670,31 @@ onMounted(() => {
 								<b class="font-mono">{{ appliedCoupon.code }}</b></span
 							>
 						</div>
-						<span class="font-bold">- {{ formatPrice(discountAmount) }}</span>
+						<div class="flex items-center gap-2">
+							<span class="font-bold">- {{ formatPrice(discountAmount) }}</span>
+							<button
+								type="button"
+								@click="isCouponModalOpen = true"
+								class="text-[11px] font-bold text-brand-cyan hover:underline cursor-pointer ml-1"
+							>
+								Đổi
+							</button>
+						</div>
 					</div>
+					<button
+						v-else
+						type="button"
+						@click="isCouponModalOpen = true"
+						class="w-full py-2.5 px-3 rounded-xl border border-dashed border-brand-red/40 hover:border-brand-red bg-brand-red/5 hover:bg-brand-red/10 text-brand-red text-xs font-bold flex items-center justify-between transition-colors cursor-pointer group"
+					>
+						<div class="flex items-center gap-2">
+							<Ticket :size="15" />
+							<span>Chọn mã giảm giá (Voucher)</span>
+						</div>
+						<span class="text-[11px] text-brand-cyan group-hover:underline">
+							Xem kho voucher
+						</span>
+					</button>
 
 					<div class="space-y-2.5 text-xs border-t border-brand-border/60 pt-4">
 						<div class="flex justify-between items-center text-brand-muted">
@@ -741,5 +779,13 @@ onMounted(() => {
 				</div>
 			</div>
 		</div>
+
+		<CouponSelectModal
+			:is-open="isCouponModalOpen"
+			:subtotal="subtotal"
+			:current-coupon-code="appliedCoupon?.code || ''"
+			@close="isCouponModalOpen = false"
+			@select="handleSelectCouponFromModal"
+		/>
 	</div>
 </template>

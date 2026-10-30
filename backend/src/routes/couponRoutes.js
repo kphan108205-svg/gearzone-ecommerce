@@ -5,6 +5,7 @@ import {
 	updateCoupon,
 	deleteCoupon,
 	getAllCoupons,
+	getActiveCoupons,
 	getCouponById,
 	applyCoupon,
 } from "../controllers/couponController.js";
@@ -22,6 +23,7 @@ import {
 
 const router = Router();
 
+router.get("/active", getActiveCoupons);
 router.post("/apply", authenticateUser, applyCouponValidator, applyCoupon);
 
 router.get(

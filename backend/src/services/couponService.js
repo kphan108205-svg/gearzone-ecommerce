@@ -209,6 +209,33 @@ class CouponService {
 		return coupons;
 	}
 
+	async getActiveCoupons() {
+		const [coupons] = await pool.execute(
+			`
+				SELECT 
+					id,
+					code,
+					description,
+					discount_type,
+					discount_value,
+					min_order_value,
+					max_discount_amount,
+					usage_limit,
+					used_count,
+					start_date,
+					end_date
+				FROM coupons
+				WHERE status = 1
+					AND start_date <= NOW()
+					AND end_date >= NOW()
+					AND (usage_limit = 0 OR used_count < usage_limit)
+				ORDER BY min_order_value ASC, discount_value DESC
+			`,
+		);
+
+		return coupons;
+	}
+
 	async getCouponById(id) {
 		const [[coupon]] = await pool.execute(
 			"SELECT * FROM coupons WHERE id = ?",

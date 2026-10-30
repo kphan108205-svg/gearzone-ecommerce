@@ -5,6 +5,7 @@ import { useAuthStore } from "../../stores/auth.js";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
+import CouponSelectModal from "../../components/client/CouponSelectModal.vue";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -29,6 +30,7 @@ const toast = useToastStore();
 const couponInput = ref("");
 const isApplyingCoupon = ref(false);
 const couponError = ref("");
+const isCouponModalOpen = ref(false);
 
 const cartItems = computed(() => cartStore.items);
 const totalItemsCount = computed(() => cartStore.totalItemsCount);
@@ -100,6 +102,11 @@ const removeCoupon = () => {
 	cartStore.removeCoupon();
 	couponError.value = "";
 	toast.info("Đã hủy áp dụng mã giảm giá.");
+};
+
+const handleSelectCouponFromModal = async (coupon) => {
+	couponInput.value = coupon.code;
+	await applyCoupon();
 };
 
 const proceedToCheckout = () => {
@@ -270,12 +277,22 @@ const proceedToCheckout = () => {
 				<div
 					class="p-5 rounded-2xl bg-brand-card border border-brand-border space-y-3 shadow-lg"
 				>
-					<h3
-						class="font-bold text-xs text-brand-text uppercase tracking-wider flex items-center gap-2"
-					>
-						<Ticket :size="16" class="text-brand-red" />
-						<span>MÃ GIẢM GIÁ (VOUCHER)</span>
-					</h3>
+					<div class="flex items-center justify-between">
+						<h3
+							class="font-bold text-xs text-brand-text uppercase tracking-wider flex items-center gap-2"
+						>
+							<Ticket :size="16" class="text-brand-red" />
+							<span>MÃ GIẢM GIÁ (VOUCHER)</span>
+						</h3>
+						<button
+							type="button"
+							@click="isCouponModalOpen = true"
+							class="text-xs text-brand-cyan hover:underline font-bold flex items-center gap-1 cursor-pointer transition-colors"
+						>
+							<Sparkles :size="13" class="text-brand-amber animate-pulse" />
+							<span>Kho Voucher</span>
+						</button>
+					</div>
 
 					<div class="flex gap-2">
 						<input
@@ -453,5 +470,13 @@ const proceedToCheckout = () => {
 				<span>Khám phá sản phẩm ngay</span>
 			</router-link>
 		</div>
+
+		<CouponSelectModal
+			:is-open="isCouponModalOpen"
+			:subtotal="subtotal"
+			:current-coupon-code="appliedCoupon?.code || ''"
+			@close="isCouponModalOpen = false"
+			@select="handleSelectCouponFromModal"
+		/>
 	</div>
 </template>
