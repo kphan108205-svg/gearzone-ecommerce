@@ -289,25 +289,19 @@ onMounted(() => {
 <template>
 	<div class="space-y-6">
 		<div
-			class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-brand-card/70 p-5 rounded-2xl border border-brand-border/80 shadow-xl backdrop-blur-md"
+			class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-brand-card/50 p-6 rounded-2xl border border-brand-border/80 shadow-lg"
 		>
-			<div class="flex items-center gap-3.5">
-				<div
-					class="w-11 h-11 rounded-xl bg-brand-red/10 border border-brand-red/30 flex items-center justify-center text-brand-red shadow-lg shadow-brand-red/10 shrink-0"
+			<div>
+				<h1
+					class="text-xl sm:text-2xl font-black font-display text-brand-text tracking-wide uppercase flex items-center gap-3"
 				>
-					<LayoutDashboard :size="24" />
-				</div>
-				<div>
-					<h1
-						class="text-xl sm:text-2xl font-black font-display text-brand-text tracking-wide uppercase flex items-center gap-2.5"
-					>
-						<span>BẢNG ĐIỀU KHIỂN QUẢN TRỊ</span>
-					</h1>
-					<p class="text-xs text-brand-muted mt-0.5">
-						Báo cáo doanh thu kinh doanh, phân tích sản phẩm và theo dõi vận
-						hành kho hàng
-					</p>
-				</div>
+					<LayoutDashboard class="text-brand-red" :size="24" />
+					<span>BẢNG ĐIỀU KHIỂN QUẢN TRỊ</span>
+				</h1>
+				<p class="text-xs text-brand-muted mt-1">
+					Báo cáo doanh thu kinh doanh, phân tích sản phẩm và theo dõi vận
+					hành kho hàng
+				</p>
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2">

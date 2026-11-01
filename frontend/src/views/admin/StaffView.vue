@@ -6,7 +6,7 @@ import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
 	UserCog,
-	UserPlus,
+	Plus,
 	ShieldCheck,
 	User,
 	Search,
@@ -579,32 +579,28 @@ onMounted(() => {
 <template>
 	<div class="space-y-6">
 		<div
-			class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-brand-card p-5 sm:p-6 rounded-2xl border border-brand-border shadow-xl"
+			class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-brand-card/50 p-6 rounded-2xl border border-brand-border/80 shadow-lg"
 		>
-			<div class="flex items-center gap-3.5">
-				<div
-					class="w-11 h-11 rounded-xl bg-linear-to-br from-brand-red/20 to-orange-500/10 border border-brand-red/30 flex items-center justify-center text-brand-red shadow-inner"
+			<div>
+				<h1
+					class="text-xl sm:text-2xl font-black font-display text-brand-text tracking-wide uppercase flex items-center gap-3"
 				>
-					<UserCog :size="24" />
-				</div>
-				<div>
-					<h1 class="text-lg sm:text-xl font-bold font-display text-white">
-						Quản Lý Nhân Viên & Phân Quyền
-					</h1>
-					<p class="text-xs text-brand-muted mt-0.5">
-						Quản lý danh sách nhân sự, thông tin liên hệ và phân quyền vai trò
-						trong hệ thống GearZone
-					</p>
-				</div>
+					<UserCog class="text-brand-red" :size="24" />
+					Quản Lý Nhân Viên & Phân Quyền
+				</h1>
+				<p class="text-xs text-brand-muted mt-1">
+					Quản lý danh sách nhân sự, thông tin liên hệ và phân quyền vai trò
+					trong hệ thống GearZone
+				</p>
 			</div>
 
 			<button
 				type="button"
 				@click="openCreateModal"
-				class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-red hover:bg-red-600 text-white font-bold text-xs shadow-lg shadow-brand-red/20 transition-all cursor-pointer active:scale-95"
+				class="flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-red hover:bg-brand-red/90 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg hover:shadow-brand-red/30 cursor-pointer shrink-0"
 			>
-				<UserPlus :size="16" />
-				<span>Thêm Nhân Viên Mới</span>
+				<Plus :size="16" />
+				Thêm Nhân Viên Mới
 			</button>
 		</div>
 
@@ -1289,7 +1285,7 @@ onMounted(() => {
 						<button
 							type="submit"
 							:disabled="isSubmitting"
-							class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-red hover:bg-red-600 text-white font-bold transition-all cursor-pointer shadow-lg shadow-brand-red/20 disabled:opacity-50 active:scale-95"
+							class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red/90 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg hover:shadow-brand-red/30 cursor-pointer disabled:opacity-50 active:scale-95"
 						>
 							<Loader2 v-if="isSubmitting" class="animate-spin" :size="16" />
 							<span>

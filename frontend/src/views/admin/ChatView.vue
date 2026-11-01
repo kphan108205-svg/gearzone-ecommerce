@@ -679,7 +679,7 @@ onUnmounted(() => {
 							type="button"
 							@click="handleCloseConversation"
 							:disabled="isClosing"
-							class="px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-brand-red text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+							class="px-3 py-1.5 rounded-xl bg-brand-red/10 hover:bg-brand-red/20 border border-brand-red/30 text-brand-red text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
 						>
 							<XCircle :size="14" />
 							{{ isClosing ? "Đang đóng..." : "Đóng cuộc trò chuyện" }}
@@ -839,7 +839,7 @@ onUnmounted(() => {
 						<button
 							type="submit"
 							:disabled="!replyInput.trim() || isSending"
-							class="h-12 px-5 rounded-xl bg-brand-red hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-brand-red/20 cursor-pointer shrink-0"
+							class="h-12 px-5 rounded-xl bg-brand-red hover:bg-brand-red/90 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg hover:shadow-brand-red/30 cursor-pointer shrink-0"
 						>
 							<div
 								v-if="isSending"
