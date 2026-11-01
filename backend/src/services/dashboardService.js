@@ -69,25 +69,95 @@ class DashboardService {
 			`,
 		);
 
-		const chartDays = period === "30days" || period === "this_month" ? 30 : 7;
-		const chartStartDate = new Date(
-			now.getTime() - chartDays * 24 * 60 * 60 * 1000,
-		);
-
-		const [chartRows] = await pool.execute(
+		//* Biểu đồ tổng doanh thu theo ngày (14 ngày gần nhất)
+		const [dayRows] = await pool.execute(
 			`
 				SELECT 
+					DATE_FORMAT(order_date, '%d/%m') AS label,
 					DATE_FORMAT(order_date, '%Y-%m-%d') AS date,
 					COUNT(id) AS order_count,
 					COALESCE(SUM(CASE WHEN status != 'cancelled' THEN total_amount ELSE 0 END), 0) AS revenue
 				FROM orders
-				WHERE order_date >= ?
-				GROUP BY DATE_FORMAT(order_date, '%Y-%m-%d')
+				WHERE order_date >= DATE_SUB(NOW(), INTERVAL 14 DAY)
+				GROUP BY DATE_FORMAT(order_date, '%Y-%m-%d'), label
 				ORDER BY date ASC
 			`,
-			[chartStartDate],
 		);
 
+		//* Biểu đồ tổng doanh thu theo tuần (8 tuần gần nhất)
+		const [weekRows] = await pool.execute(
+			`
+				SELECT 
+					CONCAT('Tuần ', WEEK(order_date, 1)) AS label,
+					YEARWEEK(order_date, 1) AS yw,
+					COUNT(id) AS order_count,
+					COALESCE(SUM(CASE WHEN status != 'cancelled' THEN total_amount ELSE 0 END), 0) AS revenue
+				FROM orders
+				WHERE order_date >= DATE_SUB(NOW(), INTERVAL 8 WEEK)
+				GROUP BY yw, label
+				ORDER BY yw ASC
+			`,
+		);
+
+		//* Biểu đồ tổng doanh thu theo tháng (12 tháng gần nhất)
+		const [monthRows] = await pool.execute(
+			`
+				SELECT 
+					DATE_FORMAT(order_date, 'T%m/%y') AS label,
+					DATE_FORMAT(order_date, '%Y-%m') AS ym,
+					COUNT(id) AS order_count,
+					COALESCE(SUM(CASE WHEN status != 'cancelled' THEN total_amount ELSE 0 END), 0) AS revenue
+				FROM orders
+				WHERE order_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+				GROUP BY ym, label
+				ORDER BY ym ASC
+			`,
+		);
+
+		//* Helper function lấy top doanh thu theo sản phẩm
+		const fetchProductRevenueByDays = async (intervalDays) => {
+			const [rows] = await pool.execute(
+				`
+					SELECT 
+						p.id,
+						p.name,
+						p.price,
+						c.name AS category_name,
+						COALESCE(SUM(oi.quantity), 0) AS total_sold,
+						COALESCE(SUM(oi.quantity * oi.price), 0) AS revenue
+					FROM order_items oi
+					JOIN orders o ON oi.order_id = o.id
+					JOIN products p ON oi.product_id = p.id
+					LEFT JOIN categories c ON p.category_id = c.id
+					WHERE o.status != 'cancelled' AND o.order_date >= DATE_SUB(NOW(), INTERVAL ? DAY)
+					GROUP BY p.id
+					ORDER BY revenue DESC
+					LIMIT 5
+				`,
+				[intervalDays],
+			);
+
+			const totalRev =
+				rows.reduce((sum, r) => sum + Number(r.revenue || 0), 0) || 1;
+			return rows.map((r) => ({
+				id: r.id,
+				name: r.name,
+				price: Number(r.price || 0),
+				category_name: r.category_name,
+				total_sold: Number(r.total_sold || 0),
+				revenue: Number(r.revenue || 0),
+				percent: Math.min(
+					100,
+					Math.round((Number(r.revenue || 0) / totalRev) * 100),
+				),
+			}));
+		};
+
+		const prodRevDay = await fetchProductRevenueByDays(7);
+		const prodRevWeek = await fetchProductRevenueByDays(30);
+		const prodRevMonth = await fetchProductRevenueByDays(180);
+
+		//* Top 5 sản phẩm bán chạy nhất tổng thể
 		const [topProducts] = await pool.execute(
 			`
 				SELECT 
@@ -117,6 +187,7 @@ class DashboardService {
 			`,
 		);
 
+		//* Sản phẩm sắp hết hàng (tồn kho <= 10)
 		const [lowStockProducts] = await pool.execute(
 			`
 				SELECT 
@@ -141,6 +212,7 @@ class DashboardService {
 			`,
 		);
 
+		//* 5 Đơn hàng gần đây nhất
 		const [recentOrders] = await pool.execute(
 			`
 				SELECT 
@@ -176,8 +248,34 @@ class DashboardService {
 				low_stock_count: Number(productKpi?.low_stock_count || 0),
 				out_of_stock_count: Number(productKpi?.out_of_stock_count || 0),
 			},
-			chart: chartRows.map((r) => ({
+			revenue_by_period: {
+				day: dayRows.map((r) => ({
+					label: r.label,
+					date: r.date,
+					order_count: Number(r.order_count || 0),
+					revenue: Number(r.revenue || 0),
+				})),
+				week: weekRows.map((r) => ({
+					label: r.label,
+					yw: r.yw,
+					order_count: Number(r.order_count || 0),
+					revenue: Number(r.revenue || 0),
+				})),
+				month: monthRows.map((r) => ({
+					label: r.label,
+					ym: r.ym,
+					order_count: Number(r.order_count || 0),
+					revenue: Number(r.revenue || 0),
+				})),
+			},
+			product_revenue_by_period: {
+				day: prodRevDay,
+				week: prodRevWeek,
+				month: prodRevMonth,
+			},
+			chart: dayRows.map((r) => ({
 				date: r.date,
+				label: r.label,
 				order_count: Number(r.order_count || 0),
 				revenue: Number(r.revenue || 0),
 			})),
