@@ -20,7 +20,9 @@ export const useChatStore = defineStore("chat", () => {
 	let typingTimer = null;
 
 	const initSocket = () => {
-		const token = localStorage.getItem("gz_token");
+		const token =
+			localStorage.getItem("gz_client_token") ||
+			localStorage.getItem("gz_token");
 		if (!token) {
 			disconnectSocket();
 			return;
@@ -113,7 +115,9 @@ export const useChatStore = defineStore("chat", () => {
 	};
 
 	const fetchMyMessages = async () => {
-		const token = localStorage.getItem("gz_token");
+		const token =
+			localStorage.getItem("gz_client_token") ||
+			localStorage.getItem("gz_token");
 		if (!token) {
 			conversation.value = null;
 			messages.value = [];
@@ -152,7 +156,9 @@ export const useChatStore = defineStore("chat", () => {
 			} else {
 				const res = await api.post("/chat/send", { message: trimmed });
 				if (res.data?.message) {
-					const exists = messages.value.some((m) => m.id === res.data.message.id);
+					const exists = messages.value.some(
+						(m) => m.id === res.data.message.id,
+					);
 					if (!exists) {
 						messages.value.push(res.data.message);
 					}

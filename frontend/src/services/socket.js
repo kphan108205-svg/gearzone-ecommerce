@@ -8,7 +8,14 @@ let currentToken = null;
 export const getSocket = () => socketInstance;
 
 export const initSocket = (token) => {
-	const authToken = token || localStorage.getItem("gz_token");
+	const authToken =
+		token ||
+		(typeof window !== "undefined" &&
+		window.location.pathname.startsWith("/admin")
+			? localStorage.getItem("gz_admin_token") ||
+				localStorage.getItem("gz_token")
+			: localStorage.getItem("gz_client_token") ||
+				localStorage.getItem("gz_token"));
 
 	if (!authToken) {
 		disconnectSocket();

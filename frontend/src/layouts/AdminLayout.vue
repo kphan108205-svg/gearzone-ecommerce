@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useNotificationStore } from "../stores/notification.js";
 import ToastContainer from "../components/common/ToastContainer.vue";
@@ -74,10 +74,26 @@ const notificationStore = useNotificationStore();
 
 const handleLogout = () => {
 	notificationStore.resetAdmin();
+	localStorage.removeItem("gz_admin_token");
 	localStorage.removeItem("gz_token");
 	localStorage.removeItem("gz_staff");
 	router.push("/admin/login");
 };
+
+onMounted(() => {
+	const staff = JSON.parse(localStorage.getItem("gz_staff") || "null");
+	const token =
+		localStorage.getItem("gz_admin_token") || localStorage.getItem("gz_token");
+	if (
+		!staff ||
+		!token ||
+		!["staff", "admin", "super_admin"].includes(staff.role_name)
+	) {
+		localStorage.removeItem("gz_admin_token");
+		localStorage.removeItem("gz_staff");
+		router.replace("/");
+	}
+});
 </script>
 
 <template>

@@ -7,10 +7,25 @@ const api = axios.create({
 	},
 });
 
-//* Tự động gắn token vào header nếu người dùng đã đăng nhập
+//* Tự động gắn token vào header theo ngữ cảnh
 api.interceptors.request.use(
 	(config) => {
-		const token = localStorage.getItem("gz_token");
+		const isAdminContext =
+			config.url?.startsWith("/admin") ||
+			config.url?.startsWith("admin") ||
+			(typeof window !== "undefined" &&
+				window.location.pathname.startsWith("/admin"));
+
+		let token = null;
+		if (isAdminContext) {
+			token =
+				localStorage.getItem("gz_admin_token") ||
+				localStorage.getItem("gz_token");
+		} else {
+			token =
+				localStorage.getItem("gz_client_token") ||
+				localStorage.getItem("gz_token");
+		}
 
 		if (token) {
 			config.headers.Authorization = `Bearer ${token}`;
@@ -25,6 +40,26 @@ api.interceptors.request.use(
 api.interceptors.response.use(
 	(response) => response.data,
 	(error) => {
+		const status = error.response?.status;
+
+		if (status === 401 && typeof window !== "undefined") {
+			const currentPath = window.location.pathname;
+
+			if (currentPath.startsWith("/admin") && currentPath !== "/admin/login") {
+				localStorage.removeItem("gz_admin_token");
+				localStorage.removeItem("gz_staff");
+				window.location.href = "/admin/login?session_expired=1";
+			} else if (
+				["/checkout", "/orders", "/profile", "/wishlist"].some((p) =>
+					currentPath.startsWith(p),
+				)
+			) {
+				localStorage.removeItem("gz_client_token");
+				localStorage.removeItem("gz_user");
+				window.location.href = "/login?session_expired=1";
+			}
+		}
+
 		const message =
 			error.response?.data?.message ||
 			(error.code === "ERR_NETWORK" || !error.response

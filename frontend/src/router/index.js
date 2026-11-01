@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { useToastStore } from "../stores/toast.js";
 
 import ClientLayout from "../layouts/ClientLayout.vue";
 import HomeView from "../views/client/HomeView.vue";
@@ -58,21 +59,25 @@ const routes = [
 				path: "checkout",
 				name: "checkout",
 				component: CheckoutView,
+				meta: { requiresCustomer: true },
 			},
 			{
 				path: "orders",
 				name: "orders",
 				component: OrderHistoryView,
+				meta: { requiresCustomer: true },
 			},
 			{
 				path: "profile",
 				name: "profile",
 				component: ProfileView,
+				meta: { requiresCustomer: true },
 			},
 			{
 				path: "profile/addresses",
 				name: "profile-addresses",
 				component: AddressView,
+				meta: { requiresCustomer: true },
 			},
 			{
 				path: "addresses",
@@ -82,6 +87,7 @@ const routes = [
 				path: "wishlist",
 				name: "wishlist",
 				component: WishlistView,
+				meta: { requiresCustomer: true },
 			},
 		],
 	},
@@ -89,25 +95,30 @@ const routes = [
 		path: "/login",
 		name: "login",
 		component: ClientLoginView,
+		meta: { guestOnly: true },
 	},
 	{
 		path: "/register",
 		name: "register",
 		component: ClientRegisterView,
+		meta: { guestOnly: true },
 	},
 	{
 		path: "/forgot-password",
 		name: "forgot-password",
 		component: ForgotPasswordView,
+		meta: { guestOnly: true },
 	},
 	{
 		path: "/admin/login",
 		name: "admin-login",
 		component: AdminLoginView,
+		meta: { adminGuestOnly: true },
 	},
 	{
 		path: "/admin",
 		component: AdminLayout,
+		meta: { requiresStaff: true },
 		children: [
 			{
 				path: "",
@@ -163,6 +174,7 @@ const routes = [
 				path: "staffs",
 				name: "admin-staffs",
 				component: StaffView,
+				meta: { roles: ["admin", "super_admin"] },
 			},
 			{
 				path: "chat",
@@ -179,6 +191,82 @@ const router = createRouter({
 	scrollBehavior() {
 		return { top: 0 };
 	},
+});
+
+router.beforeEach((to, from, next) => {
+	let toast = null;
+	try {
+		toast = useToastStore();
+	} catch {
+		toast = null;
+	}
+
+	const adminToken =
+		localStorage.getItem("gz_admin_token") || localStorage.getItem("gz_token");
+	let staffData = null;
+	try {
+		staffData = JSON.parse(localStorage.getItem("gz_staff") || "null");
+	} catch {
+		staffData = null;
+	}
+	const isStaffAuth =
+		!!adminToken &&
+		!!staffData?.id &&
+		["staff", "admin", "super_admin"].includes(staffData?.role_name);
+
+	const clientToken =
+		localStorage.getItem("gz_client_token") || localStorage.getItem("gz_token");
+	let userData = null;
+	try {
+		userData = JSON.parse(localStorage.getItem("gz_user") || "null");
+	} catch {
+		userData = null;
+	}
+	const isCustomerAuth = !!clientToken && !!userData?.id;
+
+	//* Nhóm Route Admin
+	if (to.matched.some((record) => record.meta.requiresStaff)) {
+		if (!isStaffAuth) {
+			return next({ path: "/" });
+		}
+
+		const requiredRoles = to.meta.roles;
+		if (requiredRoles && !requiredRoles.includes(staffData.role_name)) {
+			return next({ path: "/admin" });
+		}
+
+		return next();
+	}
+
+	//* Trang đăng nhập Quản Trị
+	if (to.matched.some((record) => record.meta.adminGuestOnly)) {
+		if (isStaffAuth) {
+			return next({ path: "/admin" });
+		}
+		return next();
+	}
+
+	//*  Nhóm Route Khách Hàng yêu cầu đăng nhập
+	if (to.matched.some((record) => record.meta.requiresCustomer)) {
+		if (!isCustomerAuth) {
+			toast?.warning("Vui lòng đăng nhập để tiếp tục!");
+			return next({
+				path: "/login",
+				query: { redirect: to.fullPath },
+			});
+		}
+		return next();
+	}
+
+	//* Trang đăng nhập / đăng ký Khách hàng
+	if (to.matched.some((record) => record.meta.guestOnly)) {
+		if (isCustomerAuth) {
+			return next({ path: "/" });
+		}
+		return next();
+	}
+
+	return next();
 });
 
 export default router;

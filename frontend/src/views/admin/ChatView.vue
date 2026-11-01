@@ -86,7 +86,8 @@ const scrollToBottom = async (smooth = true) => {
 };
 
 const initSocket = () => {
-	const token = localStorage.getItem("gz_token");
+	const token =
+		localStorage.getItem("gz_admin_token") || localStorage.getItem("gz_token");
 	if (!token) return;
 
 	socket = io(SOCKET_URL, {

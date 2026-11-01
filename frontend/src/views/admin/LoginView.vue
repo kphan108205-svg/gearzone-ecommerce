@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { ref, onMounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import { useForm, useField } from "vee-validate";
 import * as yup from "yup";
 import { useToastStore } from "../../stores/toast.js";
@@ -20,11 +20,10 @@ import ToastContainer from "../../components/common/ToastContainer.vue";
 
 const toast = useToastStore();
 const router = useRouter();
-
+const route = useRoute();
 
 const isSubmitting = ref(false);
 const showPassword = ref(false);
-
 
 const loginSchema = yup.object({
 	email: yup
@@ -52,7 +51,6 @@ const { handleSubmit } = useForm({
 const { value: email, errorMessage: emailError } = useField("email");
 const { value: password, errorMessage: passwordError } = useField("password");
 
-
 const onLogin = handleSubmit(async (values) => {
 	isSubmitting.value = true;
 
@@ -62,15 +60,26 @@ const onLogin = handleSubmit(async (values) => {
 			password: values.password,
 		});
 
+		localStorage.setItem("gz_admin_token", res.data.token);
 		localStorage.setItem("gz_token", res.data.token);
 		localStorage.setItem("gz_staff", JSON.stringify(res.data.staff));
 
+		localStorage.removeItem("gz_client_token");
+		localStorage.removeItem("gz_user");
+
 		toast.success(res.message);
-		router.push("/admin");
+		const redirectPath = route.query.redirect || "/admin";
+		router.push(redirectPath);
 	} catch (error) {
 		toast.error(error.message);
 	} finally {
 		isSubmitting.value = false;
+	}
+});
+
+onMounted(() => {
+	if (route.query.session_expired) {
+		toast.warning("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!");
 	}
 });
 </script>
