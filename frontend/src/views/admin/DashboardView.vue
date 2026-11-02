@@ -1,6 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import {
+	ref,
+	computed,
+	onMounted,
+	onBeforeUnmount,
+	watch,
+	nextTick,
+} from "vue";
 import { useRouter } from "vue-router";
+import Chart from "chart.js/auto";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
@@ -27,6 +35,9 @@ const isLoading = ref(true);
 const selectedPeriod = ref("7days");
 const revenueViewMode = ref("day"); // 'day' | 'week' | 'month'
 const productViewMode = ref("month"); // 'day' | 'week' | 'month'
+
+const revenueChartCanvas = ref(null);
+let chartInstance = null;
 
 const stats = ref({
 	kpi: {
@@ -61,8 +72,6 @@ const stats = ref({
 	low_stock_products: [],
 	recent_orders: [],
 });
-
-const hoveredBar = ref(null);
 
 const periods = [
 	{ label: "Hôm nay", value: "today" },
@@ -103,37 +112,193 @@ const currentRevenueData = computed(() => {
 	return stats.value.chart || [];
 });
 
-const maxRevenue = computed(() => {
-	const items = currentRevenueData.value;
-	if (!items || items.length === 0) return 1;
-	const max = Math.max(...items.map((c) => Number(c.revenue || 0)));
-	return max > 0 ? max : 1;
-});
-
-const maxOrders = computed(() => {
-	const items = currentRevenueData.value;
-	if (!items || items.length === 0) return 1;
-	const max = Math.max(...items.map((c) => Number(c.order_count || 0)));
-	return max > 0 ? max : 1;
-});
-
-const trendlinePoints = computed(() => {
-	const items = currentRevenueData.value;
-	const count = items.length;
-	if (count <= 1) return "";
-	return items
-		.map((item, idx) => {
-			const step = 100 / (count - 1);
-			const x = idx * step;
-			const y = 80 - (Number(item.order_count || 0) / maxOrders.value) * 65;
-			return `${x}% ${y}%`;
-		})
-		.join(", ");
-});
-
-const getTrendlineY = (orders) => {
-	return 80 - (Number(orders || 0) / maxOrders.value) * 65;
+const formatShortPrice = (value) => {
+	const num = Number(value || 0);
+	if (num >= 1000000000) {
+		return `${(num / 1000000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷ ₫`;
+	}
+	if (num >= 1000000) {
+		return `${(num / 1000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr ₫`;
+	}
+	if (num >= 1000) {
+		return `${(num / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 0 })} k ₫`;
+	}
+	return `${num.toLocaleString("vi-VN")} ₫`;
 };
+
+const renderOrUpdateChart = () => {
+	if (!revenueChartCanvas.value) return;
+	const data = currentRevenueData.value;
+	if (!data || data.length === 0) {
+		if (chartInstance) {
+			chartInstance.destroy();
+			chartInstance = null;
+		}
+		return;
+	}
+
+	const labels = data.map((d) => d.label || formatDate(d.date));
+	const revenues = data.map((d) => Number(d.revenue || 0));
+	const orders = data.map((d) => Number(d.order_count || 0));
+
+	const maxRev = Math.max(...revenues, 1);
+	const maxOrd = Math.max(...orders, 1);
+
+	if (chartInstance) {
+		chartInstance.data.labels = labels;
+		chartInstance.data.datasets[0].data = revenues;
+		chartInstance.data.datasets[1].data = orders;
+		chartInstance.options.scales.y.suggestedMax = Math.ceil(maxRev * 1.15);
+		chartInstance.options.scales.y1.suggestedMax = Math.max(
+			Math.ceil(maxOrd * 1.25),
+			4,
+		);
+		chartInstance.update();
+		return;
+	}
+
+	chartInstance = new Chart(revenueChartCanvas.value, {
+		type: "bar",
+		data: {
+			labels,
+			datasets: [
+				{
+					type: "bar",
+					label: "Doanh thu (VND)",
+					data: revenues,
+					yAxisID: "y",
+					backgroundColor: "rgba(255, 84, 81, 0.8)",
+					hoverBackgroundColor: "#ff5451",
+					borderColor: "#ff5451",
+					borderWidth: 1,
+					borderRadius: 4,
+					maxBarThickness: 32,
+					order: 2,
+				},
+				{
+					type: "line",
+					label: "Số đơn hàng",
+					data: orders,
+					yAxisID: "y1",
+					borderColor: "#06b6d4",
+					backgroundColor: "#06b6d4",
+					borderWidth: 2,
+					borderDash: [4, 4],
+					pointRadius: 4,
+					pointHoverRadius: 6,
+					pointBackgroundColor: "#06b6d4",
+					pointBorderColor: "#0b0f19",
+					pointBorderWidth: 2,
+					pointHoverBackgroundColor: "#ffffff",
+					tension: 0.15,
+					order: 1,
+				},
+			],
+		},
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+			animation: {
+				duration: 350,
+			},
+			interaction: {
+				mode: "index",
+				intersect: false,
+			},
+			plugins: {
+				legend: { display: false },
+				tooltip: {
+					enabled: true,
+					backgroundColor: "rgba(8, 12, 20, 0.95)",
+					titleColor: "#94a3b8",
+					titleFont: { size: 11, family: "monospace", weight: "bold" },
+					bodyColor: "#ffffff",
+					bodyFont: { size: 12, family: "monospace" },
+					borderColor: "rgba(6, 182, 212, 0.4)",
+					borderWidth: 1,
+					padding: 10,
+					cornerRadius: 10,
+					boxPadding: 4,
+					usePointStyle: true,
+					callbacks: {
+						title: (items) => {
+							if (!items.length) return "";
+							const idx = items[0].dataIndex;
+							const raw = data[idx];
+							return raw?.date ? `${raw.label} (${raw.date})` : items[0].label;
+						},
+						label: (context) => {
+							if (context.dataset.type === "bar") {
+								return ` Doanh thu: ${formatPrice(context.parsed.y)}`;
+							}
+							return ` Số đơn: ${context.parsed.y} đơn`;
+						},
+					},
+				},
+			},
+			scales: {
+				x: {
+					grid: { display: false },
+					ticks: {
+						color: "#94a3b8",
+						font: { family: "monospace", size: 11 },
+					},
+				},
+				y: {
+					type: "linear",
+					position: "left",
+					beginAtZero: true,
+					suggestedMax: Math.ceil(maxRev * 1.15),
+					grid: {
+						color: "rgba(255, 255, 255, 0.06)",
+					},
+					ticks: {
+						color: "#94a3b8",
+						font: { family: "monospace", size: 10 },
+						callback: (val) => formatShortPrice(val),
+					},
+				},
+				y1: {
+					type: "linear",
+					position: "right",
+					beginAtZero: true,
+					suggestedMax: Math.max(Math.ceil(maxOrd * 1.25), 4),
+					grid: {
+						drawOnChartArea: false,
+					},
+					ticks: {
+						stepSize: 1,
+						precision: 0,
+						color: "#06b6d4",
+						font: { family: "monospace", size: 10, weight: "bold" },
+						callback: (val) => `${val} đơn`,
+					},
+				},
+			},
+		},
+	});
+};
+
+watch(
+	[() => currentRevenueData.value, revenueViewMode],
+	() => {
+		nextTick(() => {
+			renderOrUpdateChart();
+		});
+	},
+	{ deep: true },
+);
+
+watch(
+	() => isLoading.value,
+	(loading) => {
+		if (!loading) {
+			nextTick(() => {
+				renderOrUpdateChart();
+			});
+		}
+	},
+);
 
 const currentProductRevenueData = computed(() => {
 	const prodRev = stats.value.product_revenue_by_period;
@@ -281,8 +446,18 @@ const getOrderStatusText = (status) => {
 	}
 };
 
-onMounted(() => {
-	fetchDashboardStats();
+onMounted(async () => {
+	await fetchDashboardStats();
+	nextTick(() => {
+		renderOrUpdateChart();
+	});
+});
+
+onBeforeUnmount(() => {
+	if (chartInstance) {
+		chartInstance.destroy();
+		chartInstance = null;
+	}
 });
 </script>
 
@@ -299,8 +474,8 @@ onMounted(() => {
 					<span>BẢNG ĐIỀU KHIỂN QUẢN TRỊ</span>
 				</h1>
 				<p class="text-xs text-brand-muted mt-1">
-					Báo cáo doanh thu kinh doanh, phân tích sản phẩm và theo dõi vận
-					hành kho hàng
+					Báo cáo doanh thu kinh doanh, phân tích sản phẩm và theo dõi vận hành
+					kho hàng
 				</p>
 			</div>
 
@@ -594,33 +769,7 @@ onMounted(() => {
 							</span>
 						</div>
 
-						<div class="relative h-62.5 w-full pt-4 pb-2">
-							<div
-								class="absolute inset-x-0 top-4 flex items-center justify-between text-[11px] font-mono text-brand-muted/70 border-b border-brand-border/60 pb-1"
-							>
-								<span>{{ formatPrice(maxRevenue) }}</span>
-								<span
-									class="border-b border-dashed border-brand-border/40 flex-1 mx-3"
-								></span>
-								<span>{{ maxOrders }} đơn</span>
-							</div>
-							<div
-								class="absolute inset-x-0 top-24 flex items-center justify-between text-[11px] font-mono text-brand-muted/50 border-b border-brand-border/40 pb-1"
-							>
-								<span>{{ formatPrice(Math.round(maxRevenue / 2)) }}</span>
-								<span
-									class="border-b border-dashed border-brand-border/30 flex-1 mx-3"
-								></span>
-								<span>{{ Math.round(maxOrders / 2) }} đơn</span>
-							</div>
-							<div
-								class="absolute inset-x-0 bottom-8 flex items-center justify-between text-[11px] font-mono text-brand-muted/70 border-b border-brand-border pb-1"
-							>
-								<span>0 ₫</span>
-								<span class="border-b border-brand-border flex-1 mx-3"></span>
-								<span>0 đơn</span>
-							</div>
-
+						<div class="relative h-64 sm:h-72 w-full pt-2 pb-1">
 							<div
 								v-if="currentRevenueData.length === 0"
 								class="h-full flex items-center justify-center text-xs text-brand-muted"
@@ -629,74 +778,10 @@ onMounted(() => {
 							</div>
 
 							<div
-								v-else
-								class="h-full flex items-end justify-between px-4 pt-2 pb-8 gap-2 relative z-10"
+								v-show="currentRevenueData.length > 0"
+								class="h-full w-full relative"
 							>
-								<div
-									v-if="hoveredBar"
-									class="absolute -top-12 z-40 px-3 py-1.5 rounded-xl bg-[#080c14] border border-brand-cyan/50 text-[11px] shadow-2xl pointer-events-none whitespace-nowrap text-center space-y-0.5 transform -translate-x-1/2"
-									:style="{ left: hoveredBar.xPos || '50%' }"
-								>
-									<span class="text-brand-muted block font-mono text-[10px]">
-										{{ hoveredBar.label || hoveredBar.date }}
-									</span>
-									<b class="text-amber-400 font-mono block">
-										{{ formatPrice(hoveredBar.revenue) }}
-									</b>
-									<span class="text-brand-cyan block font-mono font-bold">
-										{{ hoveredBar.order_count }} đơn hàng
-									</span>
-								</div>
-
-								<svg
-									v-if="trendlinePoints"
-									class="absolute inset-x-4 top-2 bottom-8 h-[calc(100%-40px)] w-[calc(100%-32px)] pointer-events-none z-20 overflow-visible"
-								>
-									<polyline
-										fill="none"
-										stroke="#06b6d4"
-										stroke-width="2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-dasharray="4 2"
-										:points="trendlinePoints"
-									/>
-								</svg>
-
-								<div
-									v-for="(item, idx) in currentRevenueData"
-									:key="idx"
-									class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer relative"
-									@mouseenter="
-										hoveredBar = {
-											...item,
-											xPos: `${(idx / (currentRevenueData.length - 1 || 1)) * 100}%`,
-										}
-									"
-									@mouseleave="hoveredBar = null"
-								>
-									<div
-										class="absolute w-2.5 h-2.5 rounded-full bg-brand-cyan border-2 border-brand-card shadow-md z-30 group-hover:scale-125 transition-transform"
-										:style="{
-											bottom: `${100 - getTrendlineY(item.order_count)}%`,
-										}"
-									></div>
-
-									<div
-										class="w-full max-w-8.5 rounded-t-lg bg-linear-to-t from-brand-red/70 to-brand-red group-hover:from-brand-red group-hover:to-amber-400 transition-all duration-300 relative overflow-hidden"
-										:style="{
-											height: `${Math.max((Number(item.revenue || 0) / maxRevenue) * 75, 8)}%`,
-										}"
-									>
-										<div class="w-full h-1 bg-white/40"></div>
-									</div>
-
-									<span
-										class="text-[11px] font-mono text-brand-muted mt-2 truncate w-full text-center"
-									>
-										{{ item.label || formatDate(item.date) }}
-									</span>
-								</div>
+								<canvas ref="revenueChartCanvas"></canvas>
 							</div>
 						</div>
 					</div>
@@ -738,7 +823,16 @@ onMounted(() => {
 									</h2>
 								</div>
 								<p class="text-xs text-brand-muted mt-0.5">
-									Xếp hạng tỷ trọng doanh số đóng góp
+									Xếp hạng theo
+									<span class="text-brand-cyan font-mono font-medium">
+										{{
+											productViewMode === "day"
+												? "7 ngày gần nhất"
+												: productViewMode === "week"
+													? "30 ngày gần nhất"
+													: "6 tháng gần nhất"
+										}}
+									</span>
 								</p>
 							</div>
 
