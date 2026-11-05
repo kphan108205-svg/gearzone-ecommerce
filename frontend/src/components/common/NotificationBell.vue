@@ -61,7 +61,22 @@ const timeAgo = (dateStr) => {
 	if (diffMin < 60) return `${diffMin} phút trước`;
 	const diffHour = Math.floor(diffMin / 60);
 	if (diffHour < 24) return `${diffHour} giờ trước`;
-	const diffDays = Math.floor(diffHour / 24);
+
+	const startOfToday = new Date(
+		now.getFullYear(),
+		now.getMonth(),
+		now.getDate(),
+	);
+	const startOfTarget = new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate(),
+	);
+	const calendarDays = Math.round(
+		(startOfToday - startOfTarget) / (1000 * 60 * 60 * 24),
+	);
+	const diffDays = Math.max(Math.floor(diffHour / 24), calendarDays);
+
 	if (diffDays < 7) return `${diffDays} ngày trước`;
 
 	return date.toLocaleDateString("vi-VN", {
