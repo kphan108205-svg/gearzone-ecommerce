@@ -7,6 +7,7 @@ import { useCartStore } from "../../stores/cart.js";
 import { useWishlistStore } from "../../stores/wishlist.js";
 import api from "../../services/api.js";
 import NotificationBell from "./NotificationBell.vue";
+import BrandLogo from "./BrandLogo.vue";
 import {
 	Flame,
 	Phone,
@@ -159,18 +160,10 @@ onUnmounted(() => {
 		>
 			<router-link
 				to="/"
-				class="flex items-center gap-2 sm:gap-3 shrink-0 group"
+				class="shrink-0"
+				title="Trang chủ GearZone"
 			>
-				<img
-					src="/logo.png"
-					alt="GEARZONE Gaming Logo"
-					class="h-7 sm:h-9 w-auto object-contain"
-				/>
-				<span
-					class="text-lg sm:text-2xl font-black tracking-wider uppercase text-brand-text font-display hidden sm:inline"
-				>
-					GEARZONE
-				</span>
+				<BrandLogo size="md" />
 			</router-link>
 
 			<div class="flex-1 max-w-2xl">

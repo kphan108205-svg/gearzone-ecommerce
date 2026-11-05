@@ -17,6 +17,7 @@ import {
 } from "@lucide/vue";
 
 import ToastContainer from "../../components/common/ToastContainer.vue";
+import BrandLogo from "../../components/common/BrandLogo.vue";
 
 const toast = useToastStore();
 const router = useRouter();
@@ -97,16 +98,16 @@ onMounted(() => {
 
 		<div class="w-full max-w-md relative z-10">
 			<div class="text-center mb-8">
-				<div
-					class="w-14 h-14 rounded-2xl bg-linear-to-br from-brand-red to-orange-600 flex items-center justify-center font-black font-display text-white text-2xl mx-auto shadow-xl shadow-brand-red/20 mb-4 tracking-tighter"
+				<router-link
+					to="/"
+					class="inline-flex items-center justify-center mb-3 group"
+					title="Về trang chủ GearZone"
 				>
-					GZ
-				</div>
-				<h1
-					class="text-2xl font-black font-display tracking-wider uppercase text-brand-text"
-				>
-					GEAR<span class="text-brand-red">ZONE</span>
-				</h1>
+					<BrandLogo
+						size="lg"
+						text-size="text-2xl font-black font-display tracking-wider uppercase text-brand-text"
+					/>
+				</router-link>
 				<p
 					class="text-xs text-brand-muted mt-1.5 flex items-center justify-center gap-1.5"
 				>

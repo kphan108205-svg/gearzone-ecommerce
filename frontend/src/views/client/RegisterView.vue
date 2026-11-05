@@ -21,6 +21,7 @@ import {
 } from "@lucide/vue";
 
 import ToastContainer from "../../components/common/ToastContainer.vue";
+import BrandLogo from "../../components/common/BrandLogo.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -159,12 +160,12 @@ const onRegister = handleSubmit(async (values) => {
 
 		<div class="w-full max-w-md relative z-10 py-8">
 			<div class="text-center mb-7">
-				<router-link to="/" class="inline-block mb-3">
-					<div
-						class="w-13 h-13 rounded-2xl bg-linear-to-br from-brand-red to-orange-600 flex items-center justify-center font-black font-display text-white text-xl mx-auto shadow-xl shadow-brand-red/20 tracking-tighter"
-					>
-						GZ
-					</div>
+				<router-link
+					to="/"
+					class="inline-flex items-center justify-center mb-4 group"
+					title="Trang chủ GearZone"
+				>
+					<BrandLogo size="lg" text-size="text-2xl font-black font-display tracking-wider uppercase text-white" />
 				</router-link>
 				<h1
 					class="text-2xl font-black font-display tracking-wider uppercase text-white"

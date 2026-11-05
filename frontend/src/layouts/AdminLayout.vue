@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useNotificationStore } from "../stores/notification.js";
+import BrandLogo from "../components/common/BrandLogo.vue";
 import ToastContainer from "../components/common/ToastContainer.vue";
 import NotificationBell from "../components/common/NotificationBell.vue";
 import {
@@ -123,18 +124,13 @@ onMounted(() => {
 				<router-link
 					to="/admin"
 					class="flex items-center gap-3 overflow-hidden"
+					title="Bảng điều khiển quản trị GearZone"
 				>
-					<div
-						class="w-10 h-10 rounded-xl bg-linear-to-br from-brand-red to-orange-600 flex items-center justify-center font-black font-display text-white text-base tracking-tighter shrink-0 shadow-md"
-					>
-						GZ
-					</div>
-					<div
-						v-if="!isSidebarCollapsed"
-						class="font-display font-black text-sm tracking-wider text-brand-text uppercase truncate"
-					>
-						GEAR<span class="text-brand-red">ZONE</span>
-					</div>
+					<BrandLogo
+						:show-text="!isSidebarCollapsed"
+						size="sm"
+						text-size="text-sm font-black tracking-wider uppercase text-brand-text truncate"
+					/>
 				</router-link>
 			</div>
 

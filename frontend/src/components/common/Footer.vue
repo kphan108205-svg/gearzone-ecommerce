@@ -1,5 +1,6 @@
 <script setup>
 import { ShieldCheck, MessageSquare, Tv, Globe, Users } from "@lucide/vue";
+import BrandLogo from "./BrandLogo.vue";
 
 const policies = [
 	"Chính sách bảo hành 1 đổi 1",
@@ -21,17 +22,8 @@ const paymentMethods = ["COD", "VNPAY-QR", "MOMO", "VISA/MASTER"];
 				class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 pb-10 border-b border-brand-border/60"
 			>
 				<div class="space-y-4">
-					<router-link to="/" class="flex items-center gap-2.5">
-						<img
-							src="/logo.png"
-							alt="GEARZONE"
-							class="h-8 w-auto object-contain"
-						/>
-						<span
-							class="text-xl font-black font-display uppercase tracking-wider text-brand-text"
-						>
-							GEARZONE
-						</span>
+					<router-link to="/" class="inline-block" title="Trang chủ GearZone">
+						<BrandLogo size="md" text-size="text-xl" />
 					</router-link>
 					<p class="text-xs text-brand-muted/80 leading-relaxed">
 						Hệ thống bán lẻ thiết bị chơi game, PC Custom chuyên nghiệp và linh
