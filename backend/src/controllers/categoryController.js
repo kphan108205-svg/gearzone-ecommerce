@@ -47,3 +47,18 @@ export const getCategoryBySlug = async (req, res) => {
 		category: result,
 	});
 };
+
+export const getCategorySpecifications = async (req, res) => {
+	const { idOrSlug } = req.params;
+
+	const result = await CategoryService.getCategorySpecifications(idOrSlug);
+
+	return ApiResponse.send(
+		res,
+		"Lấy thông số kỹ thuật danh mục thành công!",
+		200,
+		{
+			specifications: result,
+		},
+	);
+};

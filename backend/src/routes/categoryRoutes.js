@@ -6,6 +6,7 @@ import {
 	deleteCategory,
 	getAllCategories,
 	getCategoryBySlug,
+	getCategorySpecifications,
 } from "../controllers/categoryController.js";
 import {
 	createCategoryValidator,
@@ -20,6 +21,7 @@ import {
 const router = Router();
 
 router.get("/", getAllCategories);
+router.get("/:idOrSlug/specifications", getCategorySpecifications);
 router.get("/:slug", getCategoryBySlug);
 router.post(
 	"/",

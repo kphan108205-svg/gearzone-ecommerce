@@ -61,100 +61,8 @@ const sortOptions = [
 	{ id: "price-desc", label: "Giá cao → thấp", value: "price_desc" },
 ];
 
-const categorySpecsConfig = {
-	"laptop-gaming": [
-		{
-			key: "gpu",
-			title: "CARD ĐỒ HỌA (GPU)",
-			options: ["RTX 4090", "RTX 4080", "RTX 4070"],
-		},
-		{
-			key: "cpu",
-			title: "VI XỬ LÝ (CPU)",
-			options: ["Core i9", "Core i7", "Core Ultra 9"],
-		},
-		{
-			key: "ram",
-			title: "DUNG LƯỢNG RAM",
-			options: ["64GB", "32GB", "16GB"],
-		},
-	],
-	"ban-phim-co": [
-		{
-			key: "switch",
-			title: "LOẠI SWITCH",
-			options: ["Magnetic", "Linear", "Mechanical"],
-		},
-		{
-			key: "layout",
-			title: "LAYOUT PHÍM",
-			options: ["60%", "75%", "Full-size"],
-		},
-		{
-			key: "connection",
-			title: "KẾT NỐI",
-			options: ["Wireless", "Bluetooth", "Type-C"],
-		},
-	],
-	"chuot-gaming": [
-		{
-			key: "weight",
-			title: "TRỌNG LƯỢNG",
-			options: ["54g", "60g"],
-		},
-		{
-			key: "polling",
-			title: "TẦN SỐ QUÉT",
-			options: ["8000Hz", "1000Hz"],
-		},
-		{
-			key: "sensor",
-			title: "CẢM BIẾN",
-			options: ["HERO 2", "Focus Pro", "AimPoint"],
-		},
-	],
-	"man-hinh-gaming": [
-		{
-			key: "panel",
-			title: "TẤM NỀN",
-			options: ["QD-OLED", "OLED", "Mini LED", "IPS"],
-		},
-		{
-			key: "refresh_rate",
-			title: "TẦN SỐ QUÉT",
-			options: ["360Hz", "240Hz", "165Hz"],
-		},
-		{
-			key: "resolution",
-			title: "ĐỘ PHÂN GIẢI",
-			options: ["Dual QHD", "2K QHD", "4K UHD"],
-		},
-	],
-	"tai-nghe-gaming": [
-		{
-			key: "features",
-			title: "TÍNH NĂNG NỔI BẬT",
-			options: ["Chống ồn ANC", "Hi-Res Audio", "Pin kép Hot-swap"],
-		},
-		{
-			key: "connection",
-			title: "KẾT NỐI",
-			options: ["Wireless 2.4GHz", "Bluetooth", "Type-C"],
-		},
-	],
-	"linh-kien-vga": [
-		{
-			key: "chip",
-			title: "DÒNG CHIP GPU",
-			options: ["RTX 4080 SUPER", "RTX 4070 Ti SUPER"],
-		},
-		{
-			key: "vram",
-			title: "BỘ NHỚ VRAM",
-			options: ["16GB GDDR6X", "12GB", "8GB"],
-		},
-	],
-};
+const dynamicSpecsFilters = ref([]);
+const isLoadingSpecs = ref(false);
 
 const currentCategorySlug = computed(() => {
 	if (selectedCategory.value === "all") return "all";
@@ -175,10 +83,6 @@ const currentCategoryName = computed(() => {
 			c.slug === selectedCategory.value,
 	);
 	return cat ? cat.name.toUpperCase() : "DANH MỤC SẢN PHẨM";
-});
-
-const dynamicSpecsFilters = computed(() => {
-	return categorySpecsConfig[currentCategorySlug.value] || [];
 });
 
 const totalProductsCount = computed(
@@ -251,8 +155,7 @@ const selectCategoryFilter = async (catIdOrSlug) => {
 		});
 	}
 
-	await fetchBrands();
-	await fetchProducts();
+	await Promise.all([fetchBrands(), fetchCategorySpecs(), fetchProducts()]);
 };
 
 const selectPriceRange = (rangeId) => {
@@ -270,8 +173,7 @@ const resetFilters = async () => {
 	sortBy.value = "newest";
 	pagination.value.page = 1;
 	router.push({ path: "/products" });
-	await fetchBrands();
-	await fetchProducts();
+	await Promise.all([fetchBrands(), fetchCategorySpecs(), fetchProducts()]);
 };
 
 const goToPage = (page) => {
@@ -329,6 +231,28 @@ const fetchBrands = async () => {
 		brands.value = (res.data?.brands || []).filter((b) => b.status === 1);
 	} catch (error) {
 		console.error("Không thể tải thương hiệu theo danh mục:", error);
+	}
+};
+
+const fetchCategorySpecs = async () => {
+	if (!selectedCategory.value || selectedCategory.value === "all") {
+		dynamicSpecsFilters.value = [];
+		return;
+	}
+
+	isLoadingSpecs.value = true;
+	try {
+		const targetParam =
+			currentCategorySlug.value !== "all"
+				? currentCategorySlug.value
+				: selectedCategory.value;
+		const res = await api.get(`/categories/${targetParam}/specifications`);
+		dynamicSpecsFilters.value = res.data?.specifications || [];
+	} catch (error) {
+		console.error("Không thể tải thông số kỹ thuật danh mục:", error);
+		dynamicSpecsFilters.value = [];
+	} finally {
+		isLoadingSpecs.value = false;
 	}
 };
 
@@ -435,12 +359,12 @@ watch(
 			selectedCategory.value = newQuery.category;
 			selectedBrands.value = [];
 			selectedSpecs.value = {};
-			await fetchBrands();
+			await Promise.all([fetchBrands(), fetchCategorySpecs()]);
 		} else if (!newQuery.category && selectedCategory.value !== "all") {
 			selectedCategory.value = "all";
 			selectedBrands.value = [];
 			selectedSpecs.value = {};
-			await fetchBrands();
+			await Promise.all([fetchBrands(), fetchCategorySpecs()]);
 		}
 
 		if (newQuery.brand) {
@@ -468,7 +392,7 @@ onMounted(async () => {
 		selectedCategory.value = route.query.category;
 	}
 
-	await fetchBrands();
+	await Promise.all([fetchBrands(), fetchCategorySpecs()]);
 
 	if (route.query.brand) {
 		const matchedBrand = brands.value.find(
@@ -657,6 +581,15 @@ onMounted(async () => {
 				</div>
 
 				<div
+					v-if="isLoadingSpecs"
+					class="py-4 text-center text-xs text-brand-muted space-y-1.5 pt-3 border-t border-brand-border/60"
+				>
+					<Loader2 class="animate-spin text-brand-cyan mx-auto" :size="16" />
+					<p class="text-[11px]">Đang tải thông số kỹ thuật...</p>
+				</div>
+
+				<div
+					v-else
 					v-for="specGroup in dynamicSpecsFilters"
 					:key="specGroup.key"
 					class="space-y-3 pt-3 border-t border-brand-border/60"
@@ -1065,6 +998,15 @@ onMounted(async () => {
 				</div>
 
 				<div
+					v-if="isLoadingSpecs"
+					class="py-4 text-center text-xs text-brand-muted space-y-1.5 pt-3 border-t border-brand-border/60"
+				>
+					<Loader2 class="animate-spin text-brand-cyan mx-auto" :size="16" />
+					<p class="text-[11px]">Đang tải thông số kỹ thuật...</p>
+				</div>
+
+				<div
+					v-else
 					v-for="specGroup in dynamicSpecsFilters"
 					:key="specGroup.key"
 					class="space-y-3 pt-3 border-t border-brand-border/60"
