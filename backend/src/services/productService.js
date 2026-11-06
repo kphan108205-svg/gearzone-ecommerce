@@ -347,7 +347,8 @@ class ProductService {
 		const [products] = await pool.query(
 			`
 				SELECT 
-					p.id, p.name, p.slug, p.original_price, p.price, p.stock_quantity, p.status, p.created_at,
+					p.id, p.category_id, p.brand_id, p.name, p.slug, p.original_price, p.price, p.stock_quantity,
+					p.description, p.specifications, p.status, p.created_at,
 					c.name AS category_name, c.slug AS category_slug,
 					b.name AS brand_name, b.slug AS brand_slug,
 					pi.image_url AS thumbnail
@@ -358,7 +359,7 @@ class ProductService {
 				${whereClause}
 				${orderByClause}
 				LIMIT ? OFFSET ?
-    	`,
+      `,
 			[...params, Number(limit), Number(offset)],
 		);
 
@@ -369,8 +370,24 @@ class ProductService {
 
 		const total = countResult[0].total;
 
+		const parsedProducts = products.map((prod) => {
+			let specs = {};
+			try {
+				specs =
+					typeof prod.specifications === "string"
+						? JSON.parse(prod.specifications || "{}")
+						: prod.specifications || {};
+			} catch {
+				specs = {};
+			}
+			return {
+				...prod,
+				specifications: specs,
+			};
+		});
+
 		return {
-			products,
+			products: parsedProducts,
 			pagination: {
 				page: Number(page),
 				limit: Number(limit),

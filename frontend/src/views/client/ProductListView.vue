@@ -309,9 +309,11 @@ const fetchProducts = async () => {
 		const activeSpecKeys = Object.keys(selectedSpecs.value);
 		if (activeSpecKeys.length > 0) {
 			list = list.filter((p) => {
-				const specJson = p.specifications
-					? JSON.stringify(p.specifications)
-					: "";
+				const specs =
+					typeof p.specifications === "string"
+						? JSON.parse(p.specifications || "{}")
+						: p.specifications || {};
+				const specJson = JSON.stringify(specs);
 				const fullText = (
 					specJson +
 					" " +
@@ -319,6 +321,7 @@ const fetchProducts = async () => {
 					" " +
 					(p.name || "")
 				).toLowerCase();
+
 				return activeSpecKeys.every((key) => {
 					const opts = selectedSpecs.value[key] || [];
 					if (opts.length === 0) return true;
@@ -327,6 +330,13 @@ const fetchProducts = async () => {
 							.toLowerCase()
 							.replace(/\(.*?\)/g, "")
 							.trim();
+						if (cleanOpt === "magnetic") {
+							return (
+								fullText.includes("magnetic") ||
+								fullText.includes("hall effect") ||
+								fullText.includes("từ tính")
+							);
+						}
 						return fullText.includes(cleanOpt);
 					});
 				});
@@ -340,8 +350,11 @@ const fetchProducts = async () => {
 			pagination.value = {
 				page: pag.page,
 				limit: pag.limit,
-				total: pag.total,
-				totalPage: pag.totalPage || 1,
+				total: activeSpecKeys.length > 0 ? list.length : pag.total,
+				totalPage:
+					activeSpecKeys.length > 0
+						? Math.ceil(list.length / pag.limit) || 1
+						: pag.totalPage || 1,
 			};
 		}
 	} catch (error) {
