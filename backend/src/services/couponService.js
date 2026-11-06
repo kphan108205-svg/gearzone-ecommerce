@@ -209,31 +209,44 @@ class CouponService {
 		return coupons;
 	}
 
-	async getActiveCoupons() {
+	async getActiveCoupons(userId = null) {
 		const [coupons] = await pool.execute(
 			`
 				SELECT 
-					id,
-					code,
-					description,
-					discount_type,
-					discount_value,
-					min_order_value,
-					max_discount_amount,
-					usage_limit,
-					used_count,
-					start_date,
-					end_date
-				FROM coupons
-				WHERE status = 1
-					AND start_date <= NOW()
-					AND end_date >= NOW()
-					AND (usage_limit = 0 OR used_count < usage_limit)
-				ORDER BY min_order_value ASC, discount_value DESC
+					c.id,
+					c.code,
+					c.description,
+					c.discount_type,
+					c.discount_value,
+					c.min_order_value,
+					c.max_discount_amount,
+					c.usage_limit,
+					c.used_count,
+					c.start_date,
+					c.end_date,
+					COALESCE(
+						(
+							SELECT COUNT(*) 
+							FROM orders o 
+							WHERE o.coupon_id = c.id 
+								AND o.user_id = ? 
+								AND o.status != 'cancelled'
+						), 0
+					) AS user_used_count
+				FROM coupons c
+				WHERE c.status = 1
+					AND c.start_date <= NOW()
+					AND c.end_date >= NOW()
+					AND (c.usage_limit = 0 OR c.used_count < c.usage_limit)
+				ORDER BY c.min_order_value ASC, c.discount_value DESC
 			`,
+			[userId || 0],
 		);
 
-		return coupons;
+		return coupons.map((c) => ({
+			...c,
+			is_used_by_user: Number(c.user_used_count) > 0,
+		}));
 	}
 
 	async getCouponById(id) {
@@ -249,7 +262,7 @@ class CouponService {
 		return coupon;
 	}
 
-	async applyCoupon(firstArg, secondArg) {
+	async applyCoupon(firstArg, secondArg, thirdArg) {
 		const code =
 			typeof firstArg === "object" && firstArg !== null
 				? firstArg.code
@@ -258,6 +271,10 @@ class CouponService {
 			typeof firstArg === "object" && firstArg !== null
 				? firstArg.subtotal
 				: secondArg;
+		const userId =
+			typeof firstArg === "object" && firstArg !== null
+				? firstArg.userId
+				: thirdArg;
 
 		const upperCode = (code || "").toUpperCase();
 
@@ -298,6 +315,20 @@ class CouponService {
 				`Đơn hàng cần đạt tối thiểu ${Number(coupon.min_order_value).toLocaleString("vi-VN")}₫ để sử dụng mã này!`,
 				400,
 			);
+		}
+
+		if (userId) {
+			const [[userUsage]] = await pool.execute(
+				"SELECT COUNT(*) as count FROM orders WHERE user_id = ? AND coupon_id = ? AND status != 'cancelled'",
+				[userId, coupon.id],
+			);
+
+			if (userUsage && Number(userUsage.count) > 0) {
+				throw new AppError(
+					"Bạn đã sử dụng mã giảm giá này cho một đơn hàng trước đó rồi!",
+					400,
+				);
+			}
 		}
 
 		let discountAmount = 0;

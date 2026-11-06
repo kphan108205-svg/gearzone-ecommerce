@@ -320,6 +320,19 @@ onMounted(() => {
 		router.push("/cart");
 		return;
 	}
+	if (cartStore.appliedCoupon) {
+		api
+			.post("/coupons/apply", {
+				code: cartStore.appliedCoupon.code,
+				subtotal: subtotal.value,
+			})
+			.catch((err) => {
+				cartStore.removeCoupon();
+				toast.warning(
+					`Mã giảm giá đã được gỡ bỏ: ${err.message || "Không khả dụng"}`,
+				);
+			});
+	}
 	fetchAddresses();
 	fetchPaymentMethods();
 });

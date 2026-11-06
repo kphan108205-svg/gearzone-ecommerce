@@ -75,7 +75,8 @@ export const deleteCoupon = async (req, res) => {
 };
 
 export const getActiveCoupons = async (req, res) => {
-	const result = await CouponService.getActiveCoupons();
+	const userId = req.user?.id || null;
+	const result = await CouponService.getActiveCoupons(userId);
 
 	return ApiResponse.send(
 		res,
@@ -105,8 +106,9 @@ export const getCouponById = async (req, res) => {
 
 export const applyCoupon = async (req, res) => {
 	const { code, subtotal } = req.body;
+	const userId = req.user?.id || null;
 
-	const result = await CouponService.applyCoupon(code, subtotal);
+	const result = await CouponService.applyCoupon(code, subtotal, userId);
 
 	return ApiResponse.send(res, "Áp dụng mã giảm giá thành công!", 200, {
 		coupon: result,

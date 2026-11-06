@@ -17,14 +17,20 @@ import {
 } from "../validators/couponValidator.js";
 import {
 	authenticateUser,
+	optionalAuthenticateUser,
 	authenticateStaff,
 	authorizeRoles,
 } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.get("/active", getActiveCoupons);
-router.post("/apply", authenticateUser, applyCouponValidator, applyCoupon);
+router.get("/active", optionalAuthenticateUser, getActiveCoupons);
+router.post(
+	"/apply",
+	optionalAuthenticateUser,
+	applyCouponValidator,
+	applyCoupon,
+);
 
 router.get(
 	"/",

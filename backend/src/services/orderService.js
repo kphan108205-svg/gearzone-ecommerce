@@ -66,6 +66,7 @@ class OrderService {
 			const couponResult = await CouponService.applyCoupon(
 				coupon_code,
 				subtotal,
+				userId,
 			);
 
 			couponId = couponResult.coupon_id;

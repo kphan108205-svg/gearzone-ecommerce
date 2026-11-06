@@ -89,6 +89,12 @@ const handleCopyCode = async (code) => {
 };
 
 const handleSelectCoupon = (coupon) => {
+	if (coupon.is_used_by_user) {
+		toast.warning(
+			"Bạn đã sử dụng mã giảm giá này cho một đơn hàng trước đó rồi!",
+		);
+		return;
+	}
 	const minVal = Number(coupon.min_order_value || 0);
 	if (props.subtotal < minVal) {
 		toast.warning(
@@ -101,6 +107,7 @@ const handleSelectCoupon = (coupon) => {
 };
 
 const isEligible = (coupon) => {
+	if (coupon.is_used_by_user) return false;
 	const minVal = Number(coupon.min_order_value || 0);
 	return props.subtotal >= minVal;
 };
@@ -183,9 +190,11 @@ const isEligible = (coupon) => {
 						:class="[
 							currentCouponCode === coupon.code
 								? 'bg-emerald-500/10 border-emerald-500/40 shadow-lg shadow-emerald-500/5'
-								: isEligible(coupon)
-									? 'bg-brand-card/80 border-brand-border hover:border-brand-red/50 hover:bg-brand-card'
-									: 'bg-brand-surface/20 border-brand-border/40 opacity-70',
+								: coupon.is_used_by_user
+									? 'bg-brand-surface/20 border-brand-border/40 opacity-55'
+									: isEligible(coupon)
+										? 'bg-brand-card/80 border-brand-border hover:border-brand-red/50 hover:bg-brand-card'
+										: 'bg-brand-surface/20 border-brand-border/40 opacity-70',
 						]"
 					>
 						<div class="flex items-start gap-3 flex-1">
@@ -296,6 +305,15 @@ const isEligible = (coupon) => {
 								<span>Đang áp dụng</span>
 							</div>
 
+							<div
+								v-else-if="coupon.is_used_by_user"
+								class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-bold flex items-center justify-center gap-1.5 select-none"
+								title="Bạn đã sử dụng mã giảm giá này cho một đơn hàng trước đó"
+							>
+								<AlertCircle :size="13" class="text-amber-400" />
+								<span>Đã sử dụng</span>
+							</div>
+
 							<button
 								v-else-if="isEligible(coupon)"
 								type="button"
@@ -321,7 +339,7 @@ const isEligible = (coupon) => {
 				<div
 					class="p-4 bg-brand-surface/40 border-t border-brand-border/60 flex items-center justify-between text-xs text-brand-muted"
 				>
-					<span>Mỗi đơn hàng chỉ áp dụng 1 mã voucher</span>
+					<span>Mỗi mã voucher áp dụng tối đa 1 lần / khách hàng</span>
 					<button
 						type="button"
 						@click="emit('close')"

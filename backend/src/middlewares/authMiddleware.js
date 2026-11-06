@@ -55,6 +55,44 @@ export const authenticateUser = async (req, res, next) => {
 	next();
 };
 
+export const optionalAuthenticateUser = async (req, res, next) => {
+	let token = null;
+
+	if (
+		req.headers.authorization &&
+		req.headers.authorization.startsWith("Bearer")
+	) {
+		token = req.headers.authorization.split(" ")[1];
+	}
+
+	if (!token) {
+		req.user = null;
+		return next();
+	}
+
+	try {
+		const decoded = jwt.verify(token, env.jwt.secret);
+		if (decoded?.userId) {
+			const [[currentUser]] = await pool.execute(
+				"SELECT id, name, email, phone, provider, status FROM users WHERE id = ?",
+				[decoded.userId],
+			);
+
+			if (currentUser && currentUser.status !== 0) {
+				req.user = currentUser;
+			} else {
+				req.user = null;
+			}
+		} else {
+			req.user = null;
+		}
+	} catch {
+		req.user = null;
+	}
+
+	next();
+};
+
 export const authenticateStaff = async (req, res, next) => {
 	let token;
 
