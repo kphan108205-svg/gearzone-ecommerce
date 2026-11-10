@@ -23,6 +23,7 @@ import inventoryReceiptRouter from "./routes/inventoryReceiptRoutes.js";
 import chatRouter from "./routes/chatRoutes.js";
 import uploadRouter from "./routes/uploadRoutes.js";
 import notificationRouter from "./routes/notificationRoutes.js";
+import aiRouter from "./routes/aiRoutes.js";
 import {
 	notFoundHandler,
 	globalErrorHandler,
@@ -101,6 +102,7 @@ app.use("/api/inventory-receipts", inventoryReceiptRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/ai", aiRouter);
 
 //* Health check endpoint để kiểm tra service backend hoạt động
 app.get("/api/health", async (req, res) => {

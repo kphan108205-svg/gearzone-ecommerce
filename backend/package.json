@@ -9,6 +9,7 @@
 	"keywords": [],
 	"type": "module",
 	"dependencies": {
+		"@google/genai": "^3.0.0",
 		"@payos/node": "^2.0.5",
 		"bcryptjs": "^3.0.3",
 		"cors": "^2.8.6",

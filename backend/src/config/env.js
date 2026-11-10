@@ -41,6 +41,10 @@ export const env = {
 
 	corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
 
+	gemini: {
+		apiKey: process.env.GEMINI_API_KEY ?? "",
+	},
+
 	payos: {
 		clientId: process.env.PAYOS_CLIENT_ID ?? "",
 		apiKey: process.env.PAYOS_API_KEY ?? "",
