@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCartStore } from "../../stores/cart.js";
 import { useToastStore } from "../../stores/toast.js";
@@ -13,19 +13,6 @@ const toast = useToastStore();
 const flashSaleProducts = ref([]);
 const isLoading = ref(true);
 
-const timeLeft = ref({
-	hours: "02",
-	minutes: "37",
-	seconds: "17",
-});
-
-let timer = null;
-
-const endTime = new Date();
-endTime.setHours(endTime.getHours() + 2);
-endTime.setMinutes(endTime.getMinutes() + 37);
-endTime.setSeconds(endTime.getSeconds() + 17);
-
 const formatPrice = (value) => {
 	if (!value && value !== 0) return "0đ";
 	return Number(value).toLocaleString("vi-VN") + "đ";
@@ -37,21 +24,6 @@ const calcDiscountPercent = (price, originalPrice) => {
 	const op = Number(originalPrice);
 	const percent = Math.round(((op - p) / op) * 100);
 	return percent > 0 ? `-${percent}%` : null;
-};
-
-const updateCountdown = () => {
-	const now = new Date();
-	const diff = Math.max(0, endTime - now);
-
-	const h = Math.floor(diff / (1000 * 60 * 60));
-	const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-	const s = Math.floor((diff % (1000 * 60)) / 1000);
-
-	timeLeft.value = {
-		hours: String(h).padStart(2, "0"),
-		minutes: String(m).padStart(2, "0"),
-		seconds: String(s).padStart(2, "0"),
-	};
 };
 
 const handleBuyNow = (product) => {
@@ -95,13 +67,7 @@ const fetchFlashSaleProducts = async () => {
 };
 
 onMounted(() => {
-	updateCountdown();
-	timer = setInterval(updateCountdown, 1000);
 	fetchFlashSaleProducts();
-});
-
-onUnmounted(() => {
-	if (timer) clearInterval(timer);
 });
 </script>
 
@@ -111,7 +77,7 @@ onUnmounted(() => {
 			class="bg-brand-card/60 border border-brand-border rounded-2xl p-4 sm:p-6 lg:p-8 shadow-2xl backdrop-blur-sm"
 		>
 			<div
-				class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-brand-border/60"
+				class="flex items-center justify-between pb-6 border-b border-brand-border/60"
 			>
 				<div class="flex items-center gap-3 sm:gap-4">
 					<div
@@ -134,61 +100,8 @@ onUnmounted(() => {
 							</span>
 						</div>
 						<p class="text-xs text-brand-muted/70 mt-0.5">
-							Ưu đãi kết thúc khi hết thời gian hoặc đủ số lượng suất bán
+							Cơ hội săn deal công nghệ chính hãng với mức giá tốt nhất
 						</p>
-					</div>
-				</div>
-
-				<div class="flex items-center gap-3 self-start md:self-auto">
-					<span
-						class="text-xs font-bold text-brand-muted/80 uppercase tracking-wider hidden sm:inline"
-					>
-						KẾT THÚC TRONG:
-					</span>
-
-					<div class="flex items-center gap-1.5 sm:gap-2">
-						<div class="flex flex-col items-center">
-							<div
-								class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-brand-border/80 border border-brand-border flex items-center justify-center font-display font-black text-base sm:text-xl text-brand-red shadow-inner"
-							>
-								{{ timeLeft.hours }}
-							</div>
-							<span
-								class="text-[9px] font-bold text-brand-muted/60 mt-1 uppercase"
-							>
-								GIỜ
-							</span>
-						</div>
-
-						<span class="font-black text-brand-red text-lg mb-4">:</span>
-
-						<div class="flex flex-col items-center">
-							<div
-								class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-brand-border/80 border border-brand-border flex items-center justify-center font-display font-black text-base sm:text-xl text-brand-red shadow-inner"
-							>
-								{{ timeLeft.minutes }}
-							</div>
-							<span
-								class="text-[9px] font-bold text-brand-muted/60 mt-1 uppercase"
-							>
-								PHÚT
-							</span>
-						</div>
-
-						<span class="font-black text-brand-red text-lg mb-4">:</span>
-
-						<div class="flex flex-col items-center">
-							<div
-								class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-brand-border/80 border border-brand-border flex items-center justify-center font-display font-black text-base sm:text-xl text-brand-red shadow-inner"
-							>
-								{{ timeLeft.seconds }}
-							</div>
-							<span
-								class="text-[9px] font-bold text-brand-muted/60 mt-1 uppercase"
-							>
-								GIÂY
-							</span>
-						</div>
 					</div>
 				</div>
 			</div>
