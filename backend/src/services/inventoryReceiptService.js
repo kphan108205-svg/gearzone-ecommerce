@@ -218,12 +218,19 @@ class InventoryReceiptService {
 				[id],
 			);
 
-			//* Trừ hoàn trả số lượng khỏi tồn kho
+			//* Trừ hoàn trả số lượng khỏi tồn kho (có kiểm tra số lượng tồn)
 			for (const item of items) {
-				await connection.execute(
-					"UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?",
-					[item.quantity, item.product_id],
+				const [stockUpdate] = await connection.execute(
+					"UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?",
+					[item.quantity, item.product_id, item.quantity],
 				);
+
+				if (stockUpdate.affectedRows === 0) {
+					throw new AppError(
+						`Không thể hủy phiếu nhập vì sản phẩm (ID: ${item.product_id}) đã được xuất bán, tồn kho hiện tại không đủ để trừ hoàn!`,
+						400,
+					);
+				}
 			}
 
 			await connection.commit();

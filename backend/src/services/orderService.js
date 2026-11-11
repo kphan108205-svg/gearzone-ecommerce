@@ -51,6 +51,7 @@ class OrderService {
 
 			orderItems.push({
 				product_id: item.product_id,
+				name: product.name,
 				quantity: item.quantity,
 				price: product.price,
 			});
@@ -103,25 +104,39 @@ class OrderService {
 
 			const orderId = orderResult.insertId;
 
-			//* Insert từng item vào order_items + trừ tồn kho
+			//* Trừ tồn kho trước để giữ X-Lock độc quyền, tránh Deadlock foreign key
 			for (const item of orderItems) {
+				const [stockUpdate] = await connection.execute(
+					"UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?",
+					[item.quantity, item.product_id, item.quantity],
+				);
+
+				if (stockUpdate.affectedRows === 0) {
+					throw new AppError(
+						`Sản phẩm "${item.name}" vừa hết hàng hoặc không đủ số lượng trong kho!`,
+						400,
+					);
+				}
+
 				await connection.execute(
 					"INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)",
 					[orderId, item.product_id, item.quantity, item.price],
 				);
-
-				await connection.execute(
-					"UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?",
-					[item.quantity, item.product_id],
-				);
 			}
 
-			//* Nếu đơn hàng có áp mã giảm giá -> tăng used_count lên 1
+			//* Nếu đơn hàng có áp mã giảm giá -> tăng used_count lên 1 có kiểm tra giới hạn lượt dùng
 			if (couponId) {
-				await connection.execute(
-					"UPDATE coupons SET used_count = used_count + 1 WHERE id = ?",
+				const [couponUpdate] = await connection.execute(
+					"UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND (usage_limit = 0 OR used_count < usage_limit)",
 					[couponId],
 				);
+
+				if (couponUpdate.affectedRows === 0) {
+					throw new AppError(
+						"Mã giảm giá vừa hết lượt sử dụng!",
+						400,
+					);
+				}
 			}
 
 			//* Nếu phương thức thanh toán là chuyển khoản
