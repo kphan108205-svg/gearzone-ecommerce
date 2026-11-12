@@ -111,7 +111,6 @@ export const useChatStore = defineStore("chat", () => {
 		messages.value = [];
 		unreadCount.value = 0;
 		isAgentTyping.value = false;
-		isOpen.value = false;
 	};
 
 	const fetchMyMessages = async () => {
@@ -188,16 +187,26 @@ export const useChatStore = defineStore("chat", () => {
 		isOpen.value = !isOpen.value;
 		if (isOpen.value) {
 			unreadCount.value = 0;
-			initSocket();
-			fetchMyMessages();
+			const token =
+				localStorage.getItem("gz_client_token") ||
+				localStorage.getItem("gz_token");
+			if (token) {
+				initSocket();
+				fetchMyMessages();
+			}
 		}
 	};
 
 	const openChat = () => {
 		isOpen.value = true;
 		unreadCount.value = 0;
-		initSocket();
-		fetchMyMessages();
+		const token =
+			localStorage.getItem("gz_client_token") ||
+			localStorage.getItem("gz_token");
+		if (token) {
+			initSocket();
+			fetchMyMessages();
+		}
 	};
 
 	const closeChat = () => {
