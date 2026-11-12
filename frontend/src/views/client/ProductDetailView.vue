@@ -13,21 +13,21 @@ import {
 	ShieldCheck,
 	RefreshCw,
 	Truck,
-	Wrench,
 	CreditCard,
 	Headphones,
-	MapPin,
 	FileText,
 	Cpu,
 	MessageSquare,
 	Edit3,
-	BadgeCheck,
 	Loader2,
 	PackageX,
 	Package,
 	Sparkles,
 	CheckCircle2,
 	LogIn,
+	ChevronLeft,
+	ChevronRight,
+	AlertCircle,
 } from "@lucide/vue";
 
 const route = useRoute();
@@ -105,6 +105,145 @@ const discountPercent = computed(() => {
 	return Math.round(((op - p) / op) * 100);
 });
 
+const parsedSpecifications = computed(() => {
+	if (!product.value?.specifications) return {};
+	if (typeof product.value.specifications === "string") {
+		try {
+			return JSON.parse(product.value.specifications || "{}");
+		} catch {
+			return {};
+		}
+	}
+	return product.value.specifications || {};
+});
+
+const totalSpecsCount = computed(
+	() => Object.keys(parsedSpecifications.value).length,
+);
+
+const quickSpecsList = computed(() => {
+	const specs = parsedSpecifications.value;
+	const found = {};
+
+	for (const [k, v] of Object.entries(specs)) {
+		if (!v) continue;
+		const normK = k.toLowerCase().trim();
+		const valStr = String(v).trim();
+		if (!valStr) continue;
+
+		if (
+			(normK === "cpu" ||
+				normK === "vi xử lý" ||
+				normK === "bộ vi xử lý" ||
+				normK === "dòng cpu") &&
+			(!found.CPU || normK === "cpu" || normK === "vi xử lý")
+		) {
+			found.CPU = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ram" ||
+				normK === "dung lượng ram" ||
+				normK === "bộ nhớ ram") &&
+			(!found.RAM || normK === "dung lượng ram")
+		) {
+			found.RAM = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		} else if (
+			(normK === "vga" ||
+				normK === "gpu" ||
+				normK === "card đồ họa" ||
+				normK === "card màn hình" ||
+				normK === "chipset") &&
+			!found.VGA
+		) {
+			found.VGA = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ổ cứng" ||
+				normK === "ssd" ||
+				normK === "dung lượng ssd" ||
+				normK === "dung lượng ổ cứng" ||
+				normK === "lưu trữ") &&
+			!found["Ổ cứng"]
+		) {
+			found["Ổ cứng"] = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		} else if (
+			(normK === "màn hình" ||
+				normK === "kích thước màn hình" ||
+				normK === "screen") &&
+			(!found["Màn hình"] || normK === "màn hình")
+		) {
+			found["Màn hình"] = valStr.split("(")[0].trim();
+		}
+	}
+
+	const order = ["CPU", "VGA", "RAM", "Ổ cứng", "Màn hình"];
+	return order
+		.filter((label) => found[label])
+		.map((label) => ({ label, val: found[label] }));
+});
+
+const highlightedSpecs = computed(() => {
+	const entries = Object.entries(parsedSpecifications.value).filter(
+		([k, v]) => k && v !== undefined && v !== null && String(v).trim() !== "",
+	);
+	if (entries.length <= 6) return entries;
+
+	// Ưu tiên chọn tối đa 6 thông số cốt lõi, tránh trùng lặp khi bảng thông số có 20+ dòng
+	const priorityPatterns = [
+		{ group: "cpu", regex: /^(cpu|vi xử lý|bộ vi xử lý)$/i },
+		{ group: "ram", regex: /^(dung lượng ram|ram|bộ nhớ ram)$/i },
+		{
+			group: "vga",
+			regex: /^(card đồ họa|vga|gpu|card màn hình|chipset)$/i,
+		},
+		{
+			group: "ssd",
+			regex: /^(ổ cứng|dung lượng ssd|ssd|dung lượng ổ cứng|lưu trữ)$/i,
+		},
+		{ group: "screen", regex: /^(màn hình|kích thước màn hình|screen)$/i },
+		{ group: "refresh", regex: /^(tần số quét|refresh_rate)$/i },
+		{ group: "panel", regex: /^(tấm nền|panel|độ phân giải|resolution)$/i },
+		{ group: "switch", regex: /^(switch|loại switch|layout|layout phím)$/i },
+		{ group: "conn", regex: /^(kết nối|chuẩn kết nối|connection)$/i },
+		{ group: "sensor", regex: /^(cảm biến|sensor|dpi|độ nhạy)$/i },
+		{ group: "warranty", regex: /^(bảo hành|warranty)$/i },
+	];
+
+	const selected = [];
+	const usedKeys = new Set();
+	const usedGroups = new Set();
+
+	for (const pat of priorityPatterns) {
+		if (selected.length >= 6) break;
+		if (usedGroups.has(pat.group)) continue;
+		const match = entries.find(
+			([k]) => !usedKeys.has(k) && pat.regex.test(k.trim()),
+		);
+		if (match) {
+			selected.push(match);
+			usedKeys.add(match[0]);
+			usedGroups.add(pat.group);
+		}
+	}
+
+	for (const entry of entries) {
+		if (selected.length >= 6) break;
+		if (!usedKeys.has(entry[0])) {
+			selected.push(entry);
+			usedKeys.add(entry[0]);
+		}
+	}
+
+	return selected;
+});
+
+const detailsTabsRef = ref(null);
+
+const scrollToFullSpecs = () => {
+	activeTab.value = "specs";
+	if (detailsTabsRef.value) {
+		detailsTabsRef.value.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+};
+
 const ratingLabel = computed(() => {
 	const labels = [
 		"Rất tệ (1 sao)",
@@ -131,13 +270,32 @@ const formatDate = (dateStr) => {
 	});
 };
 
+const thumbnailStripRef = ref(null);
+
 const switchImage = (index) => {
 	currentImageIndex.value = index;
 };
 
+const prevImage = () => {
+	if (!product.value?.images || product.value.images.length <= 1) return;
+	currentImageIndex.value =
+		(currentImageIndex.value - 1 + product.value.images.length) %
+		product.value.images.length;
+};
+
+const nextImage = () => {
+	if (!product.value?.images || product.value.images.length <= 1) return;
+	currentImageIndex.value =
+		(currentImageIndex.value + 1) % product.value.images.length;
+};
+
 const changeQty = (diff) => {
+	const maxStock = Number(product.value?.stock_quantity ?? 0);
+	if (maxStock <= 0) {
+		quantity.value = 0;
+		return;
+	}
 	const newQty = quantity.value + diff;
-	const maxStock = product.value?.stock_quantity ?? 99;
 	if (newQty >= 1 && newQty <= maxStock) {
 		quantity.value = newQty;
 	}
@@ -166,7 +324,7 @@ const fetchProduct = async () => {
 		const res = await api.get(`/products/${slug}`);
 		product.value = res.data?.product || null;
 		currentImageIndex.value = 0;
-		quantity.value = 1;
+		quantity.value = Number(product.value?.stock_quantity || 0) > 0 ? 1 : 0;
 
 		if (product.value?.id) {
 			await Promise.all([
@@ -251,12 +409,20 @@ const submitReview = async () => {
 
 const addToCart = () => {
 	if (!product.value) return;
+	if (Number(product.value.stock_quantity || 0) <= 0) {
+		toast.error("Sản phẩm hiện đang tạm hết hàng!");
+		return;
+	}
 	cartStore.addItem(product.value, quantity.value);
 	toast.success(`Đã thêm ${quantity.value} sản phẩm vào giỏ hàng thành công!`);
 };
 
 const buyNow = () => {
 	if (!product.value) return;
+	if (Number(product.value.stock_quantity || 0) <= 0) {
+		toast.error("Sản phẩm hiện đang tạm hết hàng!");
+		return;
+	}
 	cartStore.addItem(product.value, quantity.value);
 	router.push("/checkout");
 };
@@ -343,13 +509,13 @@ onMounted(() => {
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 			<div class="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
 				<div
-					class="relative aspect-4/3 sm:aspect-square rounded-2xl bg-brand-card border border-brand-border overflow-hidden group flex items-center justify-center p-3 shadow-xl"
+					class="relative aspect-4/3 sm:aspect-square rounded-2xl bg-[#0f1422] border border-brand-border overflow-hidden group flex items-center justify-center p-4 sm:p-6 shadow-xl"
 				>
 					<img
 						v-if="currentImage"
 						:src="currentImage"
 						:alt="product.name"
-						class="w-full h-full object-cover rounded-xl transition-all duration-500 group-hover:scale-105"
+						class="w-full h-full object-contain p-2 transition-all duration-300 group-hover:scale-105"
 					/>
 					<div
 						v-else
@@ -361,8 +527,28 @@ onMounted(() => {
 						>
 					</div>
 
+					<button
+						v-if="product.images && product.images.length > 1"
+						type="button"
+						@click.stop="prevImage"
+						class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-brand-red text-white flex items-center justify-center border border-white/20 transition-all cursor-pointer shadow-lg backdrop-blur-sm opacity-80 hover:opacity-100 hover:scale-110 z-10"
+						title="Ảnh trước"
+					>
+						<ChevronLeft :size="20" />
+					</button>
+
+					<button
+						v-if="product.images && product.images.length > 1"
+						type="button"
+						@click.stop="nextImage"
+						class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-brand-red text-white flex items-center justify-center border border-white/20 transition-all cursor-pointer shadow-lg backdrop-blur-sm opacity-80 hover:opacity-100 hover:scale-110 z-10"
+						title="Ảnh kế tiếp"
+					>
+						<ChevronRight :size="20" />
+					</button>
+
 					<div
-						class="absolute top-4 left-4 flex flex-col gap-1.5 items-start pointer-events-none"
+						class="absolute top-4 left-4 flex flex-col gap-1.5 items-start pointer-events-none z-10"
 					>
 						<span
 							v-if="discountPercent > 0"
@@ -381,7 +567,7 @@ onMounted(() => {
 					<button
 						type="button"
 						@click="toggleWishlist"
-						class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-black/60 backdrop-blur-sm border border-brand-border flex items-center justify-center transition-all cursor-pointer shadow-md"
+						class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-black/60 backdrop-blur-sm border border-brand-border flex items-center justify-center transition-all cursor-pointer shadow-md z-10"
 						:class="
 							isWishlisted
 								? 'text-brand-red border-brand-red'
@@ -394,25 +580,48 @@ onMounted(() => {
 
 				<div
 					v-if="product.images && product.images.length > 1"
-					class="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"
+					class="relative flex items-center gap-2"
 				>
 					<button
-						v-for="(img, idx) in product.images"
-						:key="img.id || idx"
 						type="button"
-						@click="switchImage(idx)"
-						class="shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 bg-brand-card p-1 transition-all cursor-pointer"
-						:class="
-							currentImageIndex === idx
-								? 'border-brand-red'
-								: 'border-brand-border hover:border-brand-muted'
-						"
+						@click="prevImage"
+						class="shrink-0 w-8 h-8 rounded-lg bg-brand-card hover:bg-brand-border border border-brand-border text-brand-muted hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+						title="Ảnh trước"
 					>
-						<img
-							:src="img.image_url"
-							:alt="product.name"
-							class="w-full h-full object-cover"
-						/>
+						<ChevronLeft :size="16" />
+					</button>
+
+					<div
+						ref="thumbnailStripRef"
+						class="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar scroll-smooth flex-1"
+					>
+						<button
+							v-for="(img, idx) in product.images"
+							:key="img.id || idx"
+							type="button"
+							@click="switchImage(idx)"
+							class="shrink-0 w-18 h-18 rounded-xl overflow-hidden border-2 bg-[#0b0f19] p-1 transition-all cursor-pointer flex items-center justify-center"
+							:class="
+								currentImageIndex === idx
+									? 'border-brand-red ring-2 ring-brand-red/30'
+									: 'border-brand-border hover:border-brand-muted opacity-70 hover:opacity-100'
+							"
+						>
+							<img
+								:src="img.image_url"
+								:alt="product.name"
+								class="max-w-full max-h-full object-contain"
+							/>
+						</button>
+					</div>
+
+					<button
+						type="button"
+						@click="nextImage"
+						class="shrink-0 w-8 h-8 rounded-lg bg-brand-card hover:bg-brand-border border border-brand-border text-brand-muted hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+						title="Ảnh tiếp theo"
+					>
+						<ChevronRight :size="16" />
 					</button>
 				</div>
 
@@ -462,6 +671,20 @@ onMounted(() => {
 						{{ product.name }}
 					</h1>
 
+					<div
+						v-if="quickSpecsList.length > 0"
+						class="flex items-center gap-1.5 flex-wrap pt-1"
+					>
+						<span
+							v-for="spec in quickSpecsList"
+							:key="spec.label"
+							class="px-2.5 py-1 rounded-lg bg-[#0b0f19] border border-brand-border text-brand-cyan text-xs font-medium flex items-center gap-1.5 shadow-xs"
+						>
+							<span class="text-brand-muted text-[10px] font-bold uppercase">{{ spec.label }}:</span>
+							<span class="text-brand-text font-bold">{{ spec.val }}</span>
+						</span>
+					</div>
+
 					<div class="flex items-center gap-4 text-xs pt-1 flex-wrap">
 						<div class="flex items-center gap-1.5">
 							<div class="flex items-center text-brand-amber">
@@ -486,14 +709,17 @@ onMounted(() => {
 						<span class="text-brand-border">|</span>
 						<span
 							v-if="product.stock_quantity > 0"
-							class="text-emerald-400 font-bold flex items-center gap-1"
+							class="text-emerald-400 font-bold flex items-center gap-1.5"
 						>
 							<span
 								class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
 							></span>
 							Còn {{ product.stock_quantity }} sản phẩm trong kho
 						</span>
-						<span v-else class="text-brand-red font-bold">Tạm hết hàng</span>
+						<span v-else class="text-brand-red font-bold flex items-center gap-1.5">
+							<span class="w-2 h-2 rounded-full bg-brand-red"></span>
+							Tạm hết hàng (Tồn kho: 0)
+						</span>
 					</div>
 				</div>
 
@@ -525,10 +751,7 @@ onMounted(() => {
 				</div>
 
 				<div
-					v-if="
-						product.specifications &&
-						Object.keys(product.specifications).length > 0
-					"
+					v-if="highlightedSpecs.length > 0"
 					class="p-4 rounded-2xl bg-brand-card border border-brand-border space-y-3"
 				>
 					<div
@@ -540,10 +763,19 @@ onMounted(() => {
 							<Cpu :size="16" class="text-brand-cyan" />
 							<span>CẤU HÌNH NỔI BẬT</span>
 						</span>
+						<button
+							v-if="totalSpecsCount > 6"
+							type="button"
+							@click="scrollToFullSpecs"
+							class="text-[11px] font-bold text-brand-cyan hover:text-brand-red transition-colors cursor-pointer flex items-center gap-0.5"
+						>
+							<span>Xem tất cả ({{ totalSpecsCount }})</span>
+							<ChevronRight :size="13" />
+						</button>
 					</div>
 					<div class="grid grid-cols-2 gap-2 text-xs">
 						<div
-							v-for="(val, key) in product.specifications"
+							v-for="[key, val] in highlightedSpecs"
 							:key="key"
 							class="p-2.5 rounded-xl bg-brand-border/30 border border-brand-border/60 overflow-hidden"
 						>
@@ -559,8 +791,8 @@ onMounted(() => {
 					</div>
 				</div>
 
-				<div class="space-y-3 pt-2">
-					<div class="flex items-center gap-3">
+				<div class="space-y-4 pt-2">
+					<div v-if="product.stock_quantity > 0" class="flex items-center gap-3">
 						<div
 							class="flex items-center rounded-xl bg-brand-card border border-brand-border p-1"
 						>
@@ -592,24 +824,44 @@ onMounted(() => {
 						</span>
 					</div>
 
+					<div
+						v-else
+						class="p-3.5 rounded-xl bg-brand-red/10 border border-brand-red/30 flex items-center gap-2.5 text-brand-red"
+					>
+						<AlertCircle :size="18" class="shrink-0" />
+						<span class="font-bold text-xs uppercase tracking-wide">
+							Sản phẩm hiện đang tạm hết hàng
+						</span>
+					</div>
+
 					<div class="grid grid-cols-2 gap-3 pt-1">
 						<button
 							type="button"
 							@click="addToCart"
 							:disabled="product.stock_quantity <= 0"
-							class="w-full py-3.5 rounded-xl bg-brand-border hover:bg-brand-border/80 border border-brand-border text-brand-cyan hover:text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+							class="w-full py-3.5 rounded-xl border font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md"
+							:class="
+								product.stock_quantity > 0
+									? 'bg-brand-border hover:bg-brand-border/80 border-brand-border text-brand-cyan hover:text-white cursor-pointer'
+									: 'bg-brand-border/40 border-brand-border/40 text-brand-muted/50 cursor-not-allowed opacity-50'
+							"
 						>
 							<ShoppingCart :size="16" />
-							<span>Thêm vào giỏ</span>
+							<span>{{ product.stock_quantity > 0 ? "Thêm vào giỏ" : "Hết hàng" }}</span>
 						</button>
 
 						<button
 							type="button"
 							@click="buyNow"
 							:disabled="product.stock_quantity <= 0"
-							class="w-full py-3.5 rounded-xl bg-linear-to-r from-brand-red to-orange-600 hover:from-brand-red-hover hover:to-orange-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+							class="w-full py-3.5 rounded-xl font-display font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all"
+							:class="
+								product.stock_quantity > 0
+									? 'bg-linear-to-r from-brand-red to-orange-600 hover:from-brand-red-hover hover:to-orange-500 text-white cursor-pointer'
+									: 'bg-brand-border/30 text-brand-muted/40 cursor-not-allowed opacity-50'
+							"
 						>
-							<span>MUA NGAY</span>
+							<span>{{ product.stock_quantity > 0 ? "MUA NGAY" : "TẠM HẾT HÀNG" }}</span>
 						</button>
 					</div>
 				</div>
@@ -675,7 +927,7 @@ onMounted(() => {
 			</div>
 		</div>
 
-		<div class="space-y-6 pt-6">
+		<div ref="detailsTabsRef" class="space-y-6 pt-6">
 			<div
 				class="flex items-center gap-2 border-b border-brand-border/60 overflow-x-auto no-scrollbar"
 			>
@@ -704,7 +956,7 @@ onMounted(() => {
 					"
 				>
 					<Cpu :size="16" />
-					<span>THÔNG SỐ KỸ THUẬT</span>
+					<span>THÔNG SỐ KỸ THUẬT ({{ totalSpecsCount }})</span>
 				</button>
 
 				<button
@@ -747,14 +999,11 @@ onMounted(() => {
 						BẢNG CẤU HÌNH CHI TIẾT
 					</h3>
 					<div
-						v-if="
-							product.specifications &&
-							Object.keys(product.specifications).length > 0
-						"
+						v-if="totalSpecsCount > 0"
 						class="divide-y divide-brand-border/60 text-xs"
 					>
 						<div
-							v-for="(val, key) in product.specifications"
+							v-for="(val, key) in parsedSpecifications"
 							:key="key"
 							class="grid grid-cols-1 sm:grid-cols-3 py-3"
 						>
@@ -1105,7 +1354,13 @@ onMounted(() => {
 					type="button"
 					@click="addToCart"
 					:disabled="product.stock_quantity <= 0"
-					class="w-10 h-10 rounded-xl bg-brand-border/60 border border-brand-border text-brand-cyan flex items-center justify-center cursor-pointer disabled:opacity-40"
+					class="w-10 h-10 rounded-xl border border-brand-border flex items-center justify-center transition-colors"
+					:class="
+						product.stock_quantity > 0
+							? 'bg-brand-border/60 text-brand-cyan hover:bg-brand-red hover:text-white cursor-pointer'
+							: 'bg-brand-border/20 text-brand-muted/40 cursor-not-allowed opacity-40'
+					"
+					:title="product.stock_quantity > 0 ? 'Thêm vào giỏ' : 'Hết hàng'"
 				>
 					<ShoppingCart :size="18" />
 				</button>
@@ -1113,9 +1368,14 @@ onMounted(() => {
 					type="button"
 					@click="buyNow"
 					:disabled="product.stock_quantity <= 0"
-					class="px-5 py-2.5 rounded-xl bg-linear-to-r from-brand-red to-orange-600 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider shadow-md cursor-pointer"
+					class="px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition-colors"
+					:class="
+						product.stock_quantity > 0
+							? 'bg-linear-to-r from-brand-red to-orange-600 text-white cursor-pointer'
+							: 'bg-brand-border/30 text-brand-muted/40 cursor-not-allowed opacity-50'
+					"
 				>
-					MUA NGAY
+					{{ product.stock_quantity > 0 ? "MUA NGAY" : "HẾT HÀNG" }}
 				</button>
 			</div>
 		</div>

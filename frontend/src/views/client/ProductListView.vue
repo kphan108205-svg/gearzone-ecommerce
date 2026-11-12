@@ -8,7 +8,6 @@ import api from "../../services/api.js";
 import {
 	Filter,
 	Heart,
-	Star,
 	ShoppingCart,
 	SlidersHorizontal,
 	X,
@@ -17,8 +16,6 @@ import {
 	PackageX,
 	Sparkles,
 	Package,
-	ChevronLeft,
-	ChevronRight,
 } from "@lucide/vue";
 
 const route = useRoute();
@@ -36,7 +33,6 @@ const isMobileFilterOpen = ref(false);
 const selectedCategory = ref("all");
 const selectedBrands = ref([]);
 const selectedPrice = ref("all");
-const selectedSpecs = ref({});
 const sortBy = ref("newest");
 const searchQuery = ref("");
 
@@ -60,19 +56,6 @@ const sortOptions = [
 	{ id: "price-asc", label: "Giá thấp → cao", value: "price_asc" },
 	{ id: "price-desc", label: "Giá cao → thấp", value: "price_desc" },
 ];
-
-const dynamicSpecsFilters = ref([]);
-const isLoadingSpecs = ref(false);
-
-const currentCategorySlug = computed(() => {
-	if (selectedCategory.value === "all") return "all";
-	const cat = categories.value.find(
-		(c) =>
-			String(c.id) === String(selectedCategory.value) ||
-			c.slug === selectedCategory.value,
-	);
-	return cat ? cat.slug : selectedCategory.value;
-});
 
 const currentCategoryName = computed(() => {
 	if (searchQuery.value) return `Tìm kiếm: "${searchQuery.value}"`;
@@ -113,51 +96,6 @@ const toggleBrand = (brandId) => {
 	fetchProducts();
 };
 
-const toggleSpec = (key, opt) => {
-	if (!selectedSpecs.value[key]) {
-		selectedSpecs.value[key] = [];
-	}
-	const index = selectedSpecs.value[key].indexOf(opt);
-	if (index === -1) {
-		selectedSpecs.value[key].push(opt);
-	} else {
-		selectedSpecs.value[key].splice(index, 1);
-		if (selectedSpecs.value[key].length === 0) {
-			delete selectedSpecs.value[key];
-		}
-	}
-	pagination.value.page = 1;
-	fetchProducts();
-};
-
-const isSpecSelected = (key, opt) => {
-	return selectedSpecs.value[key]?.includes(opt) || false;
-};
-
-const selectCategoryFilter = async (catIdOrSlug) => {
-	selectedCategory.value = catIdOrSlug;
-	selectedBrands.value = [];
-	selectedSpecs.value = {};
-	pagination.value.page = 1;
-
-	if (catIdOrSlug === "all") {
-		router.push({
-			path: "/products",
-			query: searchQuery.value ? { search: searchQuery.value } : {},
-		});
-	} else {
-		router.push({
-			path: "/products",
-			query: {
-				category: catIdOrSlug,
-				...(searchQuery.value ? { search: searchQuery.value } : {}),
-			},
-		});
-	}
-
-	await Promise.all([fetchBrands(), fetchCategorySpecs(), fetchProducts()]);
-};
-
 const selectPriceRange = (rangeId) => {
 	selectedPrice.value = rangeId;
 	pagination.value.page = 1;
@@ -165,15 +103,11 @@ const selectPriceRange = (rangeId) => {
 };
 
 const resetFilters = async () => {
-	selectedCategory.value = "all";
 	selectedPrice.value = "all";
 	selectedBrands.value = [];
-	selectedSpecs.value = {};
-	searchQuery.value = "";
 	sortBy.value = "newest";
 	pagination.value.page = 1;
-	router.push({ path: "/products" });
-	await Promise.all([fetchBrands(), fetchCategorySpecs(), fetchProducts()]);
+	await fetchProducts();
 };
 
 const goToPage = (page) => {
@@ -184,7 +118,71 @@ const goToPage = (page) => {
 	}
 };
 
+const getKeySpecs = (product) => {
+	if (!product?.specifications) return [];
+	let specs = product.specifications;
+	if (typeof specs === "string") {
+		try {
+			specs = JSON.parse(specs);
+		} catch {
+			return [];
+		}
+	}
+	if (!specs || typeof specs !== "object") return [];
+
+	const found = {};
+	for (const [k, v] of Object.entries(specs)) {
+		if (!v) continue;
+		const normK = k.toLowerCase().trim();
+		const valStr = String(v).trim();
+		if (!valStr) continue;
+
+		if (
+			(normK === "cpu" ||
+				normK === "vi xử lý" ||
+				normK === "bộ vi xử lý" ||
+				normK === "dòng cpu") &&
+			(!found.cpu || normK === "cpu" || normK === "vi xử lý")
+		) {
+			found.cpu = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ram" ||
+				normK === "dung lượng ram" ||
+				normK === "bộ nhớ ram") &&
+			(!found.ram || normK === "dung lượng ram")
+		) {
+			found.ram = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		} else if (
+			(normK === "vga" ||
+				normK === "gpu" ||
+				normK === "card đồ họa" ||
+				normK === "card màn hình" ||
+				normK === "chipset") &&
+			!found.vga
+		) {
+			found.vga = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ổ cứng" ||
+				normK === "ssd" ||
+				normK === "dung lượng ssd" ||
+				normK === "dung lượng ổ cứng") &&
+			!found.ssd
+		) {
+			found.ssd = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		}
+	}
+	return ["cpu", "vga", "ram", "ssd"]
+		.map((key) => found[key])
+		.filter(Boolean)
+		.slice(0, 3);
+};
+
 const handleAddToCart = (product) => {
+	if (Number(product.stock_quantity || 0) <= 0) {
+		toast.error(`Sản phẩm "${product.name}" hiện đang tạm hết hàng!`);
+		return;
+	}
+
 	cartStore.addItem(
 		{
 			id: product.id,
@@ -193,7 +191,7 @@ const handleAddToCart = (product) => {
 			slug: product.slug,
 			brand_name: product.brand_name || "",
 			price: Number(product.price),
-			stock_quantity: product.stock_quantity ?? 99,
+			stock_quantity: product.stock_quantity ?? 0,
 			image_url: product.thumbnail || product.images?.[0]?.image_url || "",
 		},
 		1,
@@ -222,37 +220,17 @@ const fetchBrands = async () => {
 					String(c.id) === String(selectedCategory.value) ||
 					c.slug === selectedCategory.value,
 			);
-			if (activeCat) {
-				url = `/brands/category/${activeCat.id}`;
-			}
+			const targetCategory = activeCat ? activeCat.id : selectedCategory.value;
+			url = `/brands/category/${targetCategory}`;
 		}
 
 		const res = await api.get(url);
-		brands.value = (res.data?.brands || []).filter((b) => b.status === 1);
+		brands.value = (res.data?.brands || []).filter(
+			(b) => b.status === undefined || Number(b.status) === 1,
+		);
 	} catch (error) {
 		console.error("Không thể tải thương hiệu theo danh mục:", error);
-	}
-};
-
-const fetchCategorySpecs = async () => {
-	if (!selectedCategory.value || selectedCategory.value === "all") {
-		dynamicSpecsFilters.value = [];
-		return;
-	}
-
-	isLoadingSpecs.value = true;
-	try {
-		const targetParam =
-			currentCategorySlug.value !== "all"
-				? currentCategorySlug.value
-				: selectedCategory.value;
-		const res = await api.get(`/categories/${targetParam}/specifications`);
-		dynamicSpecsFilters.value = res.data?.specifications || [];
-	} catch (error) {
-		console.error("Không thể tải thông số kỹ thuật danh mục:", error);
-		dynamicSpecsFilters.value = [];
-	} finally {
-		isLoadingSpecs.value = false;
+		brands.value = [];
 	}
 };
 
@@ -263,6 +241,7 @@ const fetchProducts = async () => {
 			page: pagination.value.page,
 			limit: pagination.value.limit,
 			status: 1,
+			in_stock: 1,
 		};
 
 		const sortOpt = sortOptions.find((s) => s.id === sortBy.value);
@@ -281,8 +260,8 @@ const fetchProducts = async () => {
 			}
 		}
 
-		if (selectedBrands.value.length === 1) {
-			params.brand_id = selectedBrands.value[0];
+		if (selectedBrands.value.length > 0) {
+			params.brand_id = selectedBrands.value.join(",");
 		}
 
 		const range = priceRanges.find((r) => r.id === selectedPrice.value);
@@ -298,63 +277,19 @@ const fetchProducts = async () => {
 		const res = await api.get("/products", { params });
 
 		const prodContainer = res.data?.products;
-		let list = Array.isArray(prodContainer)
+		const list = Array.isArray(prodContainer)
 			? prodContainer
 			: prodContainer?.products || [];
 
-		if (selectedBrands.value.length > 1) {
-			list = list.filter((p) => selectedBrands.value.includes(p.brand_id));
-		}
-
-		const activeSpecKeys = Object.keys(selectedSpecs.value);
-		if (activeSpecKeys.length > 0) {
-			list = list.filter((p) => {
-				const specs =
-					typeof p.specifications === "string"
-						? JSON.parse(p.specifications || "{}")
-						: p.specifications || {};
-				const specJson = JSON.stringify(specs);
-				const fullText = (
-					specJson +
-					" " +
-					(p.description || "") +
-					" " +
-					(p.name || "")
-				).toLowerCase();
-
-				return activeSpecKeys.every((key) => {
-					const opts = selectedSpecs.value[key] || [];
-					if (opts.length === 0) return true;
-					return opts.some((opt) => {
-						const cleanOpt = opt
-							.toLowerCase()
-							.replace(/\(.*?\)/g, "")
-							.trim();
-						if (cleanOpt === "magnetic") {
-							return (
-								fullText.includes("magnetic") ||
-								fullText.includes("hall effect") ||
-								fullText.includes("từ tính")
-							);
-						}
-						return fullText.includes(cleanOpt);
-					});
-				});
-			});
-		}
-
-		products.value = list;
+		products.value = list.filter((p) => Number(p.stock_quantity || 0) > 0);
 
 		const pag = prodContainer?.pagination || res.data?.pagination;
 		if (pag) {
 			pagination.value = {
 				page: pag.page,
 				limit: pag.limit,
-				total: activeSpecKeys.length > 0 ? list.length : pag.total,
-				totalPage:
-					activeSpecKeys.length > 0
-						? Math.ceil(list.length / pag.limit) || 1
-						: pag.totalPage || 1,
+				total: pag.total,
+				totalPage: pag.totalPage || 1,
 			};
 		}
 	} catch (error) {
@@ -371,13 +306,11 @@ watch(
 		if (newQuery.category) {
 			selectedCategory.value = newQuery.category;
 			selectedBrands.value = [];
-			selectedSpecs.value = {};
-			await Promise.all([fetchBrands(), fetchCategorySpecs()]);
+			await fetchBrands();
 		} else if (!newQuery.category && selectedCategory.value !== "all") {
 			selectedCategory.value = "all";
 			selectedBrands.value = [];
-			selectedSpecs.value = {};
-			await Promise.all([fetchBrands(), fetchCategorySpecs()]);
+			await fetchBrands();
 		}
 
 		if (newQuery.brand) {
@@ -405,7 +338,7 @@ onMounted(async () => {
 		selectedCategory.value = route.query.category;
 	}
 
-	await Promise.all([fetchBrands(), fetchCategorySpecs()]);
+	await fetchBrands();
 
 	if (route.query.brand) {
 		const matchedBrand = brands.value.find(
@@ -498,43 +431,6 @@ onMounted(async () => {
 					<h4
 						class="text-xs font-bold text-brand-text uppercase tracking-wider"
 					>
-						DANH MỤC
-					</h4>
-					<div class="space-y-1 text-xs">
-						<button
-							type="button"
-							@click="selectCategoryFilter('all')"
-							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
-							:class="
-								selectedCategory === 'all'
-									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
-									: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/30'
-							"
-						>
-							<span>Tất cả sản phẩm</span>
-						</button>
-						<button
-							v-for="cat in categories"
-							:key="cat.id"
-							type="button"
-							@click="selectCategoryFilter(cat.slug)"
-							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
-							:class="
-								selectedCategory === cat.slug ||
-								String(selectedCategory) === String(cat.id)
-									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
-									: 'text-brand-muted hover:text-brand-text hover:bg-brand-border/30'
-							"
-						>
-							<span>{{ cat.name }}</span>
-						</button>
-					</div>
-				</div>
-
-				<div class="space-y-3 pt-3 border-t border-brand-border/60">
-					<h4
-						class="text-xs font-bold text-brand-text uppercase tracking-wider"
-					>
 						KHOẢNG GIÁ
 					</h4>
 					<div class="grid grid-cols-1 gap-2 text-xs">
@@ -555,16 +451,16 @@ onMounted(async () => {
 					</div>
 				</div>
 
-				<div
-					v-if="brands.length > 0"
-					class="space-y-3 pt-3 border-t border-brand-border/60"
-				>
+				<div class="space-y-3 pt-3 border-t border-brand-border/60">
 					<h4
 						class="text-xs font-bold text-brand-text uppercase tracking-wider"
 					>
 						THƯƠNG HIỆU
 					</h4>
-					<div class="space-y-2 text-xs max-h-56 overflow-y-auto pr-1">
+					<div
+						v-if="brands.length > 0"
+						class="space-y-2 text-xs max-h-56 overflow-y-auto pr-1"
+					>
 						<label
 							v-for="b in brands"
 							:key="b.id"
@@ -591,54 +487,9 @@ onMounted(async () => {
 							</span>
 						</label>
 					</div>
-				</div>
-
-				<div
-					v-if="isLoadingSpecs"
-					class="py-4 text-center text-xs text-brand-muted space-y-1.5 pt-3 border-t border-brand-border/60"
-				>
-					<Loader2 class="animate-spin text-brand-cyan mx-auto" :size="16" />
-					<p class="text-[11px]">Đang tải thông số kỹ thuật...</p>
-				</div>
-
-				<div
-					v-else
-					v-for="specGroup in dynamicSpecsFilters"
-					:key="specGroup.key"
-					class="space-y-3 pt-3 border-t border-brand-border/60"
-				>
-					<h4
-						class="text-xs font-bold text-brand-text uppercase tracking-wider"
-					>
-						{{ specGroup.title }}
-					</h4>
-					<div class="space-y-2 text-xs">
-						<label
-							v-for="opt in specGroup.options"
-							:key="opt"
-							@click.prevent="toggleSpec(specGroup.key, opt)"
-							class="flex items-center justify-between cursor-pointer hover:text-brand-cyan transition-colors"
-							:class="
-								isSpecSelected(specGroup.key, opt)
-									? 'text-brand-text font-semibold'
-									: 'text-brand-muted'
-							"
-						>
-							<span class="flex items-center gap-2">
-								<span
-									class="w-4 h-4 rounded border flex items-center justify-center transition-colors"
-									:class="
-										isSpecSelected(specGroup.key, opt)
-											? 'bg-brand-red border-brand-red text-white'
-											: 'border-brand-border bg-brand-card'
-									"
-								>
-									<Check v-if="isSpecSelected(specGroup.key, opt)" :size="12" />
-								</span>
-								<span>{{ opt }}</span>
-							</span>
-						</label>
-					</div>
+					<p v-else class="text-xs text-brand-muted/60 italic">
+						Chưa có thương hiệu nào trong danh mục này
+					</p>
 				</div>
 			</aside>
 
@@ -770,8 +621,14 @@ onMounted(async () => {
 									<span
 										class="w-1 h-1 rounded-full bg-brand-muted/40 inline-block"
 									></span>
-									<span class="text-[11px] text-emerald-400 font-medium">
+									<span
+										v-if="item.stock_quantity > 0"
+										class="text-[11px] text-emerald-400 font-medium"
+									>
 										Còn {{ item.stock_quantity }}
+									</span>
+									<span v-else class="text-[11px] text-brand-red font-bold">
+										Tạm hết hàng
 									</span>
 								</div>
 
@@ -806,8 +663,18 @@ onMounted(async () => {
 								<button
 									type="button"
 									@click="handleAddToCart(item)"
-									class="w-9 h-9 rounded-xl bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white border border-brand-border flex items-center justify-center transition-colors cursor-pointer shadow shrink-0"
-									title="Thêm vào giỏ hàng"
+									:disabled="item.stock_quantity <= 0"
+									class="w-9 h-9 rounded-xl border border-brand-border flex items-center justify-center transition-colors shadow shrink-0"
+									:class="
+										item.stock_quantity > 0
+											? 'bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white cursor-pointer'
+											: 'bg-brand-border/20 text-brand-muted/40 cursor-not-allowed opacity-40'
+									"
+									:title="
+										item.stock_quantity > 0
+											? 'Thêm vào giỏ hàng'
+											: 'Sản phẩm tạm hết hàng'
+									"
 								>
 									<ShoppingCart :size="16" />
 								</button>
@@ -920,39 +787,6 @@ onMounted(async () => {
 				</div>
 
 				<div class="space-y-3">
-					<h4 class="text-xs font-bold text-brand-text uppercase">DANH MỤC</h4>
-					<div class="space-y-1 text-xs">
-						<button
-							type="button"
-							@click="selectCategoryFilter('all')"
-							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
-							:class="
-								selectedCategory === 'all'
-									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
-									: 'text-brand-muted hover:text-brand-text'
-							"
-						>
-							<span>Tất cả sản phẩm</span>
-						</button>
-						<button
-							v-for="cat in categories"
-							:key="cat.id"
-							type="button"
-							@click="selectCategoryFilter(cat.slug)"
-							class="w-full px-2.5 py-1.5 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer"
-							:class="
-								selectedCategory === cat.slug ||
-								String(selectedCategory) === String(cat.id)
-									? 'bg-brand-card-hover text-brand-cyan font-bold border border-brand-cyan/20'
-									: 'text-brand-muted hover:text-brand-text'
-							"
-						>
-							<span>{{ cat.name }}</span>
-						</button>
-					</div>
-				</div>
-
-				<div class="space-y-3 pt-3 border-t border-brand-border/60">
 					<h4 class="text-xs font-bold text-brand-text uppercase">
 						KHOẢNG GIÁ
 					</h4>
@@ -974,14 +808,14 @@ onMounted(async () => {
 					</div>
 				</div>
 
-				<div
-					v-if="brands.length > 0"
-					class="space-y-3 pt-3 border-t border-brand-border/60"
-				>
+				<div class="space-y-3 pt-3 border-t border-brand-border/60">
 					<h4 class="text-xs font-bold text-brand-text uppercase">
 						THƯƠNG HIỆU
 					</h4>
-					<div class="space-y-2 text-xs max-h-56 overflow-y-auto pr-1">
+					<div
+						v-if="brands.length > 0"
+						class="space-y-2 text-xs max-h-56 overflow-y-auto pr-1"
+					>
 						<label
 							v-for="b in brands"
 							:key="b.id"
@@ -1008,52 +842,9 @@ onMounted(async () => {
 							</span>
 						</label>
 					</div>
-				</div>
-
-				<div
-					v-if="isLoadingSpecs"
-					class="py-4 text-center text-xs text-brand-muted space-y-1.5 pt-3 border-t border-brand-border/60"
-				>
-					<Loader2 class="animate-spin text-brand-cyan mx-auto" :size="16" />
-					<p class="text-[11px]">Đang tải thông số kỹ thuật...</p>
-				</div>
-
-				<div
-					v-else
-					v-for="specGroup in dynamicSpecsFilters"
-					:key="specGroup.key"
-					class="space-y-3 pt-3 border-t border-brand-border/60"
-				>
-					<h4 class="text-xs font-bold text-brand-text uppercase">
-						{{ specGroup.title }}
-					</h4>
-					<div class="space-y-2 text-xs">
-						<label
-							v-for="opt in specGroup.options"
-							:key="opt"
-							@click.prevent="toggleSpec(specGroup.key, opt)"
-							class="flex items-center justify-between cursor-pointer"
-							:class="
-								isSpecSelected(specGroup.key, opt)
-									? 'text-brand-text font-bold'
-									: 'text-brand-muted'
-							"
-						>
-							<span class="flex items-center gap-2">
-								<span
-									class="w-4 h-4 rounded border flex items-center justify-center"
-									:class="
-										isSpecSelected(specGroup.key, opt)
-											? 'bg-brand-red border-brand-red text-white'
-											: 'border-brand-border'
-									"
-								>
-									<Check v-if="isSpecSelected(specGroup.key, opt)" :size="12" />
-								</span>
-								<span>{{ opt }}</span>
-							</span>
-						</label>
-					</div>
+					<p v-else class="text-xs text-brand-muted/60 italic">
+						Chưa có thương hiệu nào trong danh mục này
+					</p>
 				</div>
 
 				<button

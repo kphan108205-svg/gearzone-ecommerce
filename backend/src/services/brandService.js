@@ -109,14 +109,21 @@ class BrandService {
 	}
 
 	async getBrandsByCategory(categoryId) {
+		const isNumeric = !isNaN(Number(categoryId));
 		const [brands] = await pool.execute(
 			`
-				SELECT DISTINCT b.id, b.name, b.slug, b.logo
+				SELECT DISTINCT b.id, b.name, b.slug, b.logo, b.status
 				FROM brands b
 				JOIN products p ON b.id = p.brand_id
-				WHERE p.category_id = ? AND p.status = 1
+				JOIN categories c ON p.category_id = c.id
+				WHERE ${isNumeric ? "p.category_id = ?" : "c.slug = ?"}
+					AND p.status = 1
+					AND p.stock_quantity > 0
+					AND b.status = 1
+					AND c.status = 1
+				ORDER BY b.id ASC
 			`,
-			[categoryId],
+			[isNumeric ? Number(categoryId) : categoryId],
 		);
 
 		return brands;

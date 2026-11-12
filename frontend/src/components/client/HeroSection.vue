@@ -33,12 +33,13 @@ const fetchHeroProducts = async () => {
 	isLoading.value = true;
 	try {
 		const res = await api.get("/products", {
-			params: { limit: 3, status: 1, sort: "newest" },
+			params: { limit: 3, status: 1, sort: "newest", in_stock: 1 },
 		});
 		const prodContainer = res.data?.products;
-		heroProducts.value = Array.isArray(prodContainer)
+		const list = Array.isArray(prodContainer)
 			? prodContainer
 			: prodContainer?.products || [];
+		heroProducts.value = list.filter((p) => Number(p.stock_quantity || 0) > 0);
 	} catch (error) {
 		console.error("Không thể tải sản phẩm banner trang chủ:", error);
 	} finally {
@@ -63,7 +64,10 @@ onMounted(() => {
 
 		<div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
 			<div
-				class="lg:col-span-8 relative overflow-hidden rounded-2xl bg-brand-card border border-brand-border p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-110 lg:min-h-125 shadow-2xl"
+				:class="
+					sideProduct1 || sideProduct2 ? 'lg:col-span-8' : 'lg:col-span-12'
+				"
+				class="relative overflow-hidden rounded-2xl bg-brand-card border border-brand-border p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-110 lg:min-h-125 shadow-2xl"
 			>
 				<img
 					v-if="mainProduct && mainProduct.thumbnail"
@@ -174,12 +178,41 @@ onMounted(() => {
 					</div>
 				</div>
 
-				<div v-else class="relative z-20 text-center py-20 text-brand-muted">
-					Chưa có sản phẩm nổi bật
+				<div
+					v-else
+					class="relative z-20 flex flex-col items-start justify-center gap-4 max-w-xl my-auto"
+				>
+					<span
+						class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-brand-red/20 text-brand-red border border-brand-red/30 tracking-wider uppercase"
+					>
+						<Flame :size="13" />
+						<span>GEARZONE GAMING STORE</span>
+					</span>
+					<h1
+						class="font-display font-black text-2xl sm:text-4xl lg:text-5xl text-brand-text uppercase leading-tight tracking-tight"
+					>
+						NÂNG TẦM TRẢI NGHIỆM GAMING &amp; ĐỒ HỌA CHUYÊN NGHIỆP
+					</h1>
+					<p class="text-xs sm:text-sm text-brand-muted/80 leading-relaxed">
+						Hệ thống phân phối Laptop Gaming, PC Hi-End, Linh kiện máy tính và
+						Gaming Gear chính hãng với chế độ bảo hành uy tín hàng đầu.
+					</p>
+					<div class="pt-2">
+						<router-link
+							to="/products"
+							class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-lg shadow-brand-red/20"
+						>
+							<ShoppingBag :size="16" />
+							<span>KHÁM PHÁ SẢN PHẨM</span>
+						</router-link>
+					</div>
 				</div>
 			</div>
 
-			<div class="lg:col-span-4 flex flex-col justify-between gap-4 lg:gap-6">
+			<div
+				v-if="sideProduct1 || sideProduct2"
+				class="lg:col-span-4 flex flex-col justify-between gap-4 lg:gap-6"
+			>
 				<router-link
 					v-if="sideProduct1"
 					:to="`/products/${sideProduct1.slug}`"

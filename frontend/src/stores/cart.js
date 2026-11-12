@@ -78,11 +78,14 @@ export const useCartStore = defineStore("cart", () => {
 	const isEmpty = computed(() => items.value.length === 0);
 
 	const addItem = (product, quantity = 1) => {
+		const maxStock = Number(product.stock_quantity ?? 99);
+		if (maxStock <= 0) {
+			return false;
+		}
+
 		const existingIndex = items.value.findIndex(
 			(item) => item.product_id === product.id || item.id === product.id,
 		);
-
-		const maxStock = product.stock_quantity ?? 99;
 
 		if (existingIndex > -1) {
 			const current = items.value[existingIndex];

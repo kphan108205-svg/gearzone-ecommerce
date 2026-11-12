@@ -85,6 +85,7 @@ export const getAllProducts = async (req, res) => {
 		search,
 		sort,
 		status,
+		in_stock,
 	} = req.query;
 
 	const result = await ProductService.getAllProducts({
@@ -97,6 +98,7 @@ export const getAllProducts = async (req, res) => {
 		search,
 		sort,
 		status,
+		in_stock,
 	});
 
 	return ApiResponse.send(res, "Lấy danh sách sản phẩm thành công!", 200, {

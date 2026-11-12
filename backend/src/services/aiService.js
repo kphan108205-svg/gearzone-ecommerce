@@ -44,7 +44,7 @@ class AIService {
 				JOIN categories c ON p.category_id = c.id
 				JOIN brands b ON p.brand_id = b.id
 				LEFT JOIN product_images pi ON p.id = pi.product_id AND pi.is_primary = 1
-				WHERE p.status = 1
+				WHERE p.status = 1 AND p.stock_quantity > 0
 				ORDER BY p.id ASC
 			`);
 

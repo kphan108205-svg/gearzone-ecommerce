@@ -195,7 +195,25 @@ const { value: productStatus } = useField("status");
 
 const fileInputRef = ref(null);
 
-const handleFilesSelected = async (e) => {
+const slugifyName = (text) => {
+	if (!text) return "san-pham";
+	return (
+		text
+			.toString()
+			.toLowerCase()
+			.replace(/\(.*?\)/g, "")
+			.trim()
+			.normalize("NFD")
+			.replace(/[\u0300-\u036f]/g, "")
+			.replace(/[đĐ]/g, "d")
+			.replace(/[^a-z0-9 -]/g, "")
+			.replace(/\s+/g, "-")
+			.replace(/-+/g, "-")
+			.replace(/^-+|-+$/g, "") || "san-pham"
+	);
+};
+
+const handleFilesSelected = (e) => {
 	const files = Array.from(e.target.files || []);
 	if (!files.length) return;
 
@@ -213,32 +231,16 @@ const handleFilesSelected = async (e) => {
 	}
 
 	imageError.value = "";
-	isUploadingImages.value = true;
+	const newItems = files.map((file, idx) => ({
+		file,
+		preview_url: URL.createObjectURL(file),
+		image_url: "",
+		is_primary: imagesList.value.length === 0 && idx === 0 ? 1 : 0,
+		is_new: true,
+	}));
 
-	try {
-		const formData = new FormData();
-		files.forEach((file) => {
-			formData.append("images", file);
-		});
-
-		const res = await api.post("/upload/multiple?folder=products", formData, {
-			headers: { "Content-Type": "multipart/form-data" },
-		});
-
-		const uploaded = res.data?.images || [];
-		const newItems = uploaded.map((img, idx) => ({
-			image_url: img.url,
-			is_primary: imagesList.value.length === 0 && idx === 0 ? 1 : 0,
-		}));
-
-		imagesList.value.push(...newItems);
-		toast.success(`Đã tải lên ${uploaded.length} hình ảnh sản phẩm!`);
-	} catch (error) {
-		toast.error(error.message);
-	} finally {
-		isUploadingImages.value = false;
-		if (fileInputRef.value) fileInputRef.value.value = "";
-	}
+	imagesList.value.push(...newItems);
+	if (fileInputRef.value) fileInputRef.value.value = "";
 };
 
 const setPrimaryImage = (index) => {
@@ -248,7 +250,11 @@ const setPrimaryImage = (index) => {
 };
 
 const removeImage = (index) => {
-	const wasPrimary = imagesList.value[index]?.is_primary === 1;
+	const item = imagesList.value[index];
+	if (item?.preview_url && item.is_new) {
+		URL.revokeObjectURL(item.preview_url);
+	}
+	const wasPrimary = item?.is_primary === 1;
 	imagesList.value.splice(index, 1);
 	if (wasPrimary && imagesList.value.length > 0) {
 		imagesList.value[0].is_primary = 1;
@@ -278,6 +284,11 @@ const openCreateModal = () => {
 	isEditing.value = false;
 	currentEditId.value = null;
 	activeTab.value = "general";
+	imagesList.value.forEach((item) => {
+		if (item.preview_url && item.is_new) {
+			URL.revokeObjectURL(item.preview_url);
+		}
+	});
 	imagesList.value = [];
 	imageError.value = "";
 	specsError.value = "";
@@ -290,7 +301,7 @@ const openCreateModal = () => {
 			brand_id: brands.value[0]?.id || "",
 			original_price: 0,
 			price: 0,
-			stock_quantity: 10,
+			stock_quantity: 0,
 			description: "",
 			status: 1,
 		},
@@ -305,6 +316,11 @@ const openEditModal = async (product) => {
 	activeTab.value = "general";
 	imageError.value = "";
 	specsError.value = "";
+	imagesList.value.forEach((item) => {
+		if (item.preview_url && item.is_new) {
+			URL.revokeObjectURL(item.preview_url);
+		}
+	});
 
 	try {
 		const res = await api.get(`/products/${product.slug}`);
@@ -325,7 +341,9 @@ const openEditModal = async (product) => {
 
 		imagesList.value = (detail.images || []).map((img) => ({
 			image_url: img.image_url,
+			preview_url: img.image_url,
 			is_primary: img.is_primary ? 1 : 0,
+			is_new: false,
 		}));
 
 		if (detail.specifications && typeof detail.specifications === "object") {
@@ -343,6 +361,12 @@ const openEditModal = async (product) => {
 };
 
 const closeModal = () => {
+	imagesList.value.forEach((item) => {
+		if (item.preview_url && item.is_new) {
+			URL.revokeObjectURL(item.preview_url);
+		}
+	});
+	imagesList.value = [];
 	isModalOpen.value = false;
 	resetForm();
 };
@@ -435,6 +459,51 @@ const onSubmit = handleSubmit(async (values) => {
 	isSubmitting.value = true;
 
 	try {
+		const newFilesToUpload = imagesList.value.filter(
+			(img) => img.is_new && img.file,
+		);
+
+		if (newFilesToUpload.length > 0) {
+			isUploadingImages.value = true;
+			try {
+				const folderSlug = slugifyName(values.name);
+				const formData = new FormData();
+				newFilesToUpload.forEach((item) => {
+					formData.append("images", item.file);
+				});
+
+				const uploadRes = await api.post(
+					`/upload/multiple?folder=products/${folderSlug}`,
+					formData,
+					{
+						headers: { "Content-Type": "multipart/form-data" },
+					},
+				);
+
+				const uploadedImages = uploadRes.data?.images || [];
+				let upIdx = 0;
+				imagesList.value.forEach((img) => {
+					if (img.is_new && img.file && uploadedImages[upIdx]) {
+						img.image_url = uploadedImages[upIdx].url;
+						if (img.preview_url && img.preview_url.startsWith("blob:")) {
+							URL.revokeObjectURL(img.preview_url);
+						}
+						img.preview_url = uploadedImages[upIdx].url;
+						img.is_new = false;
+						upIdx++;
+					}
+				});
+			} catch (err) {
+				imageError.value = "Tải ảnh lên máy chủ thất bại: " + err.message;
+				activeTab.value = "images";
+				isSubmitting.value = false;
+				isUploadingImages.value = false;
+				return;
+			} finally {
+				isUploadingImages.value = false;
+			}
+		}
+
 		const payload = {
 			name: values.name.trim(),
 			category_id: Number(values.category_id),
@@ -1139,21 +1208,11 @@ onMounted(async () => {
 
 							<button
 								type="button"
-								:disabled="isUploadingImages"
 								@click="fileInputRef?.click()"
-								class="px-3.5 py-2 rounded-xl bg-brand-red hover:bg-brand-red/90 text-white font-semibold text-xs flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
+								class="px-3.5 py-2 rounded-xl bg-brand-red hover:bg-brand-red/90 text-white font-semibold text-xs flex items-center gap-2 cursor-pointer transition-colors"
 							>
-								<Loader2
-									v-if="isUploadingImages"
-									class="animate-spin"
-									:size="14"
-								/>
-								<Upload v-else :size="14" />
-								<span>
-									{{
-										isUploadingImages ? "Đang tải ảnh..." : "Chọn ảnh từ máy"
-									}}
-								</span>
+								<Upload :size="14" />
+								<span>Chọn ảnh từ máy</span>
 							</button>
 						</div>
 
@@ -1175,7 +1234,7 @@ onMounted(async () => {
 									class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg"
 								>
 									<img
-										:src="img.image_url"
+										:src="img.preview_url || img.image_url"
 										alt="Preview"
 										class="max-w-full max-h-full object-contain"
 									/>
@@ -1308,9 +1367,21 @@ onMounted(async () => {
 								:disabled="isSubmitting || isUploadingImages"
 								class="px-5 py-2 rounded-xl bg-brand-red hover:bg-brand-red/90 text-white font-bold transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
 							>
-								<Loader2 v-if="isSubmitting" class="animate-spin" :size="14" />
+								<Loader2
+									v-if="isSubmitting || isUploadingImages"
+									class="animate-spin"
+									:size="14"
+								/>
 								<span>
-									{{ isEditing ? "Lưu thay đổi" : "Thêm mới sản phẩm" }}
+									{{
+										isUploadingImages
+											? "Đang tải ảnh..."
+											: isSubmitting
+												? "Đang lưu..."
+												: isEditing
+													? "Lưu thay đổi"
+													: "Thêm mới sản phẩm"
+									}}
 								</span>
 							</button>
 						</div>

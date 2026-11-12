@@ -1,10 +1,14 @@
 export const slugify = (text) => {
 	if (!text) return "";
 
-	return text
-		.toString()
+	let raw = text.toString().trim();
+	const stripped = raw.replace(/\(.*?\)/g, "").trim();
+	if (stripped.length >= 3) {
+		raw = stripped;
+	}
+
+	return raw
 		.toLowerCase()
-		.trim()
 		.normalize("NFD")
 		.replace(/[\u0300-\u036f]/g, "")
 		.replace(/[đĐ]/g, "d")

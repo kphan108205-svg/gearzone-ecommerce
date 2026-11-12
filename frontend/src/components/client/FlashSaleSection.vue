@@ -50,6 +50,7 @@ const fetchFlashSaleProducts = async () => {
 			params: {
 				limit: 4,
 				status: 1,
+				in_stock: 1,
 			},
 		});
 
@@ -58,7 +59,9 @@ const fetchFlashSaleProducts = async () => {
 			? prodContainer
 			: prodContainer?.products || [];
 
-		flashSaleProducts.value = list;
+		flashSaleProducts.value = list.filter(
+			(p) => Number(p.stock_quantity || 0) > 0,
+		);
 	} catch (error) {
 		console.error("Không thể tải danh sách Flash Sale:", error);
 	} finally {

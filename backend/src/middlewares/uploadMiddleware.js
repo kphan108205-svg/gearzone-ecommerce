@@ -16,12 +16,15 @@ const storage = multer.diskStorage({
 		let folder = (req.query.folder || "general")
 			.toString()
 			.trim()
-			.toLowerCase();
-		folder = folder.replace(/[^a-z0-9_-]/g, "");
+			.toLowerCase()
+			.replace(/\\/g, "/")
+			.replace(/[^a-z0-9_\-\/]/g, "")
+			.replace(/\/{2,}/g, "/")
+			.replace(/^\/+|\/+$/g, "");
 
 		if (!folder) folder = "general";
 
-		const targetDir = path.join(baseUploadDir, folder);
+		const targetDir = path.join(baseUploadDir, ...folder.split("/"));
 
 		if (!fs.existsSync(targetDir)) {
 			fs.mkdirSync(targetDir, { recursive: true });

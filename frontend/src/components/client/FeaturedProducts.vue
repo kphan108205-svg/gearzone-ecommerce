@@ -35,7 +35,71 @@ const calcDiscountPercent = (price, originalPrice) => {
 	return percent > 0 ? `-${percent}%` : null;
 };
 
+const getKeySpecs = (product) => {
+	if (!product?.specifications) return [];
+	let specs = product.specifications;
+	if (typeof specs === "string") {
+		try {
+			specs = JSON.parse(specs);
+		} catch {
+			return [];
+		}
+	}
+	if (!specs || typeof specs !== "object") return [];
+
+	const found = {};
+	for (const [k, v] of Object.entries(specs)) {
+		if (!v) continue;
+		const normK = k.toLowerCase().trim();
+		const valStr = String(v).trim();
+		if (!valStr) continue;
+
+		if (
+			(normK === "cpu" ||
+				normK === "vi xử lý" ||
+				normK === "bộ vi xử lý" ||
+				normK === "dòng cpu") &&
+			(!found.cpu || normK === "cpu" || normK === "vi xử lý")
+		) {
+			found.cpu = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ram" ||
+				normK === "dung lượng ram" ||
+				normK === "bộ nhớ ram") &&
+			(!found.ram || normK === "dung lượng ram")
+		) {
+			found.ram = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		} else if (
+			(normK === "vga" ||
+				normK === "gpu" ||
+				normK === "card đồ họa" ||
+				normK === "card màn hình" ||
+				normK === "chipset") &&
+			!found.vga
+		) {
+			found.vga = valStr.split("(")[0].trim();
+		} else if (
+			(normK === "ổ cứng" ||
+				normK === "ssd" ||
+				normK === "dung lượng ssd" ||
+				normK === "dung lượng ổ cứng") &&
+			!found.ssd
+		) {
+			found.ssd = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
+		}
+	}
+	return ["cpu", "vga", "ram", "ssd"]
+		.map((key) => found[key])
+		.filter(Boolean)
+		.slice(0, 3);
+};
+
 const handleAddToCart = (product) => {
+	if (Number(product.stock_quantity || 0) <= 0) {
+		toast.error(`Sản phẩm "${product.name}" hiện đang tạm hết hàng!`);
+		return;
+	}
+
 	cartStore.addItem(
 		{
 			id: product.id,
@@ -44,7 +108,7 @@ const handleAddToCart = (product) => {
 			slug: product.slug,
 			brand_name: product.brand_name || "",
 			price: Number(product.price),
-			stock_quantity: product.stock_quantity ?? 99,
+			stock_quantity: product.stock_quantity ?? 0,
 			image_url: product.thumbnail || product.images?.[0]?.image_url || "",
 		},
 		1,
@@ -60,6 +124,7 @@ const fetchFeaturedProducts = async () => {
 				limit: 8,
 				status: 1,
 				sort: "newest",
+				in_stock: 1,
 			},
 		});
 
@@ -68,7 +133,7 @@ const fetchFeaturedProducts = async () => {
 			? prodContainer
 			: prodContainer?.products || [];
 
-		products.value = list;
+		products.value = list.filter((p) => Number(p.stock_quantity || 0) > 0);
 	} catch (error) {
 		console.error("Không thể tải sản phẩm nổi bật:", error);
 	} finally {
@@ -224,8 +289,18 @@ onMounted(() => {
 						<button
 							type="button"
 							@click="handleAddToCart(item)"
-							class="w-9 h-9 rounded-xl bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white border border-brand-border flex items-center justify-center transition-colors cursor-pointer shadow shrink-0"
-							title="Thêm vào giỏ hàng"
+							:disabled="item.stock_quantity <= 0"
+							class="w-9 h-9 rounded-xl border border-brand-border flex items-center justify-center transition-colors shadow shrink-0"
+							:class="
+								item.stock_quantity > 0
+									? 'bg-brand-border/60 hover:bg-brand-red text-brand-cyan hover:text-white cursor-pointer'
+									: 'bg-brand-border/20 text-brand-muted/40 cursor-not-allowed opacity-40'
+							"
+							:title="
+								item.stock_quantity > 0
+									? 'Thêm vào giỏ hàng'
+									: 'Sản phẩm tạm hết hàng'
+							"
 						>
 							<ShoppingCart :size="16" />
 						</button>

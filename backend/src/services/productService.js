@@ -294,6 +294,7 @@ class ProductService {
 		search,
 		sort = "newest",
 		status,
+		in_stock,
 	}) {
 		const offset = (Number(page) - 1) * Number(limit);
 
@@ -307,14 +308,33 @@ class ProductService {
 			conditions.push("p.status = 1");
 		}
 
+		if (
+			in_stock === true ||
+			in_stock === "true" ||
+			Number(in_stock) === 1
+		) {
+			conditions.push("p.stock_quantity > 0");
+		}
+
 		if (category_id) {
 			conditions.push("p.category_id = ?");
 			params.push(Number(category_id));
 		}
 
 		if (brand_id) {
-			conditions.push("p.brand_id = ?");
-			params.push(Number(brand_id));
+			const brandIds = String(brand_id)
+				.split(",")
+				.map((id) => Number(id.trim()))
+				.filter((id) => !isNaN(id) && id > 0);
+			if (brandIds.length === 1) {
+				conditions.push("p.brand_id = ?");
+				params.push(brandIds[0]);
+			} else if (brandIds.length > 1) {
+				conditions.push(
+					`p.brand_id IN (${brandIds.map(() => "?").join(", ")})`,
+				);
+				params.push(...brandIds);
+			}
 		}
 
 		if (minPrice !== undefined && minPrice !== "") {
@@ -336,9 +356,9 @@ class ProductService {
 			conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
 		let orderByClause = "ORDER BY p.id DESC";
-		if (sort === "price-asc") {
+		if (sort === "price-asc" || sort === "price_asc") {
 			orderByClause = "ORDER BY p.price ASC";
-		} else if (sort === "price-desc") {
+		} else if (sort === "price-desc" || sort === "price_desc") {
 			orderByClause = "ORDER BY p.price DESC";
 		} else if (sort === "oldest") {
 			orderByClause = "ORDER BY p.id ASC";
