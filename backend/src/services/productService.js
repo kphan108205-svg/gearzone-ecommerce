@@ -1,6 +1,7 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
+import { deleteFilesByUrls } from "../utils/fileUtils.js";
 
 class ProductService {
 	async createProduct({
@@ -227,7 +228,18 @@ class ProductService {
 				],
 			);
 
+			let removedImages = [];
 			if (Array.isArray(images) && images.length > 0) {
+				const [currentImages] = await connection.execute(
+					"SELECT image_url FROM product_images WHERE product_id = ?",
+					[id],
+				);
+
+				const newUrls = new Set(images.map((img) => img.image_url));
+				removedImages = currentImages
+					.map((row) => row.image_url)
+					.filter((url) => url && !newUrls.has(url));
+
 				await connection.execute(
 					"DELETE FROM product_images WHERE product_id = ?",
 					[id],
@@ -252,6 +264,12 @@ class ProductService {
 			}
 
 			await connection.commit();
+
+			if (removedImages.length > 0) {
+				deleteFilesByUrls(removedImages).catch((err) =>
+					console.error("Lỗi khi xóa file ảnh cũ sau khi cập nhật sản phẩm:", err),
+				);
+			}
 
 			return {
 				id: id,

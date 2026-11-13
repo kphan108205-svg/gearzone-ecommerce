@@ -1,10 +1,15 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { fileURLToPath } from "url";
+
 import AppError from "../utils/AppError.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 //* Khởi tạo thư mục gốc: backend/public/uploads
-const baseUploadDir = path.join(process.cwd(), "public", "uploads");
+const baseUploadDir = path.resolve(__dirname, "../../public/uploads");
 
 if (!fs.existsSync(baseUploadDir)) {
 	fs.mkdirSync(baseUploadDir, { recursive: true });

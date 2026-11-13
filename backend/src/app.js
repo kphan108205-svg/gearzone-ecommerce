@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import morgan from "morgan";
 import path from "path";
+import { fileURLToPath } from "url";
 
 import { env } from "./config/env.js";
 import authRouter from "./routes/authRoutes.js";
@@ -43,11 +44,12 @@ app.use(
 //* Parse JSON body từ request để xử lý dữ liệu gửi lên dạng object
 app.use(express.json());
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadStaticDir = path.resolve(__dirname, "../public/uploads");
+
 //* Phục vụ xem file tĩnh (ảnh đã upload)
-app.use(
-	"/uploads",
-	express.static(path.join(process.cwd(), "public", "uploads")),
-);
+app.use("/uploads", express.static(uploadStaticDir));
 
 //* Parse dữ liệu form-urlencoded để hỗ trợ các request từ form HTML hoặc client legacy
 app.use(

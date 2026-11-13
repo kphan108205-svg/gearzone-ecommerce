@@ -1,6 +1,7 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
+import { deleteFileByUrl } from "../utils/fileUtils.js";
 
 class BrandService {
 	async createBrand({ name, logo = null, status = 1 }) {
@@ -56,6 +57,7 @@ class BrandService {
 			}
 		}
 
+		const oldLogo = brand.logo;
 		const updatedLogo = logo !== undefined ? logo : brand.logo;
 		const updatedStatus = status !== undefined ? Number(status) : brand.status;
 
@@ -63,6 +65,12 @@ class BrandService {
 			"UPDATE brands SET name = ?, slug = ?, logo = ?, status = ? WHERE id = ?",
 			[updatedName, updatedSlug, updatedLogo, updatedStatus, id],
 		);
+
+		if (logo !== undefined && logo !== oldLogo && oldLogo) {
+			deleteFileByUrl(oldLogo).catch((err) =>
+				console.error("Lỗi khi xóa logo cũ của thương hiệu:", err),
+			);
+		}
 
 		return {
 			id: id,
