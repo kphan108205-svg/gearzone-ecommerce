@@ -559,17 +559,17 @@ onMounted(async () => {
 					>
 						<router-link
 							:to="`/products/${item.slug}`"
-							class="relative aspect-4/3 w-full bg-brand-border/40 overflow-hidden flex items-center justify-center shrink-0"
+							class="relative aspect-4/3 w-full bg-white overflow-hidden flex items-center justify-center p-3 shrink-0"
 						>
 							<img
 								v-if="item.thumbnail"
 								:src="item.thumbnail"
 								:alt="item.name"
-								class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+								class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
 							/>
 							<div
 								v-else
-								class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
+								class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 gap-1.5"
 							>
 								<Package :size="28" />
 								<span class="text-[10px] font-medium uppercase tracking-wider"
@@ -577,7 +577,7 @@ onMounted(async () => {
 								>
 							</div>
 							<div
-								class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start"
+								class="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start z-10"
 							>
 								<span
 									v-if="calcDiscountPercent(item.price, item.original_price)"
@@ -587,7 +587,7 @@ onMounted(async () => {
 								</span>
 								<span
 									v-if="item.brand_name"
-									class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shadow-sm bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30"
+									class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shadow-sm bg-[#0c1220]/90 text-brand-cyan border border-brand-border/60"
 								>
 									{{ item.brand_name }}
 								</span>
@@ -596,7 +596,7 @@ onMounted(async () => {
 							<button
 								type="button"
 								@click.prevent.stop="wishlistStore.toggleWishlist(item)"
-								class="w-8 h-8 rounded-full bg-black/50 hover:bg-brand-red backdrop-blur-xs text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer absolute top-2.5 right-2.5"
+								class="w-8 h-8 rounded-full bg-black/60 hover:bg-brand-red backdrop-blur-xs text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer absolute top-2.5 right-2.5 shadow-md z-10"
 								title="Yêu thích"
 							>
 								<Heart

@@ -135,17 +135,17 @@ onMounted(() => {
 				>
 					<router-link
 						:to="`/products/${item.slug}`"
-						class="relative aspect-4/3 w-full bg-brand-border/40 overflow-hidden flex items-center justify-center shrink-0"
+						class="relative aspect-4/3 w-full bg-white overflow-hidden flex items-center justify-center p-3 shrink-0"
 					>
 						<img
 							v-if="item.thumbnail"
 							:src="item.thumbnail"
 							:alt="item.name"
-							class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+							class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
 						/>
 						<div
 							v-else
-							class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-1.5"
+							class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 gap-1.5"
 						>
 							<Package :size="28" />
 							<span class="text-[10px] font-medium uppercase tracking-wider">
@@ -155,13 +155,13 @@ onMounted(() => {
 
 						<span
 							v-if="calcDiscountPercent(item.price, item.original_price)"
-							class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[11px] font-black bg-brand-red text-white shadow-md"
+							class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[11px] font-black bg-brand-red text-white shadow-md z-10"
 						>
 							{{ calcDiscountPercent(item.price, item.original_price) }}
 						</span>
 						<span
 							v-if="item.brand_name"
-							class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 backdrop-blur-xs uppercase"
+							class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0c1220]/90 text-brand-cyan border border-brand-border/60 shadow-sm uppercase z-10"
 						>
 							{{ item.brand_name }}
 						</span>

@@ -509,7 +509,7 @@ onMounted(() => {
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 			<div class="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
 				<div
-					class="relative aspect-4/3 sm:aspect-square rounded-2xl bg-[#0f1422] border border-brand-border overflow-hidden group flex items-center justify-center p-4 sm:p-6 shadow-xl"
+					class="relative aspect-4/3 sm:aspect-square rounded-2xl bg-white border border-brand-border overflow-hidden group flex items-center justify-center p-4 sm:p-6 shadow-xl"
 				>
 					<img
 						v-if="currentImage"
@@ -519,7 +519,7 @@ onMounted(() => {
 					/>
 					<div
 						v-else
-						class="w-full h-full flex flex-col items-center justify-center bg-brand-border/20 text-brand-muted/40 gap-2"
+						class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 gap-2"
 					>
 						<Package :size="48" />
 						<span class="text-xs font-semibold uppercase tracking-wider"
@@ -558,7 +558,7 @@ onMounted(() => {
 						</span>
 						<span
 							v-if="product.brand_name"
-							class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 backdrop-blur-md"
+							class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase bg-[#0c1220]/90 text-brand-cyan border border-brand-border/60 shadow-sm"
 						>
 							{{ product.brand_name }}
 						</span>
@@ -600,7 +600,7 @@ onMounted(() => {
 							:key="img.id || idx"
 							type="button"
 							@click="switchImage(idx)"
-							class="shrink-0 w-18 h-18 rounded-xl overflow-hidden border-2 bg-[#0b0f19] p-1 transition-all cursor-pointer flex items-center justify-center"
+							class="shrink-0 w-18 h-18 rounded-xl overflow-hidden border-2 bg-white p-1 transition-all cursor-pointer flex items-center justify-center"
 							:class="
 								currentImageIndex === idx
 									? 'border-brand-red ring-2 ring-brand-red/30'
