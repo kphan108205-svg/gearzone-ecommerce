@@ -118,13 +118,17 @@ const totalSpecsCount = computed(
 	() => Object.keys(parsedSpecifications.value).length,
 );
 
+const sanitizedDescription = computed(() => {
+	if (!product.value?.description) return "";
+	return product.value.description.replace(/<a\b[^>]*>(.*?)<\/a>/gi, "$1");
+});
+
 const highlightedSpecs = computed(() => {
 	const entries = Object.entries(parsedSpecifications.value).filter(
 		([k, v]) => k && v !== undefined && v !== null && String(v).trim() !== "",
 	);
 	if (entries.length <= 6) return entries;
 
-	// Ưu tiên chọn tối đa 6 thông số cốt lõi, tránh trùng lặp khi bảng thông số có 20+ dòng
 	const priorityPatterns = [
 		{ group: "cpu", regex: /^(cpu|vi xử lý|bộ vi xử lý)$/i },
 		{ group: "ram", regex: /^(dung lượng ram|ram|bộ nhớ ram)$/i },
@@ -839,7 +843,7 @@ onMounted(() => {
 				>
 					<div
 						v-if="product.description"
-						v-html="product.description"
+						v-html="sanitizedDescription"
 						class="product-description text-sm leading-relaxed text-brand-muted"
 					></div>
 					<p v-else class="text-xs text-brand-muted py-4 text-center">
@@ -1286,14 +1290,10 @@ onMounted(() => {
 }
 
 .product-description :deep(a) {
-	color: var(--color-brand-cyan, #7bd0ff);
-	text-decoration: underline;
-	text-underline-offset: 3px;
-	transition: color 0.2s;
-}
-
-.product-description :deep(a:hover) {
-	color: var(--color-brand-red, #ff5451);
+	pointer-events: none;
+	cursor: text;
+	text-decoration: none;
+	color: inherit;
 }
 
 .product-description :deep(ul) {

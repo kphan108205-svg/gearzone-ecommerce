@@ -51,6 +51,9 @@ const editor = useEditor({
 			class:
 				"focus:outline-none min-h-[160px] max-h-[360px] overflow-y-auto p-3.5 text-xs text-brand-text leading-relaxed",
 		},
+		transformPastedHTML: (html) => {
+			return html.replace(/<a\b[^>]*>(.*?)<\/a>/gi, "$1");
+		},
 	},
 	onUpdate: () => {
 		if (editor.value) {
