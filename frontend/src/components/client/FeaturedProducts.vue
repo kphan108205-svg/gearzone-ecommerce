@@ -6,7 +6,6 @@ import { useWishlistStore } from "../../stores/wishlist.js";
 import { useToastStore } from "../../stores/toast.js";
 import api from "../../services/api.js";
 import {
-	Star,
 	Heart,
 	ShoppingCart,
 	ChevronRight,
@@ -243,19 +242,10 @@ onMounted(() => {
 				<div class="p-4 flex flex-col justify-between flex-1">
 					<div>
 						<div
-							class="flex items-center gap-2 text-xs text-brand-muted/80 mb-1.5"
+							v-if="item.category_name"
+							class="text-[11px] font-bold text-brand-cyan uppercase tracking-wider mb-1.5"
 						>
-							<div class="flex items-center gap-1">
-								<Star :size="13" class="text-brand-amber fill-brand-amber" />
-								<span class="font-bold text-brand-text">5.0</span>
-							</div>
-							<span
-								v-if="item.category_name"
-								class="text-brand-muted/60 text-[11px] flex items-center gap-1.5"
-							>
-								<span class="w-1 h-1 rounded-full bg-brand-muted/40"></span>
-								<span>{{ item.category_name }}</span>
-							</span>
+							{{ item.category_name }}
 						</div>
 
 						<router-link
