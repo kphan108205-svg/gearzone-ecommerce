@@ -270,14 +270,7 @@ const removeSpecRow = (index) => {
 };
 
 const resetSpecsToDefaults = () => {
-	specsList.value = [
-		{ key: "CPU", value: "" },
-		{ key: "RAM", value: "" },
-		{ key: "Ổ cứng", value: "" },
-		{ key: "Card đồ họa", value: "" },
-		{ key: "Màn hình", value: "" },
-		{ key: "Bảo hành", value: "24 Tháng" },
-	];
+	specsList.value = [{ key: "", value: "" }];
 };
 
 const openCreateModal = () => {
