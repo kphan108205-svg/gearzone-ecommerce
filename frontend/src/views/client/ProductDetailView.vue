@@ -12,9 +12,6 @@ import {
 	Star,
 	ShieldCheck,
 	RefreshCw,
-	Truck,
-	CreditCard,
-	Headphones,
 	FileText,
 	Cpu,
 	MessageSquare,
@@ -120,65 +117,6 @@ const parsedSpecifications = computed(() => {
 const totalSpecsCount = computed(
 	() => Object.keys(parsedSpecifications.value).length,
 );
-
-const quickSpecsList = computed(() => {
-	const specs = parsedSpecifications.value;
-	const found = {};
-
-	for (const [k, v] of Object.entries(specs)) {
-		if (!v) continue;
-		const normK = k.toLowerCase().trim();
-		const valStr = String(v).trim();
-		if (!valStr) continue;
-
-		if (
-			(normK === "cpu" ||
-				normK === "vi xử lý" ||
-				normK === "bộ vi xử lý" ||
-				normK === "dòng cpu") &&
-			(!found.CPU || normK === "cpu" || normK === "vi xử lý")
-		) {
-			found.CPU = valStr.split("(")[0].trim();
-		} else if (
-			(normK === "ram" ||
-				normK === "dung lượng ram" ||
-				normK === "bộ nhớ ram") &&
-			(!found.RAM || normK === "dung lượng ram")
-		) {
-			found.RAM = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
-		} else if (
-			(normK === "vga" ||
-				normK === "gpu" ||
-				normK === "card đồ họa" ||
-				normK === "card màn hình" ||
-				normK === "chipset") &&
-			!found.VGA
-		) {
-			found.VGA = valStr.split("(")[0].trim();
-		} else if (
-			(normK === "ổ cứng" ||
-				normK === "ssd" ||
-				normK === "dung lượng ssd" ||
-				normK === "dung lượng ổ cứng" ||
-				normK === "lưu trữ") &&
-			!found["Ổ cứng"]
-		) {
-			found["Ổ cứng"] = /^\d+$/.test(valStr) ? `${valStr}GB` : valStr;
-		} else if (
-			(normK === "màn hình" ||
-				normK === "kích thước màn hình" ||
-				normK === "screen") &&
-			(!found["Màn hình"] || normK === "màn hình")
-		) {
-			found["Màn hình"] = valStr.split("(")[0].trim();
-		}
-	}
-
-	const order = ["CPU", "VGA", "RAM", "Ổ cứng", "Màn hình"];
-	return order
-		.filter((label) => found[label])
-		.map((label) => ({ label, val: found[label] }));
-});
 
 const highlightedSpecs = computed(() => {
 	const entries = Object.entries(parsedSpecifications.value).filter(
@@ -556,12 +494,6 @@ onMounted(() => {
 						>
 							-{{ discountPercent }}% GIẢM SỐC
 						</span>
-						<span
-							v-if="product.brand_name"
-							class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase bg-[#0c1220]/90 text-brand-cyan border border-brand-border/60 shadow-sm"
-						>
-							{{ product.brand_name }}
-						</span>
 					</div>
 
 					<button
@@ -648,7 +580,7 @@ onMounted(() => {
 				</div>
 			</div>
 
-			<div class="lg:col-span-4 space-y-6">
+			<div class="lg:col-span-7 space-y-6">
 				<div class="space-y-2">
 					<div class="flex items-center gap-2">
 						<span
@@ -670,20 +602,6 @@ onMounted(() => {
 					>
 						{{ product.name }}
 					</h1>
-
-					<div
-						v-if="quickSpecsList.length > 0"
-						class="flex items-center gap-1.5 flex-wrap pt-1"
-					>
-						<span
-							v-for="spec in quickSpecsList"
-							:key="spec.label"
-							class="px-2.5 py-1 rounded-lg bg-[#0b0f19] border border-brand-border text-brand-cyan text-xs font-medium flex items-center gap-1.5 shadow-xs"
-						>
-							<span class="text-brand-muted text-[10px] font-bold uppercase">{{ spec.label }}:</span>
-							<span class="text-brand-text font-bold">{{ spec.val }}</span>
-						</span>
-					</div>
 
 					<div class="flex items-center gap-4 text-xs pt-1 flex-wrap">
 						<div class="flex items-center gap-1.5">
@@ -866,65 +784,6 @@ onMounted(() => {
 					</div>
 				</div>
 			</div>
-
-			<div class="lg:col-span-3 space-y-4">
-				<div
-					class="p-5 rounded-2xl bg-brand-card border border-brand-border space-y-4 text-xs shadow-lg"
-				>
-					<h3
-						class="font-display font-black text-brand-text text-sm uppercase tracking-wider border-b border-brand-border/60 pb-3"
-					>
-						CHÍNH SÁCH BÁN HÀNG
-					</h3>
-
-					<div class="space-y-3.5 text-brand-muted">
-						<div class="flex items-start gap-2.5">
-							<Truck :size="18" class="text-brand-cyan shrink-0 mt-0.5" />
-							<div>
-								<h5 class="font-bold text-brand-text text-xs">
-									Miễn phí giao hàng
-								</h5>
-								<p class="text-[11px]">Cho đơn hàng từ 5.000.000₫</p>
-							</div>
-						</div>
-
-						<div class="flex items-start gap-2.5">
-							<ShieldCheck
-								:size="18"
-								class="text-emerald-400 shrink-0 mt-0.5"
-							/>
-							<div>
-								<h5 class="font-bold text-brand-text text-xs">
-									Cam kết chính hãng
-								</h5>
-								<p class="text-[11px]">Đảm bảo 100% linh kiện chính ngạch</p>
-							</div>
-						</div>
-
-						<div class="flex items-start gap-2.5">
-							<CreditCard :size="18" class="text-brand-amber shrink-0 mt-0.5" />
-							<div>
-								<h5 class="font-bold text-brand-text text-xs">
-									Thanh toán linh hoạt
-								</h5>
-								<p class="text-[11px]">COD, VNPAY, MoMo, VietQR</p>
-							</div>
-						</div>
-
-						<div class="flex items-start gap-2.5">
-							<Headphones :size="18" class="text-purple-400 shrink-0 mt-0.5" />
-							<div>
-								<h5 class="font-bold text-brand-text text-xs">
-									Hotline CSKH & Kỹ thuật
-								</h5>
-								<p class="text-[11px] text-brand-cyan font-bold">
-									1900 8888 (8h - 21h)
-								</p>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
 		</div>
 
 		<div ref="detailsTabsRef" class="space-y-6 pt-6">
@@ -981,7 +840,7 @@ onMounted(() => {
 					<div
 						v-if="product.description"
 						v-html="product.description"
-						class="text-sm leading-relaxed text-brand-muted space-y-3"
+						class="product-description text-sm leading-relaxed text-brand-muted"
 					></div>
 					<p v-else class="text-xs text-brand-muted py-4 text-center">
 						Chưa có bài viết mô tả chi tiết cho sản phẩm này.
@@ -1381,3 +1240,93 @@ onMounted(() => {
 		</div>
 	</div>
 </template>
+
+<style scoped>
+.product-description :deep(h1) {
+	font-size: 1.35rem;
+	font-weight: 800;
+	color: #ffffff;
+	line-height: 1.4;
+	margin-top: 1.5rem;
+	margin-bottom: 0.6rem;
+}
+
+.product-description :deep(h2) {
+	font-size: 1.2rem;
+	font-weight: 700;
+	color: var(--color-brand-cyan, #7bd0ff);
+	line-height: 1.4;
+	margin-top: 1.35rem;
+	margin-bottom: 0.5rem;
+}
+
+.product-description :deep(h3) {
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: var(--color-brand-red, #ff5451);
+	line-height: 1.4;
+	margin-top: 1.15rem;
+	margin-bottom: 0.45rem;
+}
+
+.product-description :deep(p) {
+	margin-bottom: 0.85rem;
+	line-height: 1.7;
+	color: var(--color-brand-muted);
+}
+
+.product-description :deep(strong) {
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.product-description :deep(em) {
+	font-style: italic;
+	color: #cbd5e1;
+}
+
+.product-description :deep(a) {
+	color: var(--color-brand-cyan, #7bd0ff);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	transition: color 0.2s;
+}
+
+.product-description :deep(a:hover) {
+	color: var(--color-brand-red, #ff5451);
+}
+
+.product-description :deep(ul) {
+	list-style-type: disc;
+	padding-left: 1.5rem;
+	margin-bottom: 0.85rem;
+}
+
+.product-description :deep(ol) {
+	list-style-type: decimal;
+	padding-left: 1.5rem;
+	margin-bottom: 0.85rem;
+}
+
+.product-description :deep(li) {
+	margin-bottom: 0.35rem;
+}
+
+.product-description :deep(blockquote) {
+	border-left: 3px solid var(--color-brand-red, #ff5451);
+	padding: 0.5rem 1rem;
+	margin: 1rem 0;
+	color: #cbd5e1;
+	font-style: italic;
+	background: rgba(255, 84, 81, 0.05);
+	border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.product-description :deep(img) {
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.75rem;
+	margin: 1.25rem auto;
+	display: block;
+}
+</style>
