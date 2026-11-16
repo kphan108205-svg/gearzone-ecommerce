@@ -353,6 +353,10 @@ class CouponService {
 			code: coupon.code,
 			discount_type: coupon.discount_type,
 			discount_value: Number(coupon.discount_value),
+			max_discount_amount: coupon.max_discount_amount
+				? Number(coupon.max_discount_amount)
+				: null,
+			min_order_value: Number(coupon.min_order_value) || 0,
 			discount_amount: Math.round(discountAmount),
 			final_total: Math.max(0, Number(subtotal) - Math.round(discountAmount)),
 		};

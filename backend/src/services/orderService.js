@@ -277,7 +277,19 @@ class OrderService {
 		}
 
 		const [[order]] = await pool.execute(
-			"SELECT id, user_id, coupon_id, status FROM orders WHERE id = ?",
+			`
+				SELECT 
+					o.id, 
+					o.user_id, 
+					o.coupon_id, 
+					o.status, 
+					o.payment_status, 
+					o.payment_method_id, 
+					pm.name AS payment_method_name
+				FROM orders o
+				LEFT JOIN payment_methods pm ON o.payment_method_id = pm.id
+				WHERE o.id = ?
+			`,
 			[id],
 		);
 
@@ -302,6 +314,11 @@ class OrderService {
 		if (order.status === newStatus) {
 			return this.getOrderByIdForAdmin(id);
 		}
+
+		const isCodDelivered =
+			newStatus === "delivered" &&
+			(Number(order.payment_method_id) === 1 ||
+				order.payment_method_name === "COD");
 
 		const connection = await pool.getConnection();
 		await connection.beginTransaction();
@@ -331,6 +348,10 @@ class OrderService {
 			const deliveryDateSql =
 				newStatus === "delivered" ? ", delivery_date = NOW()" : "";
 
+			const paymentStatusSql = isCodDelivered
+				? ", payment_status = 'paid'"
+				: "";
+
 			await connection.execute(
 				`
 					UPDATE orders 
@@ -338,6 +359,7 @@ class OrderService {
 						processed_by = ?, 
 						processed_at = NOW()
 						${deliveryDateSql}
+						${paymentStatusSql}
 					WHERE id = ?
 				`,
 				[newStatus, staffId, id],
@@ -383,14 +405,20 @@ class OrderService {
 
 		try {
 			const io = getIO();
+			const finalPaymentStatus = isCodDelivered
+				? "paid"
+				: order.payment_status;
+
 			io.to("user_" + order.user_id).emit("order_status_updated", {
 				orderId: Number(id),
 				status: newStatus,
+				paymentStatus: finalPaymentStatus,
 				updatedAt: new Date(),
 			});
 			io.to("staff_room").emit("admin_order_updated", {
 				orderId: Number(id),
 				status: newStatus,
+				paymentStatus: finalPaymentStatus,
 				updatedAt: new Date(),
 			});
 		} catch (socketErr) {
