@@ -981,53 +981,6 @@ onMounted(() => {
 					</div>
 				</div>
 
-				<div
-					v-else-if="reviewEligibility?.alreadyReviewed"
-					class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-				>
-					<div class="flex items-start gap-3">
-						<div
-							class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
-						>
-							<CheckCircle2 :size="18" />
-						</div>
-						<div>
-							<div class="flex items-center gap-2 mb-1">
-								<p class="font-bold text-white text-xs">
-									Bạn đã đánh giá sản phẩm này
-								</p>
-								<div class="flex items-center text-brand-amber">
-									<Star
-										v-for="s in 5"
-										:key="s"
-										:size="13"
-										:class="
-											s <= (reviewEligibility.existingReview?.rating || 5)
-												? 'fill-brand-amber text-brand-amber'
-												: 'text-brand-muted'
-										"
-									/>
-								</div>
-							</div>
-							<p
-								v-if="reviewEligibility.existingReview?.content"
-								class="text-xs text-brand-muted italic line-clamp-2"
-							>
-								"{{ reviewEligibility.existingReview.content }}"
-							</p>
-							<p v-else class="text-[11px] text-brand-muted">
-								Cảm ơn bạn đã đóng góp đánh giá quý báu cho GearZone!
-							</p>
-						</div>
-					</div>
-					<button
-						type="button"
-						@click="router.push('/orders')"
-						class="px-3.5 py-1.5 rounded-xl bg-brand-border/60 hover:bg-brand-border text-brand-text hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
-					>
-						Xem trong Đơn mua
-					</button>
-				</div>
 
 				<div
 					v-else-if="reviewEligibility?.canReview"
