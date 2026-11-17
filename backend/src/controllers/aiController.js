@@ -12,5 +12,6 @@ export const chatWithAI = async (req, res) => {
 	return ApiResponse.send(res, "Gửi tin nhắn thành công!", 200, {
 		reply: result.reply,
 		suggested_products: result.suggested_products,
+		handover_to_staff: Boolean(result.handover_to_staff),
 	});
 };

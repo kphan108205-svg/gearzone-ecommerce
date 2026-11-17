@@ -54,9 +54,9 @@ const renderMarkdown = (text) => {
 const handleContentClick = (event) => {
 	const target = event.target.closest("a");
 	if (!target) return;
+	event.preventDefault();
 	const href = target.getAttribute("href");
-	if (href && href.startsWith("/")) {
-		event.preventDefault();
+	if (href && href.startsWith("/products/")) {
 		router.push(href);
 	}
 };
@@ -402,6 +402,15 @@ const formatTime = (timeStr) => {
 											</div>
 										</div>
 									</div>
+									<button
+										v-if="msg.handover_to_staff"
+										type="button"
+										@click="activeTab = 'staff'"
+										class="mt-0.5 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-brand-red/15 hover:bg-brand-red text-brand-red hover:text-white border border-brand-red/30 text-xs font-bold transition-all cursor-pointer w-fit"
+									>
+										<Headphones :size="13" />
+										<span>Chuyển sang gặp Tư vấn viên</span>
+									</button>
 									<span class="text-[10px] text-brand-muted px-1">
 										{{ formatTime(msg.timestamp) }}
 									</span>
