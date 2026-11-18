@@ -95,7 +95,27 @@ class BrandService {
 		return true;
 	}
 
-	async getAllBrands() {
+	async getAllBrands({ search } = {}) {
+		if (search && String(search).trim() !== "") {
+			const [brands] = await pool.execute(
+				`
+					SELECT DISTINCT b.id, b.name, b.slug, b.logo, b.status
+					FROM brands b
+					JOIN products p ON b.id = p.brand_id
+					JOIN categories c ON p.category_id = c.id
+					WHERE p.name LIKE ?
+						AND p.status = 1
+						AND p.stock_quantity > 0
+						AND b.status = 1
+						AND c.status = 1
+					ORDER BY b.id ASC
+				`,
+				[`%${String(search).trim()}%`],
+			);
+
+			return brands;
+		}
+
 		const [brands] = await pool.execute(
 			"SELECT id, name, slug, logo, status, created_at FROM brands ORDER BY id ASC",
 		);
@@ -116,8 +136,16 @@ class BrandService {
 		return brand;
 	}
 
-	async getBrandsByCategory(categoryId) {
+	async getBrandsByCategory(categoryId, { search } = {}) {
 		const isNumeric = !isNaN(Number(categoryId));
+		const params = [isNumeric ? Number(categoryId) : categoryId];
+		let searchCondition = "";
+
+		if (search && String(search).trim() !== "") {
+			searchCondition = "AND p.name LIKE ?";
+			params.push(`%${String(search).trim()}%`);
+		}
+
 		const [brands] = await pool.execute(
 			`
 				SELECT DISTINCT b.id, b.name, b.slug, b.logo, b.status
@@ -125,13 +153,14 @@ class BrandService {
 				JOIN products p ON b.id = p.brand_id
 				JOIN categories c ON p.category_id = c.id
 				WHERE ${isNumeric ? "p.category_id = ?" : "c.slug = ?"}
+					${searchCondition}
 					AND p.status = 1
 					AND p.stock_quantity > 0
 					AND b.status = 1
 					AND c.status = 1
 				ORDER BY b.id ASC
 			`,
-			[isNumeric ? Number(categoryId) : categoryId],
+			params,
 		);
 
 		return brands;

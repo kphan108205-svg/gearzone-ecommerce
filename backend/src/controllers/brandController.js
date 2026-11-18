@@ -31,7 +31,8 @@ export const deleteBrand = async (req, res) => {
 };
 
 export const getAllBrands = async (req, res) => {
-	const result = await BrandService.getAllBrands();
+	const { search } = req.query;
+	const result = await BrandService.getAllBrands({ search });
 
 	return ApiResponse.send(res, "Lấy danh sách thương hiệu thành công!", 200, {
 		brands: result,
@@ -50,8 +51,9 @@ export const getBrandBySlug = async (req, res) => {
 
 export const getBrandsByCategory = async (req, res) => {
 	const { categoryId } = req.params;
+	const { search } = req.query;
 
-	const result = await BrandService.getBrandsByCategory(categoryId);
+	const result = await BrandService.getBrandsByCategory(categoryId, { search });
 
 	return ApiResponse.send(
 		res,

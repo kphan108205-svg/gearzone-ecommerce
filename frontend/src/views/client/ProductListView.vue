@@ -224,7 +224,12 @@ const fetchBrands = async () => {
 			url = `/brands/category/${targetCategory}`;
 		}
 
-		const res = await api.get(url);
+		const params = {};
+		if (searchQuery.value && searchQuery.value.trim()) {
+			params.search = searchQuery.value.trim();
+		}
+
+		const res = await api.get(url, { params });
 		brands.value = (res.data?.brands || []).filter(
 			(b) => b.status === undefined || Number(b.status) === 1,
 		);
@@ -303,13 +308,17 @@ const fetchProducts = async () => {
 watch(
 	() => route.query,
 	async (newQuery) => {
-		if (newQuery.category) {
-			selectedCategory.value = newQuery.category;
+		const nextCat = newQuery.category || "all";
+		const nextSearch = newQuery.search || "";
+		const categoryChanged = nextCat !== selectedCategory.value;
+		const searchChanged = nextSearch !== searchQuery.value;
+
+		selectedCategory.value = nextCat;
+		searchQuery.value = nextSearch;
+
+		if (categoryChanged || searchChanged) {
 			selectedBrands.value = [];
-			await fetchBrands();
-		} else if (!newQuery.category && selectedCategory.value !== "all") {
-			selectedCategory.value = "all";
-			selectedBrands.value = [];
+			pagination.value.page = 1;
 			await fetchBrands();
 		}
 
@@ -323,10 +332,6 @@ watch(
 			}
 		}
 
-		if (newQuery.search !== undefined) {
-			searchQuery.value = newQuery.search || "";
-		}
-
 		fetchProducts();
 	},
 );
@@ -336,6 +341,10 @@ onMounted(async () => {
 
 	if (route.query.category) {
 		selectedCategory.value = route.query.category;
+	}
+
+	if (route.query.search) {
+		searchQuery.value = route.query.search;
 	}
 
 	await fetchBrands();
@@ -349,10 +358,6 @@ onMounted(async () => {
 		if (matchedBrand) {
 			selectedBrands.value = [matchedBrand.id];
 		}
-	}
-
-	if (route.query.search) {
-		searchQuery.value = route.query.search;
 	}
 
 	await fetchProducts();
