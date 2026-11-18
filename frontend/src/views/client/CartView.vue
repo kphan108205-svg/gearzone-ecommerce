@@ -437,7 +437,7 @@ const proceedToCheckout = () => {
 							<Phone :size="13" class="text-brand-cyan shrink-0 mt-0.5" />
 							<span>
 								Hotline kỹ thuật &amp; bảo hành:
-								<b class="text-brand-text">1800 6975</b>.
+								<b class="text-brand-text">1900.5325</b>.
 							</span>
 						</div>
 					</div>

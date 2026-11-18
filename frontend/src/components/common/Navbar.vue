@@ -140,10 +140,10 @@ onUnmounted(() => {
 			<div class="flex items-center gap-6">
 				<a
 					class="flex items-center gap-1 hover:text-brand-cyan transition-colors"
-					href="tel:18006975"
+					href="tel:19005301"
 				>
 					<Phone :size="14" />
-					<span>Hotline: 1800 6975 (08:00 - 21:30)</span>
+					<span>Hotline: 1900.5301 (8:00 - 21:00)</span>
 				</a>
 				<a
 					class="hidden lg:flex items-center gap-1 hover:text-brand-cyan transition-colors"
@@ -205,7 +205,7 @@ onUnmounted(() => {
 						<span
 							class="text-sm font-bold text-brand-text leading-tight font-display"
 						>
-							1800 6975
+							1900.5301
 						</span>
 					</div>
 				</div>
@@ -566,11 +566,11 @@ onUnmounted(() => {
 					class="px-4 py-2.5 bg-brand-border/40 border-t border-brand-border flex items-center justify-between text-[11px] text-brand-muted"
 				>
 					<a
-						href="tel:18006975"
+						href="tel:19005301"
 						class="flex items-center gap-1.5 hover:text-brand-cyan transition-colors"
 					>
 						<Phone :size="13" />
-						<span>1800 6975</span>
+						<span>1900.5301</span>
 					</a>
 					<a
 						href="#"

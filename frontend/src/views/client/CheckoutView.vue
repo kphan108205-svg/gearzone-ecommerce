@@ -784,8 +784,8 @@ onMounted(() => {
 						<div class="flex items-start gap-2">
 							<Phone :size="13" class="text-brand-amber shrink-0 mt-0.5" />
 							<span
-								>Hotline hỗ trợ 24/7:
-								<b class="text-brand-text">1800 6975</b>.</span
+								>Hotline hỗ trợ (8:00 - 21:00):
+								<b class="text-brand-text">1900.5301</b>.</span
 							>
 						</div>
 					</div>
