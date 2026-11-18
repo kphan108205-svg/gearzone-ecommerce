@@ -122,7 +122,7 @@ const fetchFeaturedProducts = async () => {
 			params: {
 				limit: 8,
 				status: 1,
-				sort: "newest",
+				sort: "featured",
 				in_stock: 1,
 			},
 		});

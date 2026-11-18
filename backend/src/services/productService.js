@@ -373,6 +373,137 @@ class ProductService {
 		const whereClause =
 			conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
+		if (sort === "flash_sale" || sort === "featured") {
+			const [allRows] = await pool.query(
+				`
+					SELECT 
+						p.id, p.category_id, p.brand_id, p.name, p.slug, p.original_price, p.price, p.stock_quantity,
+						p.description, p.specifications, p.status, p.created_at,
+						c.name AS category_name, c.slug AS category_slug,
+						b.name AS brand_name, b.slug AS brand_slug,
+						pi.image_url AS thumbnail
+					FROM products p
+					JOIN categories c ON p.category_id = c.id
+					JOIN brands b ON p.brand_id = b.id
+					LEFT JOIN product_images pi ON p.id = pi.product_id AND pi.is_primary = 1
+					${whereClause}
+					ORDER BY p.id DESC
+				`,
+				params,
+			);
+
+			const parseSpecs = (prod) => {
+				let specs = {};
+				try {
+					specs =
+						typeof prod.specifications === "string"
+							? JSON.parse(prod.specifications || "{}")
+							: prod.specifications || {};
+				} catch {
+					specs = {};
+				}
+				return { ...prod, specifications: specs };
+			};
+
+			const pickFlashSale = (rows, targetCount = 4) => {
+				const discounted = [...rows]
+					.filter((p) => Number(p.original_price) > Number(p.price))
+					.sort((a, b) => {
+						const ratioA =
+							(Number(a.original_price) - Number(a.price)) /
+							Number(a.original_price);
+						const ratioB =
+							(Number(b.original_price) - Number(b.price)) /
+							Number(b.original_price);
+						return ratioB - ratioA || b.id - a.id;
+					});
+
+				const selected = [];
+				const usedCategories = new Set();
+
+				for (const item of discounted) {
+					if (!usedCategories.has(item.category_id)) {
+						usedCategories.add(item.category_id);
+						selected.push(item);
+						if (selected.length >= targetCount) break;
+					}
+				}
+
+				if (selected.length < targetCount) {
+					const selectedIds = new Set(selected.map((i) => i.id));
+					for (const item of discounted) {
+						if (!selectedIds.has(item.id)) {
+							selected.push(item);
+							if (selected.length >= targetCount) break;
+						}
+					}
+				}
+
+				return selected;
+			};
+
+			const targetLimit = Number(limit) || (sort === "flash_sale" ? 4 : 8);
+
+			if (sort === "flash_sale") {
+				const flashItems = pickFlashSale(allRows, targetLimit).map(parseSpecs);
+				return {
+					products: flashItems,
+					pagination: {
+						page: 1,
+						limit: targetLimit,
+						total: flashItems.length,
+						totalPage: 1,
+					},
+				};
+			}
+
+			const flashIds = new Set(pickFlashSale(allRows, 4).map((p) => p.id));
+			const candidates = allRows.filter((p) => !flashIds.has(p.id));
+
+			const byCategory = new Map();
+			for (const item of candidates) {
+				if (!byCategory.has(item.category_id)) {
+					byCategory.set(item.category_id, []);
+				}
+				byCategory.get(item.category_id).push(item);
+			}
+
+			const featuredItems = [];
+			let round = 0;
+			const priorityOrder = [1, 8, 4, 5, 3, 9, 6, 7, 2];
+			const categoryQueues = Array.from(byCategory.entries())
+				.sort((a, b) => {
+					const idxA = priorityOrder.indexOf(Number(a[0]));
+					const idxB = priorityOrder.indexOf(Number(b[0]));
+					return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+				})
+				.map((entry) => entry[1]);
+
+			while (featuredItems.length < targetLimit && categoryQueues.length > 0) {
+				let addedInRound = false;
+				for (const queue of categoryQueues) {
+					if (round < queue.length) {
+						featuredItems.push(queue[round]);
+						addedInRound = true;
+						if (featuredItems.length >= targetLimit) break;
+					}
+				}
+				if (!addedInRound) break;
+				round++;
+			}
+
+			const parsedFeatured = featuredItems.map(parseSpecs);
+			return {
+				products: parsedFeatured,
+				pagination: {
+					page: 1,
+					limit: targetLimit,
+					total: parsedFeatured.length,
+					totalPage: 1,
+				},
+			};
+		}
+
 		let orderByClause = "ORDER BY p.id DESC";
 		if (sort === "price-asc" || sort === "price_asc") {
 			orderByClause = "ORDER BY p.price ASC";

@@ -50,6 +50,7 @@ const fetchFlashSaleProducts = async () => {
 			params: {
 				limit: 4,
 				status: 1,
+				sort: "flash_sale",
 				in_stock: 1,
 			},
 		});
