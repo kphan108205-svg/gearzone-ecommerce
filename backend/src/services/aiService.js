@@ -199,7 +199,7 @@ class AIService {
 								reply: {
 									type: Type.STRING,
 									description:
-										"Câu trả lời lịch sự, chuẩn xác 100% theo dữ liệu thực tế của GearZone. Trình bày ngắn gọn, gạch đầu dòng rõ ràng, in đậm tên sản phẩm và giá tiền. TUYỆT ĐỐI KHÔNG tự tạo hoặc viết bất kỳ đường link URL hay Markdown link nào trong văn bản.",
+										"Câu trả lời lịch sự, chuẩn xác 100% theo dữ liệu thực tế của GearZone. Trình bày ngắn gọn, gạch đầu dòng rõ ràng, chỉ in đậm tên sản phẩm (**Tên sản phẩm**) và giá tiền. Mỗi lần tư vấn liệt kê đầy đủ các sản phẩm phù hợp (tối đa 6 sản phẩm). TUYỆT ĐỐI KHÔNG tự tạo hoặc viết bất kỳ đường link URL hay Markdown link nào trong văn bản.",
 								},
 								recommended_product_ids: {
 									type: Type.ARRAY,
@@ -207,7 +207,7 @@ class AIService {
 										type: Type.INTEGER,
 									},
 									description:
-										"Mảng chứa đúng ID số nguyên của các sản phẩm CÓ THẬT trong kho của GearZone được nhắc đến hoặc gợi ý trong câu trả lời (tối đa 3 ID). Nếu không gợi ý sản phẩm nào hoặc chỉ trả lời chính sách thì truyền mảng rỗng [].",
+										"Mảng chứa đúng ID số nguyên của TẤT CẢ các sản phẩm CÓ THẬT trong kho được nhắc đến trong câu trả lời theo đúng thứ tự xuất hiện (tối đa 6 sản phẩm, đồng bộ 1-1 giữa sản phẩm nêu trong chữ và danh sách ID này). Nếu không gợi ý sản phẩm nào thì truyền mảng rỗng [].",
 								},
 							},
 							required: ["reply", "recommended_product_ids"],
@@ -218,34 +218,14 @@ class AIService {
 		];
 	}
 
-	//* Khử hoàn toàn mọi đường link do AI tự sinh và chỉ gắn link thật từ Database
-	sanitizeAndAttachVerifiedLinks(rawText, matchedProducts) {
+	//* Khử hoàn toàn mọi đường link trong văn bản, chỉ giữ định dạng chữ in đậm gọn gàng
+	sanitizeReplyText(rawText) {
 		if (!rawText) return "";
 
-		let cleanText = String(rawText)
+		return String(rawText)
 			.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
 			.replace(/https?:\/\/[^\s)]+/gi, "")
 			.trim();
-
-		for (const p of matchedProducts) {
-			const escapedName = p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			const boldNameRegex = new RegExp(`\\*\\*${escapedName}\\*\\*`, "i");
-			const plainNameRegex = new RegExp(escapedName, "i");
-
-			if (boldNameRegex.test(cleanText)) {
-				cleanText = cleanText.replace(
-					boldNameRegex,
-					`[**${p.name}**](/products/${p.slug})`,
-				);
-			} else if (plainNameRegex.test(cleanText)) {
-				cleanText = cleanText.replace(
-					plainNameRegex,
-					`[**${p.name}**](/products/${p.slug})`,
-				);
-			}
-		}
-
-		return cleanText;
 	}
 
 	//* Xử lý hội thoại với Gemini LLM
@@ -298,7 +278,10 @@ class AIService {
 				- Phải trả lời trung thực và lịch sự rằng hiện tại GearZone chưa kinh doanh mẫu sản phẩm/danh mục đó.
 				- Nếu trong kho có sản phẩm khác cùng danh mục và tầm giá tương đương thì có thể gợi ý tối đa 2-3 sản phẩm CÓ THẬT trong kho.
 				- Nếu hoàn toàn không có danh mục đó, không được ép gợi ý các sản phẩm không liên quan, mà hãy mời khách chuyển sang tab "Tư vấn viên" nếu cần hỗ trợ thêm.
-			4. KHÔNG TỰ TẠO ĐƯỜNG LINK: Tuyệt đối KHÔNG tự gõ bất kỳ đường link URL hay Markdown link nào trong nội dung trả lời. Chỉ cần viết đúng tên sản phẩm trong cặp dấu sao in đậm (ví dụ: **Chuột Logitech G102 LightSync Black**) và truyền đúng ID của sản phẩm vào trường "recommended_product_ids". Hệ thống sẽ tự động gắn link chuẩn từ cơ sở dữ liệu.
+			4. ĐỒNG BỘ SẢN PHẨM & KHÔNG GẮN LINK TRONG VĂN BẢN:
+				- Khi tư vấn sản phẩm, hãy liệt kê đầy đủ các sản phẩm phù hợp với nhu cầu và ngân sách của khách (tối đa 6 sản phẩm).
+				- Trong văn bản trả lời: TUYỆT ĐỐI KHÔNG tự gõ bất kỳ đường link URL hay Markdown link nào. Chỉ cần in đậm tên sản phẩm (ví dụ: **Chuột Logitech G102 LightSync Black**) kèm giá bán và điểm nổi bật.
+				- ĐỒNG BỘ 1-1: Nhắc tới bao nhiêu sản phẩm trong văn bản "reply" thì BẮT BUỘC phải truyền đầy đủ bấy nhiêu mã ID tương ứng theo đúng thứ tự vào trường "recommended_product_ids" (tối đa 6 sản phẩm).
 			5. KHI KHÔNG TRẢ LỜI ĐƯỢC HOẶC CẦN NHÂN VIÊN: Với các yêu cầu kiểm tra đơn hàng cá nhân, tra cứu bảo hành theo mã đơn/Serial, khiếu nại, hoặc câu hỏi vượt ngoài dữ liệu hiện có, BẮT BUỘC gọi công cụ "escalate_to_staff" để hướng dẫn khách chuyển sang tab "Tư vấn viên" hoặc gọi Hotline 1900.5301.
 			6. THÁI ĐỘ PHỤC VỤ: Luôn lễ phép, lịch sự, nhiệt tình và tôn trọng khách hàng (xưng "mình" hoặc "GearZone", gọi khách hàng là "bạn" hoặc "anh/chị").
 		`;
@@ -339,7 +322,7 @@ class AIService {
 					config: {
 						systemInstruction,
 						temperature: 0.1,
-						maxOutputTokens: 900,
+						maxOutputTokens: 1200,
 						tools,
 						toolConfig: {
 							functionCallingConfig: {
@@ -384,9 +367,8 @@ class AIService {
 
 		//* TH2: Vấn đề vượt khả năng của AI
 		if (toolCallResult && toolCallResult.name === "escalate_to_staff") {
-			const explanation = this.sanitizeAndAttachVerifiedLinks(
+			const explanation = this.sanitizeReplyText(
 				toolCallResult.args?.polite_explanation || "",
-				[],
 			);
 
 			const staffNotice =
@@ -419,34 +401,45 @@ class AIService {
 			}
 		}
 
-		//* Đối chiếu ID sản phẩm với Database thực tế 
+		const verifiedReply = this.sanitizeReplyText(rawReply);
+
+		//* Đối chiếu ID sản phẩm với Database thực tế & đồng bộ 1-1 với các sản phẩm được nêu trong văn bản
 		const matchedProducts = [];
 		const addedIds = new Set();
 
+		const addMatchedProduct = (p) => {
+			if (!p || addedIds.has(p.id) || matchedProducts.length >= 6) return;
+			addedIds.add(p.id);
+			matchedProducts.push({
+				id: p.id,
+				name: p.name,
+				slug: p.slug,
+				price: Number(p.price),
+				original_price: Number(p.original_price),
+				category_name: p.category_name,
+				brand_name: p.brand_name,
+				thumbnail: p.thumbnail,
+				stock_quantity: p.stock_quantity,
+			});
+		};
+
 		for (const rawId of recommendedIds) {
-			const p = productById.get(Number(rawId));
-			if (p && !addedIds.has(p.id)) {
-				addedIds.add(p.id);
-				matchedProducts.push({
-					id: p.id,
-					name: p.name,
-					slug: p.slug,
-					price: Number(p.price),
-					original_price: Number(p.original_price),
-					category_name: p.category_name,
-					brand_name: p.brand_name,
-					thumbnail: p.thumbnail,
-					stock_quantity: p.stock_quantity,
-				});
-				if (matchedProducts.length >= 3) break;
-			}
+			addMatchedProduct(productById.get(Number(rawId)));
 		}
 
-		//* Khử mọi link tự chế và chỉ gắn link chuẩn từ DB cho sản phẩm đã xác thực
-		const verifiedReply = this.sanitizeAndAttachVerifiedLinks(
-			rawReply,
-			matchedProducts,
-		);
+		//* Quét bổ sung: nếu trong văn bản có nhắc tới tên sản phẩm nào trong kho mà AI quên đưa vào mảng ID thì tự động bổ sung thẻ sản phẩm để khớp 1-1
+		const lowerReply = verifiedReply.toLowerCase();
+		for (const p of products) {
+			if (addedIds.has(p.id)) continue;
+			const fullNameLower = p.name.toLowerCase();
+			const baseNameLower = fullNameLower.replace(/\s*\([^)]*\)\s*/g, "").trim();
+			if (
+				lowerReply.includes(fullNameLower) ||
+				(baseNameLower.length >= 10 && lowerReply.includes(baseNameLower))
+			) {
+				addMatchedProduct(p);
+			}
+		}
 
 		return {
 			reply:
