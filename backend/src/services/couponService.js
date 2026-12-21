@@ -1,5 +1,6 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
+import AIService from "./aiService.js";
 
 const formatToMySqlDatetime = (date) => {
 	if (!date) return null;
@@ -54,6 +55,8 @@ class CouponService {
 				status,
 			],
 		);
+
+		AIService.invalidateCache();
 
 		return {
 			id: result.insertId,
@@ -156,6 +159,8 @@ class CouponService {
 			],
 		);
 
+		AIService.invalidateCache();
+
 		return {
 			id,
 			code: updatedCode,
@@ -194,6 +199,7 @@ class CouponService {
 		}
 
 		await pool.execute("DELETE FROM coupons WHERE id = ?", [id]);
+		AIService.invalidateCache();
 
 		return true;
 	}

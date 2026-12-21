@@ -1,5 +1,6 @@
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
+import AIService from "./aiService.js";
 
 class InventoryReceiptService {
 	async createInventoryReceipt(staffId, { supplier_id, note = null, items }) {
@@ -80,6 +81,7 @@ class InventoryReceiptService {
 			}
 
 			await connection.commit();
+			AIService.invalidateCache();
 
 			return {
 				id: receiptId,
@@ -234,6 +236,7 @@ class InventoryReceiptService {
 			}
 
 			await connection.commit();
+			AIService.invalidateCache();
 		} catch (error) {
 			await connection.rollback();
 			throw error;

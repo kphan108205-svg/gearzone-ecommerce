@@ -13,11 +13,18 @@ class AIService {
 
 		//* Danh sách các model Flash tốc độ cao khả dụng
 		this.modelsToTry = [
-			"gemini-3.1-flash-lite",
 			"gemini-3.5-flash-lite",
+			"gemini-3.1-flash-lite",
 			"gemini-3.6-flash",
 			"gemini-3.8-flash",
 		];
+	}
+
+	//* Xóa cache ngữ cảnh khi dữ liệu kho/đơn hàng thay đổi
+	invalidateCache() {
+		this.cacheTime = 0;
+		this.cachedStoreContext = "";
+		this.cachedProductList = [];
 	}
 
 	//* Lấy dữ liệu thực tế từ MySQL làm tri thức nền (Context Grounding)
@@ -329,6 +336,7 @@ class AIService {
 								mode: FunctionCallingConfigMode.ANY,
 							},
 						},
+						httpOptions: { timeout: 25000 },
 					},
 				});
 
@@ -432,7 +440,9 @@ class AIService {
 		for (const p of products) {
 			if (addedIds.has(p.id)) continue;
 			const fullNameLower = p.name.toLowerCase();
-			const baseNameLower = fullNameLower.replace(/\s*\([^)]*\)\s*/g, "").trim();
+			const baseNameLower = fullNameLower
+				.replace(/\s*\([^)]*\)\s*/g, "")
+				.trim();
 			if (
 				lowerReply.includes(fullNameLower) ||
 				(baseNameLower.length >= 10 && lowerReply.includes(baseNameLower))

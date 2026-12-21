@@ -4,6 +4,7 @@ import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import CouponService from "./couponService.js";
 import PayosService from "./payosService.js";
+import AIService from "./aiService.js";
 
 class OrderService {
 	async createOrder(
@@ -132,10 +133,7 @@ class OrderService {
 				);
 
 				if (couponUpdate.affectedRows === 0) {
-					throw new AppError(
-						"Mã giảm giá vừa hết lượt sử dụng!",
-						400,
-					);
+					throw new AppError("Mã giảm giá vừa hết lượt sử dụng!", 400);
 				}
 			}
 
@@ -178,6 +176,7 @@ class OrderService {
 			}
 
 			await connection.commit();
+			AIService.invalidateCache();
 
 			try {
 				await NotificationService.createNotification({
@@ -315,6 +314,19 @@ class OrderService {
 			return this.getOrderByIdForAdmin(id);
 		}
 
+		const isOnlinePayment = Number(order.payment_method_id) === 2;
+
+		if (
+			isOnlinePayment &&
+			order.payment_status !== "paid" &&
+			newStatus !== "cancelled"
+		) {
+			throw new AppError(
+				"Đơn hàng thanh toán trực tuyến chưa hoàn tất thanh toán!",
+				400,
+			);
+		}
+
 		const isCodDelivered =
 			newStatus === "delivered" &&
 			(Number(order.payment_method_id) === 1 ||
@@ -366,6 +378,7 @@ class OrderService {
 			);
 
 			await connection.commit();
+			AIService.invalidateCache();
 		} catch (error) {
 			await connection.rollback();
 			throw error;
@@ -405,9 +418,7 @@ class OrderService {
 
 		try {
 			const io = getIO();
-			const finalPaymentStatus = isCodDelivered
-				? "paid"
-				: order.payment_status;
+			const finalPaymentStatus = isCodDelivered ? "paid" : order.payment_status;
 
 			io.to("user_" + order.user_id).emit("order_status_updated", {
 				orderId: Number(id),
@@ -478,6 +489,7 @@ class OrderService {
 			}
 
 			await connection.commit();
+			AIService.invalidateCache();
 		} catch (error) {
 			await connection.rollback();
 			throw error;

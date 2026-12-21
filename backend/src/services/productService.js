@@ -2,6 +2,7 @@ import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
 import { deleteFilesByUrls } from "../utils/fileUtils.js";
+import AIService from "./aiService.js";
 
 class ProductService {
 	async createProduct({
@@ -95,6 +96,7 @@ class ProductService {
 
 			//* Nếu không có lỗi xảy ra trong quá trình -> commit
 			await connection.commit();
+			AIService.invalidateCache();
 
 			return {
 				id: productId,
@@ -264,6 +266,7 @@ class ProductService {
 			}
 
 			await connection.commit();
+			AIService.invalidateCache();
 
 			if (removedImages.length > 0) {
 				deleteFilesByUrls(removedImages).catch((err) =>
@@ -298,6 +301,7 @@ class ProductService {
 		}
 
 		await pool.execute("UPDATE products SET status = 0 WHERE id = ?", [id]);
+		AIService.invalidateCache();
 
 		return true;
 	}
